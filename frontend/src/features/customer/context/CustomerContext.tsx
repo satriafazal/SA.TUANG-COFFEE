@@ -186,6 +186,7 @@ interface CustomerContextType {
   handleResetGuestSession: () => void
   startOrdering: () => void
   chooseMember: () => void
+  openMemberAuthFromCart: () => void
 
   // Auth Form Fields
   authName: string
@@ -462,9 +463,10 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const idempotencyKey = useRef(generateUUID())
 
   const isMember = Boolean(member)
-  const activeOrderingSession = isMember || isOrderingSession
+  const activeOrderingSession = true
   const sessionMode: CustomerMode = member ? 'member' : 'guest'
-  const hasEntered = activeOrderingSession
+  const hasEntered = true
+  const returnToCartAfterAuthRef = useRef(false)
 
   const fetchOrders = useCallback(async (tokenArg?: unknown) => {
     const validToken = typeof tokenArg === 'string' && tokenArg.trim() !== ''
@@ -514,17 +516,27 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     const targetPath = SCREEN_TO_PATH[screenName] || '/'
     setAuthError('')
     setAuthNotice('')
+    if (screenName !== 'login' && screenName !== 'register') {
+      returnToCartAfterAuthRef.current = false
+    }
     if (screenName === 'orders') {
       fetchOrders()
     }
     navigate(targetPath)
   }, [navigate, fetchOrders])
 
+  const openMemberAuthFromCart = useCallback(() => {
+    returnToCartAfterAuthRef.current = true
+    closeCartAndNavigate('login')
+  }, [closeCartAndNavigate])
+
   const handleResetGuestSession = useCallback(() => {
     const newToken = forceResetDeviceSession()
     setDeviceToken(newToken)
     dispatch({ type: 'clear' })
+    localStorage.removeItem('satuang-guest-name')
     setGuestName('')
+    setCheckoutName('')
     sessionStorage.removeItem('satuang-ordering-session')
     setIsOrderingSession(false)
     setOrders([])
@@ -731,16 +743,10 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   }, [menu, category, query])
 
   const startOrdering = useCallback(() => {
-    if (member) {
-      setIsOrderingSession(true)
-      sessionStorage.setItem('satuang-ordering-session', 'true')
-      moveTo('order-menu')
-    } else if (isOrderingSession && guestName) {
-      moveTo('order-menu')
-    } else {
-      moveTo('identity')
-    }
-  }, [member, isOrderingSession, guestName, moveTo])
+    setIsOrderingSession(true)
+    sessionStorage.setItem('satuang-ordering-session', 'true')
+    moveTo('order-menu')
+  }, [moveTo])
 
   const handleConfirmGuestName = useCallback((name: string) => {
     setGuestName(name)
@@ -752,10 +758,10 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   }, [moveTo])
 
   const resetGuestSession = useCallback(() => {
-    sessionStorage.removeItem('satuang-ordering-session')
-    setIsOrderingSession(false)
-    moveTo('identity')
-  }, [moveTo])
+    localStorage.removeItem('satuang-guest-name')
+    setGuestName('')
+    setCheckoutName('')
+  }, [])
 
   const chooseMember = useCallback(() => {
     if (member) moveTo('member-home')
@@ -813,11 +819,17 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       setAuthConfirm('')
       setAuthPhone('')
       await fetchOrders()
-      moveTo('member-home')
+      if (returnToCartAfterAuthRef.current) {
+        returnToCartAfterAuthRef.current = false
+        navigate('/menu')
+        setCartOpen(true)
+      } else {
+        moveTo('member-home')
+      }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Pendaftaran Member gagal.')
     }
-  }, [authName, authEmail, authPhone, authPassword, authConfirm, fetchOrders, moveTo])
+  }, [authName, authEmail, authPhone, authPassword, authConfirm, fetchOrders, moveTo, navigate, setCartOpen])
 
   const submitLogin = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -839,11 +851,17 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       setOrders([])
       setAuthPassword('')
       await fetchOrders()
-      moveTo('member-home')
+      if (returnToCartAfterAuthRef.current) {
+        returnToCartAfterAuthRef.current = false
+        navigate('/menu')
+        setCartOpen(true)
+      } else {
+        moveTo('member-home')
+      }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Email/No. HP atau kata sandi tidak cocok.')
     }
-  }, [authEmail, authPassword, fetchOrders, moveTo])
+  }, [authEmail, authPassword, fetchOrders, moveTo, navigate, setCartOpen])
 
   const passwordResetNotice = useCallback(() => {
     setAuthNotice('Untuk reset kata sandi, silakan hubungi kasir atau barista di outlet SA.TUANG.')
@@ -881,7 +899,16 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       setUsePoints(false)
       setPointsToRedeem(0)
       idempotencyKey.current = generateUUID()
-      setCheckoutName(member?.name ?? '')
+      if (member) {
+        setCheckoutName(member.name)
+      } else {
+        const savedName = checkoutName.trim()
+        setGuestName(savedName)
+        setCheckoutName(savedName)
+        if (savedName) {
+          localStorage.setItem('satuang-guest-name', savedName)
+        }
+      }
       setCheckoutPhone('')
       setCartOpen(false)
       await fetchOrders()
@@ -999,6 +1026,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       handleResetGuestSession,
       startOrdering,
       chooseMember,
+      openMemberAuthFromCart,
       authName,
       setAuthName,
       authEmail,
@@ -1104,6 +1132,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       handleResetGuestSession,
       startOrdering,
       chooseMember,
+      openMemberAuthFromCart,
       authName,
       authEmail,
       authPhone,

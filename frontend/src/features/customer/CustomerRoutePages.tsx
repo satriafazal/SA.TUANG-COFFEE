@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { useCustomer } from './context/CustomerContext'
 import { CustomerAuthPage } from './pages/CustomerAuthPage'
-import { IdentityChoicePage } from './pages/IdentityChoicePage'
 import { LandingPage } from './pages/LandingPage'
 import { MemberDashboardPage } from './pages/MemberDashboardPage'
 import { MemberPointsPage } from './pages/MemberPointsPage'
@@ -26,24 +25,14 @@ export function LandingRoute() {
   )
 }
 
-export function IdentityRoute() {
-  const c = useCustomer()
-  return (
-    <IdentityChoicePage
-      chooseMember={c.chooseMember}
-      setGuestOfferOpen={c.setGuestOfferOpen}
-      moveTo={c.moveTo}
-    />
-  )
-}
-
 export function MenuRoute() {
   const c = useCustomer()
   return (
     <MenuCataloguePage
       sessionMode={c.sessionMode}
-      isViewOnly={!c.activeOrderingSession}
+      isViewOnly={false}
       onStartOrder={c.startOrdering}
+      onLoginMember={() => c.moveTo('login')}
       itemCount={c.itemCount}
       category={c.category}
       setCategory={c.setCategory}

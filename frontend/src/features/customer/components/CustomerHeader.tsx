@@ -33,23 +33,21 @@ interface CustomerHeaderProps {
 export function CustomerHeader({
   screen,
   isMember,
-  isOrderingSession,
-  guestName,
+  isOrderingSession: _isOrderingSession,
+  guestName: _guestName,
   currentMember,
   sessionMode: _sessionMode,
   itemCount,
-  hasEntered,
+  hasEntered: _hasEntered,
   moveTo,
   setCartOpen,
   signOutMember,
-  resetGuestSession,
+  resetGuestSession: _resetGuestSession,
 }: CustomerHeaderProps) {
   const handleBrandClick = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
     moveTo('landing')
   }
-
-  const showActiveOrderTabs = isOrderingSession || isMember || screen === 'orders'
 
   return (
     <header className={`site-header customer-header ${isMember ? 'member-header' : ''}`}>
@@ -66,7 +64,7 @@ export function CustomerHeader({
         </span>
       </a>
 
-      {/* Navigasi Utama: Beranda & Menu untuk semua, Pesanan hanya saat sesi pesan aktif */}
+      {/* Navigasi Utama: Beranda, Menu, dan Pesanan selalu tersedia */}
       <nav className="desktop-nav" aria-label="Navigasi utama">
         <button
           type="button"
@@ -82,18 +80,16 @@ export function CustomerHeader({
         >
           Menu
         </button>
-        {showActiveOrderTabs && (
-          <button
-            type="button"
-            className={`nav-link ${screen === 'orders' ? 'active' : ''}`}
-            onClick={() => moveTo('orders')}
-          >
-            Pesanan
-          </button>
-        )}
+        <button
+          type="button"
+          className={`nav-link ${screen === 'orders' ? 'active' : ''}`}
+          onClick={() => moveTo('orders')}
+        >
+          Pesanan
+        </button>
       </nav>
 
-      {/* Area Kanan: Akun Member/Guest dan Keranjang (hanya saat aktif memesan) */}
+      {/* Area Kanan: Akun Member atau Tombol Masuk Member, serta Keranjang */}
       <div className="header-actions">
         {isMember ? (
           <div className="member-profile-chip">
@@ -116,38 +112,26 @@ export function CustomerHeader({
               Keluar
             </button>
           </div>
-        ) : isOrderingSession && guestName ? (
-          <div className="guest-profile-chip">
-            <div className="guest-btn" title="Memesan sebagai Guest">
-              <span className="guest-badge">Guest</span>
-              <span className="guest-name">{guestName}</span>
-            </div>
-            {resetGuestSession && (
-              <button
-                type="button"
-                className="sign-out-btn"
-                onClick={resetGuestSession}
-                title="Ganti nama atau akhiri sesi pesan"
-              >
-                Ganti
-              </button>
-            )}
-          </div>
-        ) : null}
-
-        {/* Keranjang HANYA muncul jika sudah masuk sebagai member atau guest yang aktif memesan */}
-        {showActiveOrderTabs && hasEntered && (
+        ) : (
           <button
             type="button"
-            className="cart-trigger header-cart-trigger"
-            onClick={() => setCartOpen(true)}
-            aria-label={`Buka keranjang belanja (${itemCount} item)`}
+            className="button button-outline header-auth-btn"
+            onClick={() => moveTo('login')}
           >
-            <span role="img" aria-hidden="true">🛒</span>
-            <span className="cart-label">Keranjang</span>
-            <span className="cart-count">{itemCount}</span>
+            Masuk Member
           </button>
         )}
+
+        <button
+          type="button"
+          className="cart-trigger header-cart-trigger"
+          onClick={() => setCartOpen(true)}
+          aria-label={`Buka keranjang belanja (${itemCount} item)`}
+        >
+          <span role="img" aria-hidden="true">🛒</span>
+          <span className="cart-label">Keranjang</span>
+          <span className="cart-count">{itemCount}</span>
+        </button>
       </div>
 
       {/* Navigasi Ponsel */}
@@ -166,22 +150,28 @@ export function CustomerHeader({
         >
           Menu
         </button>
-        {showActiveOrderTabs && (
-          <button
-            type="button"
-            className={`mobile-nav-link ${screen === 'orders' ? 'active' : ''}`}
-            onClick={() => moveTo('orders')}
-          >
-            Pesanan
-          </button>
-        )}
-        {isMember && (
+        <button
+          type="button"
+          className={`mobile-nav-link ${screen === 'orders' ? 'active' : ''}`}
+          onClick={() => moveTo('orders')}
+        >
+          Pesanan
+        </button>
+        {isMember ? (
           <button
             type="button"
             className={`mobile-nav-link ${screen === 'member-home' || screen === 'member-points' ? 'active' : ''}`}
             onClick={() => moveTo('member-home')}
           >
             Member
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={`mobile-nav-link ${screen === 'login' || screen === 'register' ? 'active' : ''}`}
+            onClick={() => moveTo('login')}
+          >
+            Masuk
           </button>
         )}
       </nav>

@@ -190,9 +190,9 @@ export function CustomerAuthPage({
         <button
           className="back-link"
           type="button"
-          onClick={() => moveTo('identity')}
+          onClick={() => moveTo('order-menu')}
         >
-          ← Kembali pilih Guest atau Member
+          ← Kembali ke menu
         </button>
       </form>
     </section>

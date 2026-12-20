@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { CustomerProvider } from './context/CustomerContext'
 import { CustomerLayout } from './CustomerLayout'
 import {
-  IdentityRoute,
   LandingRoute,
   LoginRoute,
   MemberDashboardRoute,
@@ -21,8 +20,8 @@ export function CustomerApp() {
       <Routes>
         <Route element={<CustomerLayout />}>
           <Route index element={<LandingRoute />} />
-          <Route path="pilih-akses" element={<IdentityRoute />} />
-          <Route path="identity" element={<Navigate to="/pilih-akses" replace />} />
+          <Route path="pilih-akses" element={<Navigate to="/menu" replace />} />
+          <Route path="identity" element={<Navigate to="/menu" replace />} />
           <Route path="menu" element={<MenuRoute />} />
           <Route path="order-menu" element={<Navigate to="/menu" replace />} />
           <Route path="masuk" element={<LoginRoute />} />

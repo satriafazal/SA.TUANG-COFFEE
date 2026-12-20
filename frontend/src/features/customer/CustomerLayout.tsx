@@ -4,7 +4,6 @@ import { CartToastCard } from './components/CartToastCard'
 import { CustomerFooter } from './components/CustomerFooter'
 import { CustomerHeader } from './components/CustomerHeader'
 import { FloatingCartButton } from './components/FloatingCartButton'
-import { GuestOfferModal } from './components/GuestOfferModal'
 import { useCustomer } from './context/CustomerContext'
 
 export function CustomerLayout() {
@@ -35,24 +34,6 @@ export function CustomerLayout() {
 
       <CustomerFooter screen={c.screen} moveTo={c.moveTo} />
 
-      <GuestOfferModal
-        isOpen={c.guestOfferOpen}
-        onClose={() => c.setGuestOfferOpen(false)}
-        onRegister={() => {
-          c.setGuestOfferOpen(false)
-          c.moveTo('register')
-        }}
-        onLogin={() => {
-          c.setGuestOfferOpen(false)
-          c.moveTo('login')
-        }}
-        onConfirmGuestName={(name) => {
-          c.setGuestOfferOpen(false)
-          c.handleConfirmGuestName(name)
-        }}
-        initialGuestName={c.guestName}
-      />
-
       <CartToastCard
         toast={c.cartToast}
         onClose={() => c.setCartToast(null)}
@@ -66,7 +47,7 @@ export function CustomerLayout() {
         itemCount={c.itemCount}
         subtotal={c.subtotal}
         onClick={() => c.setCartOpen(true)}
-        visible={c.activeOrderingSession && isMenuRoute && !c.cartOpen && c.itemCount > 0}
+        visible={isMenuRoute && !c.cartOpen && c.itemCount > 0}
       />
 
       <CartDrawer
@@ -102,9 +83,7 @@ export function CustomerLayout() {
         pointsToRedeem={c.pointsToRedeem}
         setPointsToRedeem={c.setPointsToRedeem}
         pointsDiscount={c.pointsDiscount}
-        onSwitchToMember={() => {
-          c.closeCartAndNavigate('login')
-        }}
+        onSwitchToMember={c.openMemberAuthFromCart}
       />
     </div>
   )

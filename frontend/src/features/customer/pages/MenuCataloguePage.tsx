@@ -8,6 +8,7 @@ interface MenuCataloguePageProps {
   sessionMode: CustomerMode
   isViewOnly?: boolean
   onStartOrder?: () => void
+  onLoginMember?: () => void
   itemCount: number
   category?: string
   setCategory?: (cat: string) => void
@@ -33,6 +34,7 @@ export function MenuCataloguePage({
   sessionMode,
   isViewOnly = false,
   onStartOrder,
+  onLoginMember,
   itemCount: _itemCount,
   category: _category,
   setCategory: _setCategory,
@@ -209,7 +211,7 @@ export function MenuCataloguePage({
               ? 'Temukan ragam minuman dan sajian SA.TUANG. Klik tombol Pesan untuk mulai memesan.'
               : sessionMode === 'member'
               ? 'Pesanan ini akan tersimpan di riwayat Member.'
-              : 'Kamu memesan tanpa akun. Riwayat pesanan tersimpan di browser ini.'}
+              : 'Pesan langsung tanpa akun, atau masuk Member untuk kumpulkan poin.'}
           </p>
         </div>
         <div className="catalogue-actions">
@@ -223,9 +225,9 @@ export function MenuCataloguePage({
           ) : sessionMode === 'guest' ? (
             <button
               className="text-button"
-              onClick={() => setGuestOfferOpen(true)}
+              onClick={() => (onLoginMember ? onLoginMember() : setGuestOfferOpen(true))}
             >
-              Daftar Member
+              Masuk / Daftar Member
             </button>
           ) : null}
         </div>
