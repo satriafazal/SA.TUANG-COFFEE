@@ -3370,6 +3370,7 @@ export default function AdminApp() {
                 : productDraft.image_path
           }
           isOpen={adjustModalOpen}
+          aspectRatio={imageTarget === 'banner' ? '4:3' : '1:1'}
           imageSrc={
             imageTarget === 'bundle'
               ? bundleDraft.image_path

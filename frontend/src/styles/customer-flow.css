@@ -250,7 +250,9 @@
   box-shadow: 3px 3px 0 #0c0d0e;
 }
 .preview-visual {
-  height: 160px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  height: auto;
   display: grid;
   place-items: center;
   background: #d7cbb7;
@@ -1415,7 +1417,8 @@
     gap: 11px;
   }
   .preview-visual {
-    height: 135px;
+    aspect-ratio: 1 / 1;
+    height: auto;
   }
   .member-dashboard-grid {
     gap: 12px;
@@ -1607,11 +1610,13 @@
   .preview-card {
     display: grid;
     grid-template-columns: 104px 1fr;
-    min-height: 105px;
+    min-height: 104px;
   }
   .preview-visual {
-    height: 100%;
-    min-height: 105px;
+    width: 104px;
+    aspect-ratio: 1 / 1;
+    height: auto;
+    min-height: 104px;
   }
   .preview-visual span {
     font-size: 43px;
@@ -2725,7 +2730,7 @@
 }
 .detail-modal-visual {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 1 / 1;
   position: relative;
   display: grid;
   place-items: center;
@@ -3059,8 +3064,7 @@
     box-shadow: 0 -4px 0 #0c0d0e;
   }
   .detail-modal-visual {
-    aspect-ratio: 16 / 9;
-    max-height: 190px;
+    aspect-ratio: 1 / 1;
   }
   .detail-modal-body {
     padding: 14px 16px 18px;

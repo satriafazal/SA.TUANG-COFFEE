@@ -5,21 +5,24 @@ import { isExternalUrl } from '../../../utils/formatters'
 interface ImageAdjustModalProps {
   isOpen: boolean
   imageSrc: string
+  aspectRatio?: '1:1' | '4:3'
   onClose: () => void
   onApply: (adjustedFile: File, previewUrl: string) => Promise<void> | void
   onSourceImported?: (newSrc: string) => void
 }
 
-const CANVAS_WIDTH = 800
-const CANVAS_HEIGHT = 600 // 4:3 standard aspect ratio for product cards
-
 export function ImageAdjustModal({
   isOpen,
   imageSrc,
+  aspectRatio = '1:1',
   onClose,
   onApply,
   onSourceImported,
 }: ImageAdjustModalProps) {
+  const canvasWidth = 800
+  const canvasHeight = aspectRatio === '4:3' ? 600 : 800
+  const previewWidth = 400
+  const previewHeight = aspectRatio === '4:3' ? 300 : 400
   const [currentSrc, setCurrentSrc] = useState(imageSrc)
   const [isImporting, setIsImporting] = useState(false)
   const [zoom, setZoom] = useState(1)
@@ -102,7 +105,12 @@ function computeBaseDimensions(
   return { baseW, baseH }
 }
 
-  const getPanBounds = (currentZoom: number, currentRotation: number, canvasW = 400, canvasH = 300) => {
+  const getPanBounds = (
+    currentZoom: number,
+    currentRotation: number,
+    canvasW = previewWidth,
+    canvasH = previewHeight,
+  ) => {
     if (!imgRef.current) return { maxPanX: 0, maxPanY: 0 }
     const isRotated90 = currentRotation % 180 !== 0
     const { baseW, baseH } = computeBaseDimensions(
@@ -232,19 +240,19 @@ function computeBaseDimensions(
     try {
       // Create offscreen canvas for high-quality export
       const exportCanvas = document.createElement('canvas')
-      exportCanvas.width = CANVAS_WIDTH
-      exportCanvas.height = CANVAS_HEIGHT
+      exportCanvas.width = canvasWidth
+      exportCanvas.height = canvasHeight
       const ctx = exportCanvas.getContext('2d')
 
       if (!ctx) throw new Error('Canvas context tidak tersedia')
 
       const img = imgRef.current
-      const w = CANVAS_WIDTH
-      const h = CANVAS_HEIGHT
+      const w = canvasWidth
+      const h = canvasHeight
 
       // Scale factor relative to the preview canvas
-      const previewW = previewCanvasRef.current?.width || 400
-      const scaleMultiplier = CANVAS_WIDTH / previewW
+      const previewW = previewCanvasRef.current?.width || previewWidth
+      const scaleMultiplier = canvasWidth / previewW
 
       const isRotated90 = rotation % 180 !== 0
       const { baseW, baseH } = computeBaseDimensions(
@@ -340,11 +348,18 @@ function computeBaseDimensions(
         <div className="admin-adjust-body">
           {/* Viewport canvas */}
           <div className="admin-crop-viewport-wrapper">
-            <div className="admin-crop-viewport">
+            <div
+              className="admin-crop-viewport"
+              style={
+                aspectRatio === '4:3'
+                  ? { aspectRatio: '4 / 3', maxWidth: '440px' }
+                  : { aspectRatio: '1 / 1', maxWidth: '360px' }
+              }
+            >
               <canvas
                 ref={previewCanvasRef}
-                width={400}
-                height={300}
+                width={previewWidth}
+                height={previewHeight}
                 className="admin-crop-canvas"
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}

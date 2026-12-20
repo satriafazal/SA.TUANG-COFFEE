@@ -521,7 +521,7 @@ a {
 }
 .product-visual {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
   height: auto;
   position: relative;
   display: grid;
@@ -838,9 +838,9 @@ a {
   align-items: start;
 }
 .cart-line-icon {
-  width: 52px;
-  height: 40px;
-  aspect-ratio: 4 / 3;
+  width: 48px;
+  height: 48px;
+  aspect-ratio: 1 / 1;
   background: #ede9e0;
   border: 1.5px solid #0c0d0e;
   box-shadow: 2px 2px 0 #0c0d0e;
@@ -1259,7 +1259,7 @@ a {
   }
   .product-visual {
     height: auto;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1 / 1;
   }
   .product-visual:before {
     inset: 9px;
@@ -1380,8 +1380,8 @@ a {
     gap: 8px;
   }
   .cart-line-icon {
-    width: 46px;
-    height: 35px;
+    width: 42px;
+    height: 42px;
     font-size: 16px;
   }
   .cart-line-main {
