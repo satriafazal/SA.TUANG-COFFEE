@@ -99,7 +99,7 @@ export function CustomerHeader({
               onClick={() => moveTo('member-home')}
               title="Buka Dashboard Member"
             >
-              <span className="member-badge">M</span>
+              <span className="member-avatar-dot">M</span>
               <span className="member-name">{currentMember?.name || 'Member'}</span>
               <span className="member-pts">{currentMember?.points_balance ?? 0} pts</span>
             </button>

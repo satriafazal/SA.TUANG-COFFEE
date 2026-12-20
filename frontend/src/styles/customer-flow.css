@@ -1461,8 +1461,8 @@
   .customer-header .mobile-nav {
     order: 3;
     display: flex;
-    width: calc(100% + 32px);
-    margin: 0 -16px;
+    width: calc(100% + 24px);
+    margin: 0 -12px;
     border-top: 1px solid var(--line);
     background: rgba(239, 238, 233, 0.98);
     overflow-x: auto;
@@ -2117,7 +2117,8 @@
 .member-profile-chip {
   display: flex;
   align-items: center;
-  border: 1.5px solid var(--ink);
+  height: 44px;
+  border: 2px solid var(--ink);
   background: var(--card);
   box-shadow: 2px 2px 0 var(--ink);
   overflow: hidden;
@@ -2126,8 +2127,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 0 12px;
-  min-height: 38px;
+  padding: 0 11px;
+  height: 100%;
   border: 0;
   background: transparent;
   font-size: 12px;
@@ -2139,31 +2140,43 @@
 .member-profile-chip .profile-btn:hover {
   background: rgba(0, 0, 0, 0.04);
 }
-.member-profile-chip .member-badge {
-  width: 20px;
-  height: 20px;
+.member-profile-chip .member-avatar-dot {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  border: 0;
   border-radius: 50%;
+  box-shadow: none;
   background: var(--accent);
   color: white;
   display: grid;
   place-items: center;
   font-size: 10px;
   font-weight: 800;
+  line-height: 1;
+}
+.member-profile-chip .member-name {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .member-profile-chip .member-pts {
   color: #7d4427;
   font-size: 11px;
+  white-space: nowrap;
 }
 .member-profile-chip .sign-out-btn {
   padding: 0 11px;
-  min-height: 38px;
+  height: 100%;
   border: 0;
   border-left: 1px solid var(--line);
   background: transparent;
   font-size: 11px;
   font-weight: 700;
-  color: #777;
+  color: #666;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 .member-profile-chip .sign-out-btn:hover {
@@ -2349,21 +2362,35 @@
 
 @media (max-width: 640px) {
   .header-actions {
-    gap: 8px;
+    gap: 6px;
   }
   .header-auth-btn {
-    min-height: 34px;
+    min-height: 36px;
     padding: 0 10px;
     font-size: 11px;
   }
+  .member-profile-chip {
+    height: 36px;
+    border-width: 1.5px;
+  }
   .member-profile-chip .profile-btn {
-    padding: 0 8px;
-    min-height: 34px;
+    gap: 5px;
+    padding: 0 7px;
     font-size: 11px;
   }
+  .member-profile-chip .member-avatar-dot {
+    width: 18px;
+    height: 18px;
+    font-size: 9px;
+  }
+  .member-profile-chip .member-name {
+    max-width: 56px;
+  }
+  .member-profile-chip .member-pts {
+    font-size: 10px;
+  }
   .member-profile-chip .sign-out-btn {
-    padding: 0 8px;
-    min-height: 34px;
+    padding: 0 7px;
     font-size: 10px;
   }
   .guest-profile-chip .guest-btn {
@@ -2952,7 +2979,8 @@
 @media (max-width: 640px) {
   .customer-header .header-actions {
     order: 2;
-    padding-bottom: 8px;
+    padding-bottom: 0;
+    margin-left: auto;
     flex-shrink: 0;
   }
   .customer-header .header-auth-btn {
@@ -2966,6 +2994,17 @@
     margin-bottom: 0;
     height: 36px;
     min-height: 36px;
+    padding: 0 8px;
+    gap: 6px;
+    border-width: 1.5px;
+  }
+  .customer-header .cart-trigger > span:first-child {
+    font-size: 16px;
+  }
+  .customer-header .cart-count {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
   }
 
   .catalogue-page {
@@ -3155,6 +3194,9 @@
 
 @media (max-width: 440px) {
   .customer-header .header-auth-btn .header-auth-suffix {
+    display: none;
+  }
+  .member-profile-chip .member-name {
     display: none;
   }
 }

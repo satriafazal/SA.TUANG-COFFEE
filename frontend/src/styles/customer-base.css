@@ -1434,13 +1434,26 @@ a {
 @media (max-width: 640px) {
   .site-header {
     height: auto;
-    min-height: 67px;
+    min-height: 58px;
     flex-wrap: wrap;
-    padding: 8px 16px 7px;
-    row-gap: 4px;
+    padding: 8px 12px 0;
+    row-gap: 8px;
   }
   .brand {
     order: 1;
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+  .brand-copy strong {
+    font-size: 14px;
+  }
+  .brand-copy small {
+    font-size: 7px;
+    letter-spacing: 0.08em;
   }
   .cart-trigger {
     order: 2;
