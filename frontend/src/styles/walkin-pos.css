@@ -16,10 +16,10 @@
 
 .cashier-pos-cart {
   position: sticky;
-  top: 18px;
+  top: 124px;
   display: flex;
   flex-direction: column;
-  max-height: calc(100svh - 36px);
+  max-height: calc(100svh - 140px);
 }
 
 /* Catalog Header & Filters */

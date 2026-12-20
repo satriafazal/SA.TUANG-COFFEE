@@ -165,14 +165,24 @@
 .cashier-main {
   width: min(100%, 1480px);
   margin: auto;
-  padding: 32px clamp(16px, 3.6vw, 52px) 26px;
+  padding: 18px clamp(16px, 3.6vw, 52px) 26px;
 }
 .cashier-page-head {
   display: flex;
   align-items: end;
   justify-content: space-between;
   gap: 22px;
-  margin-bottom: 23px;
+  padding: 12px 0 14px;
+  margin-bottom: 20px;
+  background: var(--cashier-bg);
+  border-bottom: 1px solid var(--cashier-line);
+}
+@media (min-width: 561px) {
+  .cashier-page-head {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
 }
 .cashier-eyebrow {
   display: block;
@@ -182,13 +192,13 @@
   letter-spacing: 0.15em;
 }
 .cashier-page-head h1 {
-  margin: 7px 0 4px;
+  margin: 5px 0 3px;
   color: #242822;
   font:
-    700 clamp(28px, 3.3vw, 39px)/1.05 "Space Grotesk",
+    700 clamp(24px, 2.8vw, 34px)/1.06 "Space Grotesk",
     system-ui,
     sans-serif;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
 }
 .cashier-page-head p {
   color: var(--cashier-muted);
