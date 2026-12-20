@@ -151,7 +151,11 @@ export function BannerCarousel({
 
                     {actionLink && (
                       <div className="banner-card-action">
-                        {actionLink.startsWith('#') || actionLink === 'order' ? (
+                        {actionLink.startsWith('#') ||
+                        actionLink.startsWith('/') ||
+                        ['order', 'menu', 'order-menu', 'pesanan', 'member', 'masuk', 'daftar', 'lacak'].includes(
+                          actionLink.toLowerCase(),
+                        ) ? (
                           <button
                             type="button"
                             className="banner-card-btn"

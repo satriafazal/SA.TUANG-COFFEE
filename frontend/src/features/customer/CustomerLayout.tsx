@@ -53,6 +53,7 @@ export function CustomerLayout() {
       <CartDrawer
         isOpen={c.cartOpen}
         onClose={() => c.setCartOpen(false)}
+        onGoToMenu={() => c.closeCartAndNavigate('order-menu')}
         lines={c.lines}
         subtotal={c.subtotal}
         discountAmount={c.promoDiscount}

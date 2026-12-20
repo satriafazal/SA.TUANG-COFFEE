@@ -10,6 +10,7 @@ interface SavedOrdersPageProps {
   isMember: boolean
   sessionMode: 'guest' | 'member'
   currentOrders: CustomerOrderRecord[]
+  notice?: string
   copyOrderNumber: (num: string) => void
   refreshOrders: () => void
   isRefreshing?: boolean
@@ -24,6 +25,7 @@ export function SavedOrdersPage({
   isMember,
   sessionMode: _sessionMode,
   currentOrders,
+  notice,
   copyOrderNumber,
   refreshOrders,
   isRefreshing,
@@ -34,6 +36,15 @@ export function SavedOrdersPage({
   onPaySnap,
 }: SavedOrdersPageProps) {
   const [syncingOrderNumber, setSyncingOrderNumber] = useState<string | null>(null)
+  const [copiedOrderNumber, setCopiedOrderNumber] = useState<string | null>(null)
+
+  function handleCopyCode(orderNumber: string) {
+    copyOrderNumber(orderNumber)
+    setCopiedOrderNumber(orderNumber)
+    window.setTimeout(() => {
+      setCopiedOrderNumber((prev) => (prev === orderNumber ? null : prev))
+    }, 2000)
+  }
 
   async function handleRefreshSingle(order: CustomerOrderRecord) {
     if (order.payment_status === 'MENUNGGU' && (order.payment_method === 'midtrans' || order.snap_token)) {
@@ -95,6 +106,12 @@ export function SavedOrdersPage({
           </button>
         </div>
       </div>
+
+      {notice && (
+        <div className="notice" role="status" style={{ marginBottom: '16px', minHeight: 'auto', padding: '12px 16px', color: 'var(--ink)', background: '#f6ede0', borderColor: 'var(--ink)' }}>
+          {notice}
+        </div>
+      )}
 
       {currentOrders.length ? (
         <div className="orders-list">
@@ -347,9 +364,9 @@ export function SavedOrdersPage({
                   )}
                   <button
                     className="button button-outline"
-                    onClick={() => copyOrderNumber(order.order_number)}
+                    onClick={() => handleCopyCode(order.order_number)}
                   >
-                    Salin kode
+                    {copiedOrderNumber === order.order_number ? '✓ Tersalin' : 'Salin kode'}
                   </button>
                   <button
                     className="button button-dark"

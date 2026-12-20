@@ -420,7 +420,9 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 
   const setCartOpen = useCallback((open: boolean) => {
     if (open) {
-      window.history.pushState({ modal: 'cart' }, '')
+      if (window.history.state?.modal !== 'cart') {
+        window.history.pushState({ modal: 'cart' }, '')
+      }
       setCartOpenState(true)
     } else {
       if (window.history.state?.modal === 'cart') {
@@ -430,17 +432,6 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       setCartOpenState(false)
     }
   }, [])
-
-  const closeCartAndNavigate = useCallback((screenName: Screen) => {
-    isClosingModalViaPopstate.current = true
-    setCartOpenState(false)
-    const targetPath = SCREEN_TO_PATH[screenName] || '/'
-    if (window.history.state?.modal === 'cart') {
-      navigate(targetPath, { replace: true })
-    } else {
-      navigate(targetPath)
-    }
-  }, [navigate])
 
   const setGuestOfferOpen = useCallback((open: boolean) => {
     if (open) {
@@ -617,6 +608,27 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       fetchOrders()
     }
     navigate(targetPath)
+    window.scrollTo(0, 0)
+  }, [navigate, fetchOrders])
+
+  const closeCartAndNavigate = useCallback((screenName: Screen) => {
+    isClosingModalViaPopstate.current = false
+    setCartOpenState(false)
+    setAuthError('')
+    setAuthNotice('')
+    if (screenName !== 'login' && screenName !== 'register') {
+      returnToCartAfterAuthRef.current = false
+    }
+    if (screenName === 'orders') {
+      void fetchOrders()
+    }
+    const targetPath = SCREEN_TO_PATH[screenName] || '/'
+    if (window.history.state?.modal === 'cart') {
+      navigate(targetPath, { replace: true })
+    } else {
+      navigate(targetPath)
+    }
+    window.scrollTo(0, 0)
   }, [navigate, fetchOrders])
 
   const openMemberAuthFromCart = useCallback(() => {

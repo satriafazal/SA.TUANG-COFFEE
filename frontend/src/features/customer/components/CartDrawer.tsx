@@ -33,6 +33,7 @@ export type CartAction =
 interface CartDrawerProps {
   isOpen: boolean
   onClose: () => void
+  onGoToMenu?: () => void
   lines: CartLine[]
   subtotal: number
   discountAmount: number
@@ -74,6 +75,7 @@ interface CartDrawerProps {
 export function CartDrawer({
   isOpen,
   onClose,
+  onGoToMenu,
   lines,
   subtotal,
   discountAmount,
@@ -161,8 +163,9 @@ export function CartDrawer({
             <h3>Keranjangmu masih kosong</h3>
             <p>Tambahkan menu yang ingin kamu nikmati.</p>
             <button
+              type="button"
               className="button button-dark"
-              onClick={onClose}
+              onClick={() => (onGoToMenu ? onGoToMenu() : onClose())}
             >
               Kembali ke menu
             </button>

@@ -80,7 +80,19 @@ export function LandingPage({
         <BannerCarousel
           banners={banners}
           onActionClick={(link) => {
-            if (link.includes('menu') || link === 'order') startOrdering()
+            const target = link.trim().toLowerCase()
+            if (target.startsWith('#')) {
+              const id = link.trim().slice(1)
+              document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+              return
+            }
+            if (target.includes('pesanan') || target === '/orders') moveTo('orders')
+            else if (target.includes('member') || target === '/member') moveTo('member-home')
+            else if (target.includes('masuk') || target === '/login') moveTo('login')
+            else if (target.includes('daftar') || target === '/register') moveTo('register')
+            else if (target.includes('lacak') || target === '/tracking') moveTo('tracking')
+            else if (target.includes('menu') || target === 'order') startOrdering()
+            else startOrdering()
           }}
         />
       )}
