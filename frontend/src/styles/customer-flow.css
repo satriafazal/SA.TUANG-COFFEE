@@ -1306,6 +1306,7 @@
 .customer-footer {
   margin-top: 0;
   justify-content: center;
+  border-top: 1px solid var(--line);
 }
 .tracking-page {
   max-width: 1060px;
