@@ -489,6 +489,20 @@ export default function CashierApp() {
   return <div className="cashier-app">
     <header className="cashier-topbar">
       <a className="cashier-brand" href="/kasir"><span className="cashier-brand-mark">S</span><span><strong>SA.TUANG</strong><small>COFFEE · BANJAR WIJAYA</small></span></a>
+      <nav className="cashier-view-switch" aria-label="Menu utama kasir">
+        <button className={view === 'orders' ? 'selected' : ''} onClick={() => { setView('orders'); setNotice(''); setError('') }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="13" y2="17"/></svg>
+          <span>Pesanan</span>
+        </button>
+        <button className={view === 'pos' ? 'selected' : ''} onClick={() => { setLoadingProducts(true); setView('pos'); setNotice(''); setError('') }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Walk-in</span>
+        </button>
+        <button className={view === 'menu' ? 'selected' : ''} onClick={() => { setLoadingProducts(true); setView('menu'); setNotice(''); setError('') }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+          <span>Menu</span>
+        </button>
+      </nav>
       <div className="cashier-account"><span className="cashier-account-avatar">{staff.name.slice(0, 1).toUpperCase()}</span><span className="cashier-account-copy"><b>{staff.name}</b><small>Kasir</small></span><button className="cashier-logout" onClick={() => void signOut()}>Keluar</button></div>
     </header>
     <main className="cashier-main">
@@ -500,11 +514,6 @@ export default function CashierApp() {
         </div>
         <div className="cashier-head-actions">
           <div className="cashier-head-date"><span>◷</span>{todayLabel}</div>
-          <div className="cashier-view-switch">
-            <button className={view === 'orders' ? 'selected' : ''} onClick={() => { setView('orders'); setNotice(''); setError('') }}><span>▤</span> Pesanan</button>
-            <button className={view === 'pos' ? 'selected' : ''} onClick={() => { setLoadingProducts(true); setView('pos'); setNotice(''); setError('') }}><span>＋</span> Walk-in</button>
-            <button className={view === 'menu' ? 'selected' : ''} onClick={() => { setLoadingProducts(true); setView('menu'); setNotice(''); setError('') }}><span style={{ display: 'inline-flex', alignItems: 'center' }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg></span> Menu</button>
-          </div>
         </div>
       </div>
       {error && <div className="cashier-alert error" role="alert"><span>!</span>{error}<button aria-label="Tutup pesan" onClick={() => setError('')}>×</button></div>}
