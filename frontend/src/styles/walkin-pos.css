@@ -1,8 +1,8 @@
-/* Walk-in POS Mode (Airy, Two-Step Cart + Checkout) */
+/* Walk-in POS Mode (Tablet Touch-First, Unified Radius Tokens) */
 .cashier-pos-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(340px, 0.95fr);
-  gap: 22px;
+  gap: 20px;
   align-items: start;
 }
 
@@ -10,9 +10,8 @@
 .cashier-pos-cart {
   background: var(--cashier-card);
   border: 1px solid var(--cashier-line);
-  border-radius: 12px;
-  padding: 22px;
-  box-shadow: 0 2px 10px rgba(28, 32, 29, 0.03);
+  border-radius: var(--cashier-radius-lg);
+  padding: 20px;
 }
 
 .cashier-pos-cart {
@@ -30,21 +29,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .pos-catalog-head h2,
 .pos-cart-head h2 {
   margin: 0;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--cashier-ink);
   letter-spacing: -0.02em;
 }
 
 .pos-catalog-head p {
-  margin: 4px 0 0;
-  font-size: 13px;
+  margin: 3px 0 0;
+  font-size: 12px;
   color: var(--cashier-muted);
 }
 
@@ -52,26 +51,25 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 13px;
+  min-height: 38px;
+  padding: 0 13px;
   border: 1px solid var(--cashier-line);
-  border-radius: 8px;
+  border-radius: var(--cashier-radius-md);
   background: #faf9f5;
   color: var(--cashier-ink);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-.pos-refresh-btn:hover {
-  border-color: var(--cashier-accent);
-  background: #fff;
+.pos-refresh-btn:active {
+  background: #efede4;
 }
 
 .pos-search {
   margin-inline: 0 !important;
-  margin-bottom: 14px;
-  border-radius: 10px !important;
+  margin-bottom: 12px;
+  border-radius: var(--cashier-radius-md) !important;
   padding-inline: 12px !important;
   gap: 8px;
 }
@@ -85,10 +83,10 @@
   border: 0;
   background: #ecebe4;
   color: var(--cashier-ink);
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-size: 14px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--cashier-radius-sm);
+  font-size: 15px;
   line-height: 1;
   cursor: pointer;
   display: grid;
@@ -99,24 +97,23 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .pos-category-row button {
-  padding: 7px 14px;
+  min-height: 36px;
+  padding: 6px 13px;
   border: 1px solid var(--cashier-line);
-  border-radius: 999px;
+  border-radius: var(--cashier-radius-md);
   background: #faf9f5;
   color: #4d514b;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
-.pos-category-row button:hover {
-  border-color: var(--cashier-accent);
-  color: var(--cashier-ink);
+.pos-category-row button:active {
+  background: #eceae0;
 }
 
 .pos-category-row button.active {
@@ -129,12 +126,12 @@
 .pos-menu-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 .pos-bundle-section {
-  margin-top: 24px;
-  padding-top: 18px;
+  margin-top: 22px;
+  padding-top: 16px;
   border-top: 1px solid var(--cashier-line);
 }
 
@@ -149,18 +146,18 @@
   display: flex;
   flex-direction: column;
   text-align: left;
-  padding: 11px;
+  padding: 10px;
   border: 1px solid var(--cashier-line);
-  border-radius: 10px;
+  border-radius: var(--cashier-radius-md);
   background: #fff;
   cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+  transition: transform 0.08s ease, background-color 0.1s ease, border-color 0.1s ease;
 }
 
-.pos-menu-card:hover:not(:disabled) {
+.pos-menu-card:active:not(:disabled) {
+  transform: scale(0.98);
   border-color: var(--cashier-accent);
-  box-shadow: 0 6px 16px rgba(201, 103, 56, 0.1);
-  transform: translateY(-2px);
+  background: #faf6f0;
 }
 
 .pos-menu-card.in-cart {
@@ -179,7 +176,7 @@
   width: 100%;
   aspect-ratio: 1 / 1;
   background: #f3f1ea;
-  border-radius: 8px;
+  border-radius: var(--cashier-radius-sm);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -202,16 +199,15 @@
 
 .pos-qty-badge {
   position: absolute;
-  top: 7px;
-  right: 7px;
+  top: 6px;
+  right: 6px;
   font-style: normal;
   background: #2f744f;
   color: #fff;
   font-size: 11px;
   font-weight: 800;
   padding: 3px 8px;
-  border-radius: 999px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  border-radius: var(--cashier-radius-sm);
 }
 
 .pos-menu-body {
@@ -258,7 +254,7 @@
   font-size: 11px;
   font-weight: 700;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--cashier-radius-sm);
 }
 
 .pos-tag.add {
@@ -288,22 +284,23 @@
   color: var(--cashier-ink);
   font-size: 12px;
   font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: 3px 9px;
+  border-radius: var(--cashier-radius-sm);
 }
 
 .pos-clear-btn {
+  min-height: 34px;
   border: 1px solid #f0d4d0;
-  border-radius: 7px;
+  border-radius: var(--cashier-radius-md);
   background: #fdf6f5;
   color: #a63226;
   font-size: 12px;
   font-weight: 600;
-  padding: 6px 11px;
+  padding: 5px 11px;
   cursor: pointer;
 }
 
-.pos-clear-btn:hover {
+.pos-clear-btn:active {
   background: #fae8e6;
 }
 
@@ -319,10 +316,10 @@
 }
 
 .pos-cart-empty {
-  padding: 38px 18px;
+  padding: 36px 18px;
   text-align: center;
   border: 1px dashed #d7d7cd;
-  border-radius: 10px;
+  border-radius: var(--cashier-radius-md);
   background: #faf9f5;
 }
 
@@ -330,7 +327,7 @@
   width: 46px;
   height: 46px;
   margin: 0 auto 10px;
-  border-radius: 50%;
+  border-radius: var(--cashier-radius-md);
   background: #efede4;
   color: var(--cashier-muted);
   display: grid;
@@ -354,7 +351,7 @@
 .pos-cart-line {
   padding: 12px 13px;
   border: 1px solid var(--cashier-line);
-  border-radius: 10px;
+  border-radius: var(--cashier-radius-md);
   background: #fbfaf7;
   display: grid;
   gap: 10px;
@@ -413,37 +410,37 @@
   display: inline-flex;
   align-items: center;
   border: 1px solid #d5d6cd;
-  border-radius: 8px;
+  border-radius: var(--cashier-radius-md);
   background: #fff;
   overflow: hidden;
 }
 
 .pos-qty-stepper button {
-  width: 32px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border: 0;
   background: transparent;
   cursor: pointer;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--cashier-ink);
 }
 
-.pos-qty-stepper button:hover {
-  background: #f0efe8;
+.pos-qty-stepper button:active {
+  background: #eae8df;
 }
 
 .pos-qty-stepper span {
-  min-width: 30px;
+  min-width: 32px;
   text-align: center;
   font-size: 13px;
   font-weight: 700;
 }
 
 .pos-qty-stepper.large button {
-  width: 38px;
-  height: 38px;
-  font-size: 17px;
+  width: 42px;
+  height: 42px;
+  font-size: 18px;
 }
 
 .pos-qty-stepper.large span {
@@ -455,17 +452,18 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 34px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--cashier-radius-sm);
   background: transparent;
   color: #a63226;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  padding: 5px 8px;
+  padding: 5px 9px;
 }
 
-.pos-remove-line:hover {
+.pos-remove-line:active {
   background: #fdeeee;
 }
 
@@ -504,7 +502,7 @@
 
 .pos-checkout-cta {
   min-height: 48px !important;
-  border-radius: 10px !important;
+  border-radius: var(--cashier-radius-md) !important;
   font-size: 14px !important;
   font-weight: 700 !important;
 }
@@ -514,7 +512,6 @@
   position: fixed;
   inset: 0;
   background: rgba(20, 24, 21, 0.52);
-  backdrop-filter: blur(2px);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -528,7 +525,7 @@
   flex-direction: column;
   background: #fff;
   border: 1px solid var(--cashier-line);
-  border-radius: 14px;
+  border-radius: var(--cashier-radius-lg);
   overflow: hidden;
   box-shadow: 0 22px 50px rgba(0, 0, 0, 0.22);
 }
@@ -559,14 +556,18 @@
 }
 
 .pos-modal-close {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border: 1px solid var(--cashier-line);
-  border-radius: 8px;
+  border-radius: var(--cashier-radius-md);
   background: #fff;
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
+}
+
+.pos-modal-close:active {
+  background: #efede4;
 }
 
 .pos-modal-body {
@@ -594,14 +595,19 @@
 }
 
 .pos-option-pills button {
-  padding: 9px 14px;
+  min-height: 40px;
+  padding: 8px 14px;
   border: 1px solid #d5d6cd;
-  border-radius: 8px;
+  border-radius: var(--cashier-radius-md);
   background: #faf9f5;
   color: var(--cashier-ink);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.pos-option-pills button:active {
+  opacity: 0.85;
 }
 
 .pos-option-pills button.selected {
@@ -619,13 +625,18 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   padding: 10px 12px;
   border: 1px solid #d5d6cd;
-  border-radius: 9px;
+  border-radius: var(--cashier-radius-md);
   background: #fff;
   text-align: left;
   cursor: pointer;
   font-size: 13px;
+}
+
+.pos-addon-item:active:not(:disabled) {
+  background: #f5f4ee;
 }
 
 .pos-addon-item.selected {
@@ -642,7 +653,7 @@
   width: 20px;
   height: 20px;
   border: 1px solid #b5b7ae;
-  border-radius: 5px;
+  border-radius: var(--cashier-radius-sm);
   display: grid;
   place-items: center;
   font-size: 12px;
@@ -679,8 +690,8 @@
 
 .pos-modal-confirm {
   flex: 1;
-  min-height: 42px !important;
-  border-radius: 9px !important;
+  min-height: 44px !important;
+  border-radius: var(--cashier-radius-md) !important;
   font-size: 14px !important;
 }
 
@@ -699,7 +710,7 @@
 .pos-modal-error {
   padding: 10px 12px;
   border: 1px solid #f4c7c3;
-  border-radius: 8px;
+  border-radius: var(--cashier-radius-md);
   background: #fdf2f2;
   color: #b42318;
   font-size: 13px;
@@ -726,8 +737,9 @@
 }
 
 .pos-quick-fill {
+  min-height: 32px;
   border: 1px solid var(--cashier-line);
-  border-radius: 6px;
+  border-radius: var(--cashier-radius-sm);
   background: #faf9f5;
   color: var(--cashier-accent);
   font-size: 12px;
@@ -736,8 +748,7 @@
   cursor: pointer;
 }
 
-.pos-quick-fill:hover {
-  border-color: var(--cashier-accent);
+.pos-quick-fill:active {
   background: #fdf2ec;
 }
 
@@ -757,10 +768,10 @@
 
 .pos-field input {
   width: 100%;
-  min-height: 40px;
+  min-height: 42px;
   padding: 8px 12px;
   border: 1px solid #d5d6cd;
-  border-radius: 8px;
+  border-radius: var(--cashier-radius-md);
   background: #fff;
   color: var(--cashier-ink);
   font-size: 13px;
@@ -780,13 +791,17 @@
 .pos-pay-card {
   display: grid;
   gap: 2px;
+  min-height: 54px;
   padding: 10px 12px;
   text-align: left;
   border: 1px solid #d5d6cd;
-  border-radius: 9px;
+  border-radius: var(--cashier-radius-md);
   background: #fff;
   cursor: pointer;
-  transition: all 0.15s ease;
+}
+
+.pos-pay-card:active {
+  opacity: 0.85;
 }
 
 .pos-pay-card strong {
@@ -817,7 +832,7 @@
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--cashier-line);
-  border-radius: 10px;
+  border-radius: var(--cashier-radius-md);
   background: #faf9f5;
 }
 
@@ -830,12 +845,17 @@
 .pos-status-choice button {
   display: grid;
   gap: 2px;
+  min-height: 52px;
   padding: 9px 11px;
   text-align: left;
   border: 1px solid #d5d6cd;
-  border-radius: 8px;
+  border-radius: var(--cashier-radius-md);
   background: #fff;
   cursor: pointer;
+}
+
+.pos-status-choice button:active {
+  opacity: 0.85;
 }
 
 .pos-status-choice button strong {
@@ -869,17 +889,19 @@
 }
 
 .pos-quick-cash button {
-  padding: 5px 11px;
+  min-height: 36px;
+  padding: 6px 12px;
   border: 1px solid #d5d6cd;
-  border-radius: 7px;
+  border-radius: var(--cashier-radius-md);
   background: #fff;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.pos-quick-cash button:hover {
+.pos-quick-cash button:active {
   border-color: var(--cashier-accent);
+  background: #fdf2ec;
   color: var(--cashier-accent);
 }
 
@@ -888,7 +910,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 9px 12px;
-  border-radius: 8px;
+  border-radius: var(--cashier-radius-md);
   font-size: 13px;
   border: 1px solid;
 }
@@ -908,7 +930,7 @@
 .pos-cashless-box {
   padding: 11px 12px;
   border: 1px solid #e6d6b5;
-  border-radius: 9px;
+  border-radius: var(--cashier-radius-md);
   background: #fef9ed;
   color: #785212;
   font-size: 12px;
@@ -917,17 +939,19 @@
 
 .pos-promo-toggle {
   justify-self: start;
+  min-height: 34px;
   border: 0;
+  border-radius: var(--cashier-radius-sm);
   background: transparent;
-  padding: 0;
+  padding: 4px 2px;
   color: var(--cashier-accent);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.pos-promo-toggle:hover {
-  text-decoration: underline;
+.pos-promo-toggle:active {
+  opacity: 0.75;
 }
 
 .pos-promo-box {
@@ -942,10 +966,10 @@
 
 .pos-promo-row input {
   flex: 1;
-  min-height: 38px;
+  min-height: 40px;
   padding: 6px 12px;
   border: 1px solid #d5d6cd;
-  border-radius: 8px;
+  border-radius: var(--cashier-radius-md);
   font-size: 13px;
   text-transform: uppercase;
 }
@@ -994,7 +1018,7 @@
   font-size: 12px;
   font-weight: 700;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--cashier-radius-sm);
 }
 
 .pos-checkout-actions {
@@ -1003,8 +1027,8 @@
 }
 
 .pos-checkout-actions button {
-  min-height: 44px;
-  border-radius: 9px;
+  min-height: 46px;
+  border-radius: var(--cashier-radius-md);
 }
 
 .pos-confirm-btn {
