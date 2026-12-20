@@ -14,15 +14,26 @@ use Illuminate\Validation\ValidationException;
 
 class CreateOrderService
 {
-    public function create(array $data, ?string $idempotencyKey = null): Order
+    public function create(array $data, ?string $idempotencyKey = null, ?int $cashierStaffId = null): Order
     {
         if ($idempotencyKey !== null && ($existing = Order::with(['items', 'payments'])->where('idempotency_key', $idempotencyKey)->first())) {
             return $existing;
         }
 
-        if (!in_array($data['payment_method'], ['cash', 'midtrans', 'qris', 'va'])) {
+        $allowedMethods = $cashierStaffId !== null
+            ? ['cash', 'qris', 'edc']
+            : ['cash', 'midtrans', 'qris', 'va'];
+
+        if (!in_array($data['payment_method'], $allowedMethods, true)) {
             throw ValidationException::withMessages([
                 'payment_method' => 'Metode pembayaran tidak didukung.',
+            ]);
+        }
+
+        $confirmImmediately = $cashierStaffId !== null && (bool) ($data['confirm_immediately'] ?? true);
+        if ($cashierStaffId !== null && $data['payment_method'] !== 'cash' && !$confirmImmediately) {
+            throw ValidationException::withMessages([
+                'confirm_immediately' => 'Pembayaran non-tunai di kasir harus langsung dikonfirmasi lunas.',
             ]);
         }
 
@@ -67,7 +78,7 @@ class CreateOrderService
             }
         }
 
-        return DB::transaction(function () use ($data, $idempotencyKey): Order {
+        return DB::transaction(function () use ($data, $idempotencyKey, $cashierStaffId, $confirmImmediately): Order {
             $itemsList = collect($data['items']);
             $productIds = $itemsList->pluck('product_id')->filter()->unique();
             $bundleIds = $itemsList->pluck('bundle_id')->filter()->unique();
@@ -353,16 +364,19 @@ class CreateOrderService
             $totalCents = max(0, $subtotalCents - $discountCents - $pointsDiscountCents);
             $total = $this->fromCents($totalCents);
 
+            $now = now();
+            $isOnline = $cashierStaffId === null && in_array($data['payment_method'], ['midtrans', 'qris', 'va'], true);
+
             $order = Order::create([
                 'order_number' => $this->newOrderNumber(),
                 'daily_ticket_number' => $this->newDailyTicketNumber(),
-                'user_id' => auth()->id(),
+                'user_id' => $cashierStaffId ?? auth()->id(),
                 'customer_id' => $data['customer_id'] ?? null,
                 'guest_device_token' => $data['guest_device_token'] ?? null,
                 'customer_name' => $data['customer_name'],
                 'customer_phone' => $data['customer_phone'] ?? null,
-                'order_status' => 'MENUNGGU_PEMBAYARAN',
-                'payment_status' => 'MENUNGGU',
+                'order_status' => $confirmImmediately ? 'SEDANG_DIBUAT' : 'MENUNGGU_PEMBAYARAN',
+                'payment_status' => $confirmImmediately ? 'BERHASIL' : 'MENUNGGU',
                 'payment_method' => $data['payment_method'],
                 'subtotal' => $subtotal,
                 'discount_total' => $discountTotal,
@@ -371,7 +385,8 @@ class CreateOrderService
                 'points_redeemed' => $pointsRedeemed,
                 'pricing_snapshot' => $pricingSnapshot,
                 'idempotency_key' => $idempotencyKey,
-                'expires_at' => in_array($data['payment_method'], ['midtrans', 'qris', 'va']) ? now()->addMinutes(15) : now()->addMinutes(10),
+                'confirmed_at' => $confirmImmediately ? $now : null,
+                'expires_at' => $confirmImmediately ? null : ($isOnline ? $now->copy()->addMinutes(15) : $now->copy()->addMinutes(10)),
             ]);
 
             foreach ($preparedItems as $item) {
@@ -384,11 +399,10 @@ class CreateOrderService
                     'unit_price' => $item['unit_price'],
                     'line_total' => $item['line_total'],
                     'special_instructions' => $item['special_instructions'],
-                    'preparation_status' => 'MENUNGGU',
+                    'preparation_status' => $confirmImmediately ? 'DIPROSES' : 'MENUNGGU',
                 ]);
             }
 
-            $isOnline = in_array($data['payment_method'], ['midtrans', 'qris', 'va']);
             $snapData = null;
             if ($isOnline) {
                 $order->load('items');
@@ -398,17 +412,34 @@ class CreateOrderService
 
             $order->payments()->create([
                 'method' => $data['payment_method'],
-                'status' => 'MENUNGGU',
+                'status' => $confirmImmediately ? 'BERHASIL' : 'MENUNGGU',
                 'amount' => $total,
-                'provider' => $isOnline ? 'midtrans' : null,
+                'provider' => $isOnline ? 'midtrans' : ($cashierStaffId !== null && $data['payment_method'] !== 'cash' ? 'cashier_pos' : null),
                 'provider_reference' => $snapData['token'] ?? null,
                 'provider_metadata' => $snapData,
+                'verified_by' => $confirmImmediately ? $cashierStaffId : null,
+                'verified_at' => $confirmImmediately ? $now : null,
             ]);
+
+            if ($confirmImmediately) {
+                $order->printJobs()->createMany([
+                    ['document_type' => 'invoice', 'destination' => 'cashier', 'status' => 'MENUNGGU'],
+                    ['document_type' => 'kot', 'destination' => 'kitchen_bar', 'status' => 'MENUNGGU'],
+                ]);
+            }
+
+            $historyReason = match (true) {
+                $confirmImmediately => 'Pesanan walk-in diinput oleh kasir dan langsung dibayar.',
+                $cashierStaffId !== null => 'Pesanan walk-in dicatat oleh kasir. Menunggu pembayaran tunai.',
+                $isOnline => 'Pesanan dibuat. Menunggu pembayaran online.',
+                default => 'Pesanan dibuat oleh pelanggan.',
+            };
 
             $order->statusHistory()->create([
                 'from_status' => null,
-                'to_status' => 'MENUNGGU_PEMBAYARAN',
-                'reason' => $isOnline ? 'Pesanan dibuat. Menunggu pembayaran online.' : 'Pesanan dibuat oleh pelanggan.',
+                'to_status' => $confirmImmediately ? 'SEDANG_DIBUAT' : 'MENUNGGU_PEMBAYARAN',
+                'actor_id' => $cashierStaffId,
+                'reason' => $historyReason,
             ]);
 
             return $order->load(['items', 'payments']);

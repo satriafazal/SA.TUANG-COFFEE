@@ -296,4 +296,167 @@ class CashierOrderApiTest extends TestCase
             'status' => 'SELESAI',
         ]);
     }
+
+    public function test_cashier_can_create_paid_walkin_cash_order_with_options_and_addons(): void
+    {
+        $cashier = $this->cashier();
+        $this->actingAs($cashier, 'sanctum');
+
+        $productId = DB::table('products')->insertGetId([
+            'name' => 'Es Kopi Susu Walk-in',
+            'slug' => 'es-kopi-susu-walkin',
+            'item_type' => 'drink',
+            'price' => 24000,
+            'allow_notes' => false,
+            'option_groups' => json_encode([
+                ['name' => 'Tingkat Gula', 'options' => ['Normal', 'Less Sugar']],
+            ]),
+            'is_available' => true,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $addonId = DB::table('addons')->insertGetId([
+            'name' => 'Extra Shot',
+            'price' => 5000,
+            'is_available' => true,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('product_addons')->insert([
+            'product_id' => $productId,
+            'addon_id' => $addonId,
+        ]);
+
+        $response = $this->withHeaders(['Idempotency-Key' => 'walkin-key-1'])
+            ->postJson('/api/v1/cashier/orders', [
+                'customer_name' => 'Budi Walk-in',
+                'customer_phone' => '08123456789',
+                'payment_method' => 'cash',
+                'confirm_immediately' => true,
+                'items' => [
+                    [
+                        'product_id' => $productId,
+                        'quantity' => 2,
+                        'selected_options' => ['Tingkat Gula' => 'Less Sugar'],
+                        'addon_ids' => [$addonId],
+                    ],
+                ],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('order.customer_name', 'Budi Walk-in')
+            ->assertJsonPath('order.order_status', 'SEDANG_DIBUAT')
+            ->assertJsonPath('order.payment_status', 'BERHASIL')
+            ->assertJsonPath('order.payment_method', 'cash')
+            ->assertJsonPath('order.total', '58000.00')
+            ->assertJsonPath('order.items.0.preparation_status', 'DIPROSES')
+            ->assertJsonPath('order.items.0.special_instructions', "Less Sugar\n+ Extra Shot (+Rp 5.000)");
+
+        $orderId = $response->json('order.id');
+        $this->assertDatabaseHas('orders', [
+            'id' => $orderId,
+            'user_id' => $cashier->id,
+            'customer_id' => null,
+            'order_status' => 'SEDANG_DIBUAT',
+            'payment_status' => 'BERHASIL',
+        ]);
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $orderId,
+            'method' => 'cash',
+            'status' => 'BERHASIL',
+            'verified_by' => $cashier->id,
+        ]);
+        $this->assertDatabaseCount('print_jobs', 2);
+    }
+
+    public function test_cashier_can_create_walkin_qris_and_deferred_cash_orders(): void
+    {
+        $cashier = $this->cashier();
+        $this->actingAs($cashier, 'sanctum');
+
+        $productId = DB::table('products')->insertGetId([
+            'name' => 'Americano Walk-in',
+            'slug' => 'americano-walkin',
+            'item_type' => 'drink',
+            'price' => 22000,
+            'allow_notes' => false,
+            'is_available' => true,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // Non-cash cannot defer payment at cashier
+        $this->postJson('/api/v1/cashier/orders', [
+            'customer_name' => 'Tamu QRIS Pending',
+            'payment_method' => 'qris',
+            'confirm_immediately' => false,
+            'items' => [['product_id' => $productId, 'quantity' => 1]],
+        ])->assertUnprocessable();
+
+        // Immediate QRIS walk-in does not invoke online Midtrans and settles directly
+        $qrisResponse = $this->postJson('/api/v1/cashier/orders', [
+            'customer_name' => 'Siti QRIS',
+            'payment_method' => 'qris',
+            'confirm_immediately' => true,
+            'items' => [['product_id' => $productId, 'quantity' => 1]],
+        ])->assertCreated()
+            ->assertJsonPath('order.order_status', 'SEDANG_DIBUAT')
+            ->assertJsonPath('order.payment_status', 'BERHASIL')
+            ->assertJsonPath('order.payment_method', 'qris');
+
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $qrisResponse->json('order.id'),
+            'provider' => 'cashier_pos',
+            'status' => 'BERHASIL',
+            'verified_by' => $cashier->id,
+        ]);
+
+        // Multiple deferred cash walk-in orders are permitted without guest spam lock
+        $this->postJson('/api/v1/cashier/orders', [
+            'customer_name' => 'Meja 1',
+            'payment_method' => 'cash',
+            'confirm_immediately' => false,
+            'items' => [['product_id' => $productId, 'quantity' => 1]],
+        ])->assertCreated()
+            ->assertJsonPath('order.order_status', 'MENUNGGU_PEMBAYARAN')
+            ->assertJsonPath('order.payment_status', 'MENUNGGU');
+
+        $this->postJson('/api/v1/cashier/orders', [
+            'customer_name' => 'Meja 2',
+            'payment_method' => 'cash',
+            'confirm_immediately' => false,
+            'items' => [['product_id' => $productId, 'quantity' => 1]],
+        ])->assertCreated();
+    }
+
+    public function test_walkin_order_endpoint_requires_cashier_role(): void
+    {
+        $productId = DB::table('products')->insertGetId([
+            'name' => 'Croissant',
+            'slug' => 'croissant',
+            'item_type' => 'food',
+            'price' => 25000,
+            'allow_notes' => false,
+            'is_available' => true,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $payload = [
+            'customer_name' => 'Anonim',
+            'payment_method' => 'cash',
+            'items' => [['product_id' => $productId, 'quantity' => 1]],
+        ];
+
+        $this->postJson('/api/v1/cashier/orders', $payload)->assertUnauthorized();
+
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]), 'sanctum')
+            ->postJson('/api/v1/cashier/orders', $payload)
+            ->assertForbidden();
+    }
 }

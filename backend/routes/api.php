@@ -84,6 +84,7 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('/addons/{addonId}/availability', [CashierOrderController::class, 'updateAddonAvailability'])->name('api.v1.cashier.addons.availability');
         Route::patch('/bundles/{bundleId}/availability', [CashierOrderController::class, 'updateBundleAvailability'])->name('api.v1.cashier.bundles.availability');
         Route::get('/orders', [CashierOrderController::class, 'index'])->name('api.v1.cashier.orders.index');
+        Route::post('/orders', [CashierOrderController::class, 'store'])->name('api.v1.cashier.orders.store');
         Route::get('/orders/completed', [CashierOrderController::class, 'completed'])->name('api.v1.cashier.orders.completed');
         Route::get('/orders/cancelled', [CashierOrderController::class, 'cancelled'])->name('api.v1.cashier.orders.cancelled');
         Route::post('/orders/{orderNumber}/confirm-payment', [CashierOrderController::class, 'confirmPayment'])->name('api.v1.cashier.orders.confirm-payment');

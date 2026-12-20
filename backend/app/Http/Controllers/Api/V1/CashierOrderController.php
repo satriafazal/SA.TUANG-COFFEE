@@ -5,24 +5,53 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Addon;
 use App\Models\Bundle;
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Services\Orders\CreateOrderService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class CashierOrderController extends Controller
 {
     public function products(): JsonResponse
     {
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->with('parent:id,name,slug,item_type')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'parent_id', 'name', 'slug', 'item_type', 'description', 'sort_order']);
+
         $products = Product::query()
             ->where('is_active', true)
+            ->with([
+                'category:id,parent_id,name,slug,item_type',
+                'category.parent:id,name,slug,item_type',
+                'addons' => fn ($query) => $query
+                    ->where('addons.is_active', true)
+                    ->orderBy('addons.name')
+                    ->select(['addons.id', 'addons.name', 'addons.price', 'addons.is_available']),
+            ])
             ->orderBy('name')
-            ->get(['id', 'name', 'item_type', 'price', 'is_available', 'image_path']);
+            ->get([
+                'id',
+                'category_id',
+                'name',
+                'description',
+                'item_type',
+                'price',
+                'allow_notes',
+                'option_groups',
+                'is_available',
+                'image_path',
+            ]);
 
         $bundles = Bundle::query()
             ->with([
@@ -30,7 +59,7 @@ class CashierOrderController extends Controller
                 'components.product:id,name,price,item_type,is_available',
             ])
             ->orderBy('name')
-            ->get(['id', 'category_id', 'name', 'slug', 'description', 'price', 'is_active', 'image_path']);
+            ->get(['id', 'category_id', 'name', 'slug', 'description', 'price', 'starts_at', 'ends_at', 'is_active', 'image_path']);
 
         $addons = Addon::query()
             ->where('is_active', true)
@@ -38,6 +67,7 @@ class CashierOrderController extends Controller
             ->get(['id', 'name', 'price', 'is_available']);
 
         return response()->json([
+            'categories' => $categories,
             'products' => $products,
             'bundles' => $bundles,
             'addons' => $addons,
@@ -154,6 +184,55 @@ class CashierOrderController extends Controller
             ->get();
 
         return response()->json(['orders' => $orders]);
+    }
+
+    public function store(Request $request, CreateOrderService $service): JsonResponse
+    {
+        $data = $request->validate([
+            'customer_name' => ['required', 'string', 'max:160'],
+            'customer_phone' => ['nullable', 'string', 'max:32'],
+            'payment_method' => ['required', 'string', 'in:cash,qris,edc'],
+            'confirm_immediately' => ['nullable', 'boolean'],
+            'promo_code' => ['nullable', 'string', 'max:50'],
+            'items' => ['required', 'array', 'min:1', 'max:30'],
+            'items.*.product_id' => ['nullable', 'required_without:items.*.bundle_id', 'integer', 'exists:products,id'],
+            'items.*.bundle_id' => ['nullable', 'required_without:items.*.product_id', 'integer', 'exists:bundles,id'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:30'],
+            'items.*.special_instructions' => ['nullable', 'string', 'max:500'],
+            'items.*.selected_options' => ['nullable', 'array'],
+            'items.*.selected_options.*' => ['required', 'string', 'max:60'],
+            'items.*.addon_ids' => ['nullable', 'array', 'max:20'],
+            'items.*.addon_ids.*' => ['required', 'integer', 'exists:addons,id'],
+        ]);
+
+        $data['customer_name'] = trim($data['customer_name']);
+        if ($data['customer_name'] === '') {
+            return response()->json([
+                'message' => 'Nama pelanggan wajib diisi.',
+                'errors' => ['customer_name' => ['Nama pelanggan wajib diisi.']],
+            ], 422);
+        }
+
+        $data['customer_phone'] = isset($data['customer_phone']) && trim($data['customer_phone']) !== ''
+            ? trim($data['customer_phone'])
+            : null;
+        $data['payment_method'] = Str::lower($data['payment_method']);
+
+        $idempotencyKey = $request->header('Idempotency-Key');
+        if ($idempotencyKey !== null && (strlen($idempotencyKey) > 96 || trim($idempotencyKey) === '')) {
+            return response()->json(['message' => 'Header Idempotency-Key tidak valid.'], 422);
+        }
+
+        $order = $service->create($data, $idempotencyKey, (int) $request->user()->id);
+
+        $message = $order->payment_status === 'BERHASIL'
+            ? 'Pesanan walk-in berhasil dibuat dan langsung dikonfirmasi lunas.'
+            : 'Pesanan walk-in dicatat. Menunggu konfirmasi pembayaran tunai.';
+
+        return response()->json([
+            'order' => $order,
+            'message' => $message,
+        ], 201);
     }
 
     public function completed(Request $request): JsonResponse

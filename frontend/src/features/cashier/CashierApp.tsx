@@ -17,13 +17,14 @@ import {
   type StaffOrder,
   type StaffUser,
 } from '../../api'
-import type { CustomerBundle } from '../../types'
+import type { Category, CustomerBundle } from '../../types'
 import '../../styles/cashier.css'
 import { dateTime, escapeHtml, rupiah, todayLabel } from '../../utils/formatters'
 import { orderStatusLabels, paymentStatusLabels, preparationGroupLabel } from '../../utils/constants'
 import { parseInstructionLines } from '../../utils/orderGroups'
+import WalkinPosView from './components/WalkinPosView'
 
-type CashierView = 'orders' | 'menu'
+type CashierView = 'orders' | 'pos' | 'menu'
 type QueueFilter =
   | 'ALL'
   | 'KONFIRMASI'
@@ -149,6 +150,7 @@ export default function CashierApp() {
   const [queueFilter, setQueueFilter] = useState<QueueFilter>('ALL')
   const [orders, setOrders] = useState<StaffOrder[]>([])
   const [selectedOrderNumber, setSelectedOrderNumber] = useState<string | null>(null)
+  const [categories, setCategories] = useState<Category[]>([])
   const [products, setProducts] = useState<CashierProduct[]>([])
   const [bundles, setBundles] = useState<CustomerBundle[]>([])
   const [addons, setAddons] = useState<CashierAddon[]>([])
@@ -207,18 +209,39 @@ export default function CashierApp() {
     return () => window.clearInterval(timer)
   }, [staff, view, refreshOrders])
 
+  const reloadCatalog = useCallback(async () => {
+    if (!staff) return
+    setLoadingProducts(true)
+    try {
+      const response = await getCashierProducts()
+      setCategories(response.categories ?? [])
+      setProducts(response.products)
+      setBundles(response.bundles ?? [])
+      setAddons(response.addons ?? [])
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Katalog menu belum dapat dimuat.')
+    } finally {
+      setLoadingProducts(false)
+    }
+  }, [staff])
+
   useEffect(() => {
-    if (!staff || view !== 'menu') return
+    if (!staff || (view !== 'menu' && view !== 'pos')) return
     let active = true
-    getCashierProducts().then((response) => {
-      if (active) {
+    getCashierProducts()
+      .then((response) => {
+        if (!active) return
+        setCategories(response.categories ?? [])
         setProducts(response.products)
         setBundles(response.bundles ?? [])
         setAddons(response.addons ?? [])
-      }
-    })
-      .catch((cause: Error) => { if (active) setError(cause.message) })
-      .finally(() => { if (active) setLoadingProducts(false) })
+      })
+      .catch((cause: Error) => {
+        if (active) setError(cause.message)
+      })
+      .finally(() => {
+        if (active) setLoadingProducts(false)
+      })
     return () => { active = false }
   }, [staff, view])
 
@@ -316,6 +339,7 @@ export default function CashierApp() {
     try { await logoutStaff() } catch { /* logoutStaff always clears local session */ }
     setStaff(null)
     setOrders([])
+    setCategories([])
     setProducts([])
     setSelectedOrderNumber(null)
     setLoginPassword('')
@@ -471,13 +495,14 @@ export default function CashierApp() {
       <div className="cashier-page-head">
         <div>
           <span className="cashier-eyebrow">SA.TUANG COFFEE · BANJAR WIJAYA</span>
-          <h1>{view === 'orders' ? 'Antrean pesanan' : 'Ketersediaan menu'}</h1>
-          <p>{view === 'orders' ? 'Pantau antrean pesanan hari ini, pembayaran, dan alur persiapan.' : 'Perbarui status menu sesuai ketersediaan hari ini.'}</p>
+          <h1>{view === 'orders' ? 'Antrean pesanan' : view === 'pos' ? 'Pesanan walk-in' : 'Ketersediaan menu'}</h1>
+          <p>{view === 'orders' ? 'Pantau antrean pesanan hari ini, pembayaran, dan alur persiapan.' : view === 'pos' ? 'Catat pesanan pelanggan langsung di kasir tanpa perlu HP pelanggan.' : 'Perbarui status menu sesuai ketersediaan hari ini.'}</p>
         </div>
         <div className="cashier-head-actions">
           <div className="cashier-head-date"><span>◷</span>{todayLabel}</div>
           <div className="cashier-view-switch">
             <button className={view === 'orders' ? 'selected' : ''} onClick={() => { setView('orders'); setNotice(''); setError('') }}><span>▤</span> Pesanan</button>
+            <button className={view === 'pos' ? 'selected' : ''} onClick={() => { setLoadingProducts(true); setView('pos'); setNotice(''); setError('') }}><span>＋</span> Walk-in</button>
             <button className={view === 'menu' ? 'selected' : ''} onClick={() => { setLoadingProducts(true); setView('menu'); setNotice(''); setError('') }}><span style={{ display: 'inline-flex', alignItems: 'center' }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg></span> Menu</button>
           </div>
         </div>
@@ -602,7 +627,33 @@ export default function CashierApp() {
             </> : <div className="cashier-detail-empty"><span>▤</span><h2>Pilih pesanan</h2><p>Pilih pesanan pada daftar untuk melihat pembayaran, item, dan tindakan yang tersedia.</p></div>}
           </section>
         </div>
-      </> : <section className="cashier-menu-page">
+      </> : view === 'pos' ? (
+        <WalkinPosView
+          categories={categories}
+          products={products}
+          bundles={bundles}
+          loadingProducts={loadingProducts}
+          onReloadCatalog={() => void reloadCatalog()}
+          onError={(msg) => setError(msg)}
+          onOrderCreated={(order, printPopup, message) => {
+            if (printPopup) {
+              printPopup.document.open()
+              printPopup.document.write(printMarkup(order))
+              printPopup.document.close()
+              setNotice(message)
+            } else if (order.payment_status === 'BERHASIL') {
+              setNotice(`${message} Jika dialog cetak tidak muncul, pilih “Cetak invoice + KOT” pada detail pesanan.`)
+            } else {
+              setNotice(message)
+            }
+            setError('')
+            setQueueFilter('ALL')
+            setSelectedOrderNumber(order.order_number)
+            setView('orders')
+            void refreshOrders(true)
+          }}
+        />
+      ) : <section className="cashier-menu-page">
         <div className="menu-availability-head">
           <div>
             <h2>Ketersediaan menu & paket</h2>

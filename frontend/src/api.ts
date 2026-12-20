@@ -505,9 +505,15 @@ export function getCashierOrders(arg1: boolean | string = '', arg2 = '') {
 
 export type CashierProduct = {
   id: number
+  category_id?: number | null
   name: string
+  description?: string | null
   item_type: string
   price: string
+  allow_notes?: boolean
+  option_groups?: ProductOptionGroup[] | null
+  addons?: ProductAddon[]
+  category?: Category | null
   is_available: boolean
   image_path?: string | null
 }
@@ -520,7 +526,29 @@ export type CashierAddon = {
 }
 
 export function getCashierProducts() {
-  return request<{ products: CashierProduct[]; bundles?: CustomerBundle[]; addons?: CashierAddon[] }>('/cashier/products')
+  return request<{ categories?: Category[]; products: CashierProduct[]; bundles?: CustomerBundle[]; addons?: CashierAddon[] }>('/cashier/products')
+}
+
+export function createCashierWalkinOrder(input: {
+  customer_name: string
+  customer_phone?: string
+  payment_method: 'cash' | 'qris' | 'edc'
+  confirm_immediately: boolean
+  promo_code?: string
+  items: Array<{
+    product_id?: number
+    bundle_id?: number
+    quantity: number
+    special_instructions?: string
+    selected_options?: Record<string, string>
+    addon_ids?: number[]
+  }>
+}, idempotencyKey: string) {
+  return request<{ order: StaffOrder; message: string }>('/cashier/orders', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify(input),
+  })
 }
 
 export function updateCashierProductAvailability(productId: number, is_available: boolean) {

@@ -34,6 +34,8 @@ export type CustomerBundle = {
   price: string
   image_path: string | null
   is_active: boolean
+  starts_at?: string | null
+  ends_at?: string | null
   components?: BundleComponentItem[]
 }
 
