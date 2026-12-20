@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import type { CustomerMode } from '../components/CustomerHeader'
 import type { Category, CustomerBundle, Product } from '../../../types'
 import { rupiah } from '../../../utils/formatters'
-import type { CartAction } from '../components/CartDrawer'
+import type { CartAction, CartLine } from '../components/CartDrawer'
+import { ProductDetailModal, type SelectedMenuItem } from '../components/ProductDetailModal'
 
 interface MenuCataloguePageProps {
   sessionMode: CustomerMode
@@ -10,6 +11,7 @@ interface MenuCataloguePageProps {
   onStartOrder?: () => void
   onLoginMember?: () => void
   itemCount: number
+  cart?: Record<string, CartLine>
   category?: string
   setCategory?: (cat: string) => void
   query: string
@@ -36,6 +38,7 @@ export function MenuCataloguePage({
   onStartOrder,
   onLoginMember,
   itemCount: _itemCount,
+  cart = {},
   category: _category,
   setCategory: _setCategory,
   query,
@@ -53,15 +56,17 @@ export function MenuCataloguePage({
 }: MenuCataloguePageProps) {
   const [activeParentId, setActiveParentId] = useState<number | 'all' | 'bundles'>('all')
   const [subCategory, setSubCategory] = useState<string>('semua')
+  const [selectedItem, setSelectedItem] = useState<SelectedMenuItem | null>(null)
 
-  const rawProducts = products.length ? products : (filtered ?? [])
+  const rawProducts = useMemo(
+    () => (products.length ? products : (filtered ?? [])),
+    [products, filtered],
+  )
 
-  // Kategori Induk: kategori tanpa parent_id (atau fallback jika kategori lama)
   const parentCategories = useMemo(() => {
     const parents = categories.filter((c) => !c.parent_id)
     if (parents.length > 0) return parents
 
-    // Fallback sintetis jika data lama belum memiliki parent_id
     const hasDrink = categories.some((c) => c.item_type === 'drink')
     const hasFood = categories.some((c) => c.item_type === 'food')
     const synthetic: Category[] = []
@@ -70,7 +75,6 @@ export function MenuCataloguePage({
     return synthetic
   }, [categories])
 
-  // Sub-kategori yang sesuai dengan Kategori Induk yang sedang aktif
   const relevantSubCategories = useMemo(() => {
     if (activeParentId === 'all' || activeParentId === 'bundles') {
       const subs = categories.filter((c) => Boolean(c.parent_id))
@@ -79,7 +83,6 @@ export function MenuCataloguePage({
     return categories.filter((c) => c.parent_id === activeParentId)
   }, [activeParentId, categories])
 
-  // Hitungan jumlah item per Kategori Induk
   const parentCounts = useMemo(() => {
     const counts: Record<string | number, number> = {
       all: rawProducts.length + bundles.length,
@@ -102,7 +105,6 @@ export function MenuCataloguePage({
     return counts
   }, [parentCategories, rawProducts, bundles])
 
-  // Filter Bundles (Paket Menu)
   const displayedBundles = useMemo(() => {
     if (activeParentId !== 'all' && activeParentId !== 'bundles') {
       return bundles.filter((b) => {
@@ -121,13 +123,10 @@ export function MenuCataloguePage({
     }
 
     return bundles.filter((bundle) => {
-      // 1. Filter Sub-Kategori
       if (subCategory !== 'semua' && activeParentId !== 'bundles') {
         const itemCatSlug = (bundle.category?.slug ?? '').toLowerCase()
         if (itemCatSlug !== subCategory.toLowerCase()) return false
       }
-
-      // 2. Filter Kata Kunci Pencarian
       if (query.trim()) {
         const compNames = bundle.components?.map((c) => c.product?.name ?? '').join(' ') ?? ''
         const match = `${bundle.name} ${bundle.description ?? ''} ${compNames}`
@@ -135,17 +134,14 @@ export function MenuCataloguePage({
           .includes(query.trim().toLowerCase())
         if (!match) return false
       }
-
       return true
     })
   }, [bundles, activeParentId, subCategory, query])
 
-  // Filter Produk
   const displayedProducts = useMemo(() => {
     if (activeParentId === 'bundles') return []
 
     return rawProducts.filter((product) => {
-      // 1. Filter Kategori Induk
       if (activeParentId !== 'all') {
         const parent = parentCategories.find((p) => p.id === activeParentId)
         const matchesParent =
@@ -154,24 +150,32 @@ export function MenuCataloguePage({
           (parent?.item_type && product.item_type === parent.item_type)
         if (!matchesParent) return false
       }
-
-      // 2. Filter Sub-Kategori
       if (subCategory !== 'semua') {
         const itemCatSlug = (product.category?.slug ?? '').toLowerCase()
         if (itemCatSlug !== subCategory.toLowerCase()) return false
       }
-
-      // 3. Filter Kata Kunci Pencarian
       if (query.trim()) {
         const match = `${product.name} ${product.description ?? ''}`
           .toLowerCase()
           .includes(query.trim().toLowerCase())
         if (!match) return false
       }
-
       return true
     })
   }, [rawProducts, activeParentId, parentCategories, subCategory, query])
+
+  const productSections = useMemo(() => {
+    const groups = new Map<string, Product[]>()
+    for (const product of displayedProducts) {
+      const sectionName =
+        product.category?.name ??
+        (product.item_type === 'drink' ? 'Minuman' : 'Makanan')
+      const existing = groups.get(sectionName)
+      if (existing) existing.push(product)
+      else groups.set(sectionName, [product])
+    }
+    return Array.from(groups.entries()).map(([title, items]) => ({ title, items }))
+  }, [displayedProducts])
 
   const totalVisibleItems = displayedProducts.length + displayedBundles.length
 
@@ -180,37 +184,45 @@ export function MenuCataloguePage({
     setSubCategory('semua')
   }
 
+  function isBundleAvailable(bundle: CustomerBundle) {
+    return (
+      bundle.is_active &&
+      (!bundle.components ||
+        bundle.components.every((c) => c.product?.is_available !== false))
+    )
+  }
+
+  const selectedKey = selectedItem
+    ? selectedItem.kind === 'bundle'
+      ? `b-${selectedItem.bundle.id}`
+      : `p-${selectedItem.product.id}`
+    : ''
+  const selectedCartLine = selectedKey ? cart[selectedKey] : undefined
+  const selectedAvailable = selectedItem
+    ? selectedItem.kind === 'bundle'
+      ? isBundleAvailable(selectedItem.bundle)
+      : selectedItem.product.is_available
+    : true
+
   return (
     <section className="catalogue-page">
-      <div className="catalogue-heading">
+      <div className="catalogue-heading catalogue-heading-compact">
         <div>
           <span className="eyebrow">
             {isViewOnly
               ? 'KATALOG MENU · SA.TUANG BANJAR WIJAYA'
               : sessionMode === 'member'
               ? 'PEMESANAN MEMBER · BANJAR WIJAYA'
-              : 'PEMESANAN GUEST · BANJAR WIJAYA'}
+              : 'MENU PEMESANAN · BANJAR WIJAYA'}
           </span>
           <h1>
-            {isViewOnly ? (
-              <>
-                Jelajahi sajian
-                <br />
-                <em>kopi & rasa.</em>
-              </>
-            ) : (
-              <>
-                Pilih yang
-                <br />
-                <em>kamu suka.</em>
-              </>
-            )}
+            Pilih yang <em>kamu suka.</em>
           </h1>
           <p>
             {isViewOnly
               ? 'Temukan ragam minuman dan sajian SA.TUANG. Klik tombol Pesan untuk mulai memesan.'
               : sessionMode === 'member'
-              ? 'Pesanan ini akan tersimpan di riwayat Member.'
+              ? 'Ketuk menu untuk detail & catatan barista, atau tekan + untuk tambah cepat.'
               : 'Pesan langsung tanpa akun, atau masuk Member untuk kumpulkan poin.'}
           </p>
         </div>
@@ -234,83 +246,57 @@ export function MenuCataloguePage({
       </div>
 
       <section className="menu-section order-menu-section">
-        {isViewOnly && (
-          <div className="catalogue-view-only-banner">
-            <div className="view-only-text">
-              <strong>Katalog Menu SA.TUANG</strong>
-              <span>Kamu sedang dalam mode tinjau katalog. Klik "Pesan" pada sajian untuk mulai memesan.</span>
-            </div>
-            <button className="button button-dark btn-sm" onClick={onStartOrder}>
-              Pesan Sekarang <span>↗</span>
-            </button>
-          </div>
-        )}
-
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow light">DARI BAR KAMI</span>
-            <h2>
-              Menu pilihan<span className="accent-dot">.</span>
-            </h2>
-            <p>
-              {isViewOnly
-                ? 'Pilih varian rasa sebelum memesan.'
-                : 'Tambahkan menu ke keranjang untuk memesan.'}
-            </p>
-          </div>
-          <label className="search-box">
-            <span aria-hidden="true">⌕</span>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Cari minuman atau makanan"
-              aria-label="Cari menu"
-            />
-          </label>
-        </div>
-
-        {/* TWO-TIER FILTER TABS: Kategori Induk & Sub-Kategori (Text-Only, Bebas Icon) */}
-        <div className="catalogue-filter-container">
-          {/* Baris 1: Tab Kategori Induk */}
-          <div className="catalogue-main-tabs" role="tablist" aria-label="Kategori Utama Menu">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeParentId === 'all'}
-              className={`main-tab-button ${activeParentId === 'all' ? 'active' : ''}`}
-              onClick={() => handleParentTabChange('all')}
-            >
-              <span>Semua Menu</span>
-              <span className="tab-count">{parentCounts.all ?? 0}</span>
-            </button>
-
-            {parentCategories.map((parent) => (
+        <div className="sticky-menu-toolbar">
+          <div className="toolbar-search-row">
+            <div className="catalogue-main-tabs" role="tablist" aria-label="Kategori Utama Menu">
               <button
-                key={parent.id}
                 type="button"
                 role="tab"
-                aria-selected={activeParentId === parent.id}
-                className={`main-tab-button ${activeParentId === parent.id ? 'active' : ''}`}
-                onClick={() => handleParentTabChange(parent.id)}
+                aria-selected={activeParentId === 'all'}
+                className={`main-tab-button ${activeParentId === 'all' ? 'active' : ''}`}
+                onClick={() => handleParentTabChange('all')}
               >
-                <span>{parent.name}</span>
-                <span className="tab-count">{parentCounts[parent.id] ?? 0}</span>
+                <span>Semua Menu</span>
+                <span className="tab-count">{parentCounts.all ?? 0}</span>
               </button>
-            ))}
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeParentId === 'bundles'}
-              className={`main-tab-button ${activeParentId === 'bundles' ? 'active' : ''}`}
-              onClick={() => handleParentTabChange('bundles')}
-            >
-              <span>Paket Menu</span>
-              <span className="tab-count">{parentCounts.bundles ?? 0}</span>
-            </button>
+              {parentCategories.map((parent) => (
+                <button
+                  key={parent.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeParentId === parent.id}
+                  className={`main-tab-button ${activeParentId === parent.id ? 'active' : ''}`}
+                  onClick={() => handleParentTabChange(parent.id)}
+                >
+                  <span>{parent.name}</span>
+                  <span className="tab-count">{parentCounts[parent.id] ?? 0}</span>
+                </button>
+              ))}
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeParentId === 'bundles'}
+                className={`main-tab-button ${activeParentId === 'bundles' ? 'active' : ''}`}
+                onClick={() => handleParentTabChange('bundles')}
+              >
+                <span>Paket Menu</span>
+                <span className="tab-count">{parentCounts.bundles ?? 0}</span>
+              </button>
+            </div>
+
+            <label className="search-box">
+              <span aria-hidden="true">⌕</span>
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Cari minuman atau makanan"
+                aria-label="Cari menu"
+              />
+            </label>
           </div>
 
-          {/* Baris 2: Sub-Kategori Chip Dinamis (Text-Only) */}
           {relevantSubCategories.length > 0 && (
             <div className="catalogue-sub-chips" aria-label="Filter Sub-Kategori">
               <button
@@ -351,168 +337,264 @@ export function MenuCataloguePage({
             </button>
           </div>
         ) : totalVisibleItems > 0 ? (
-          <div className="product-grid">
-            {displayedBundles.map((bundle, index) => {
-              const isAvailable =
-                bundle.is_active &&
-                (!bundle.components ||
-                  bundle.components.every((c) => c.product?.is_available !== false))
-              return (
-                <article className="product-card bundle-card" key={`b-${bundle.id}`}>
-                  <div className={`product-visual visual-${(index + 3) % 6}`}>
-                    {bundle.image_path ? (
-                      <img
-                        src={bundle.image_path}
-                        alt={bundle.name}
-                        onError={(e) => {
-                          ;(e.currentTarget as HTMLImageElement).style.display = 'none'
-                        }}
-                      />
-                    ) : (
-                      <div className="product-visual-icon" aria-hidden="true">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 12 20 22 4 22 4 12" />
-                          <rect x="2" y="7" width="20" height="5" />
-                          <line x1="12" y1="22" x2="12" y2="7" />
-                          <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
-                          <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
-                        </svg>
-                      </div>
-                    )}
-                  </div>
-                  <div className="product-info">
-                    <div className="product-category" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span>{bundle.category?.name ?? 'Paket Menu'}</span>
-                      <span style={{ fontSize: '9px', background: '#0c0d0e', color: '#fff', padding: '1px 6px', borderRadius: '3px', fontWeight: 'bold' }}>PAKET</span>
-                    </div>
-                    <h3>{bundle.name}</h3>
-                    <p>{bundle.description || 'Pilihan paket hemat SA.TUANG.'}</p>
-                    {bundle.components && bundle.components.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', margin: '4px 0 10px' }}>
-                        {bundle.components.map((c) => (
-                          <span
-                            key={c.id}
-                            style={{
-                              fontSize: '10px',
-                              background: '#e9e6dd',
-                              border: '1px solid #c7c2b6',
-                              borderRadius: '3px',
-                              padding: '1px 5px',
-                              color: '#333',
-                              fontWeight: 600,
-                            }}
-                          >
-                            {c.quantity}× {c.product?.name ?? 'Item'}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    <div className="product-buy">
-                      <strong>{rupiah(bundle.price)}</strong>
-                      {isViewOnly ? (
-                        <button
-                          className="order-cta-btn"
-                          disabled={!isAvailable}
-                          onClick={onStartOrder}
-                          title="Mulai memesan paket ini"
-                        >
-                          {isAvailable ? 'Pesan ↗' : 'Habis'}
-                        </button>
-                      ) : (
-                        <button
-                          className="add-button"
-                          disabled={!isAvailable}
-                          onClick={() => {
-                            dispatch({ type: 'add_bundle', bundle })
-                            onAddToCart?.({
-                              name: bundle.name,
-                              price: Number(bundle.price),
-                              image_path: bundle.image_path,
-                            })
-                          }}
-                          aria-label={`Tambah ${bundle.name} ke keranjang`}
-                        >
-                          {isAvailable ? '+' : 'Habis'}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              )
-            })}
-            {displayedProducts.map((product, index) => (
-              <article className="product-card" key={product.id}>
-                <div className={`product-visual visual-${index % 6}`}>
-                  {product.image_path ? (
-                    <img
-                      src={product.image_path}
-                      alt={product.name}
-                      onError={(e) => {
-                        ;(e.currentTarget as HTMLImageElement).style.display =
-                          'none'
-                      }}
-                    />
-                  ) : (
-                    <div className="product-visual-icon" aria-hidden="true">
-                      {product.item_type === 'food' ? (
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M18 8v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8" />
-                          <path d="M4 8h16" />
-                          <path d="M12 4v4" />
-                          <path d="M8 4h8" />
-                        </svg>
-                      ) : (
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
-                          <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
-                          <line x1="6" y1="1" x2="6" y2="4" />
-                          <line x1="10" y1="1" x2="10" y2="4" />
-                          <line x1="14" y1="1" x2="14" y2="4" />
-                        </svg>
-                      )}
-                    </div>
-                  )}
+          <div className="catalogue-sections-stack">
+            {displayedBundles.length > 0 && (
+              <div className="catalogue-section">
+                <div className="catalogue-section-title">
+                  <span>Paket Menu</span>
+                  <small>{displayedBundles.length} MENU</small>
                 </div>
-                <div className="product-info">
-                  <div className="product-category">
-                    {product.category?.name ??
-                      (product.item_type === 'drink' ? 'Minuman' : 'Makanan')}
-                  </div>
-                  <h3>{product.name}</h3>
-                  <p>
-                    {product.description || 'Diracik untuk dinikmati kapan saja.'}
-                  </p>
-                  <div className="product-buy">
-                    <strong>{rupiah(product.price)}</strong>
-                    {isViewOnly ? (
-                      <button
-                        className="order-cta-btn"
-                        disabled={!product.is_available}
-                        onClick={onStartOrder}
-                        title="Mulai memesan menu ini"
-                      >
-                        {product.is_available ? 'Pesan ↗' : 'Habis'}
-                      </button>
-                    ) : (
-                      <button
-                        className="add-button"
-                        disabled={!product.is_available}
-                        onClick={() => {
-                          dispatch({ type: 'add', product })
-                          onAddToCart?.({
-                            name: product.name,
-                            price: Number(product.price),
-                            image_path: product.image_path,
+                <div className="product-grid">
+                  {displayedBundles.map((bundle, index) => {
+                    const isAvailable = isBundleAvailable(bundle)
+                    const key = `b-${bundle.id}`
+                    const qty = cart[key]?.quantity ?? 0
+
+                    return (
+                      <article
+                        className={`product-card bundle-card ${!isAvailable ? 'unavailable' : ''}`}
+                        key={key}
+                        onClick={() =>
+                          setSelectedItem({
+                            kind: 'bundle',
+                            bundle,
+                            visualIndex: index + 3,
                           })
-                        }}
-                        aria-label={`Tambah ${product.name} ke keranjang`}
+                        }
                       >
-                        {product.is_available ? '+' : 'Habis'}
-                      </button>
-                    )}
-                  </div>
+                        <div className={`product-visual visual-${(index + 3) % 6}`}>
+                          <span className="card-badge-paket">PAKET</span>
+                          {!isAvailable && <span className="card-badge-soldout">HABIS</span>}
+                          {bundle.image_path ? (
+                            <img
+                              src={bundle.image_path}
+                              alt={bundle.name}
+                              onError={(e) => {
+                                ;(e.currentTarget as HTMLImageElement).style.display = 'none'
+                              }}
+                            />
+                          ) : (
+                            <div className="product-visual-icon" aria-hidden="true">
+                              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="20 12 20 22 4 22 4 12" />
+                                <rect x="2" y="7" width="20" height="5" />
+                                <line x1="12" y1="22" x2="12" y2="7" />
+                                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+                                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+                              </svg>
+                            </div>
+                          )}
+                        </div>
+                        <div className="product-info">
+                          <h3>{bundle.name}</h3>
+                          <div className="product-buy">
+                            <strong>{rupiah(bundle.price)}</strong>
+                            {isViewOnly ? (
+                              <button
+                                type="button"
+                                className="order-cta-btn"
+                                disabled={!isAvailable}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  onStartOrder?.()
+                                }}
+                              >
+                                {isAvailable ? 'Pesan ↗' : 'Habis'}
+                              </button>
+                            ) : !isAvailable ? (
+                              <button type="button" className="add-button" disabled>
+                                Habis
+                              </button>
+                            ) : qty > 0 ? (
+                              <div
+                                className="inline-stepper"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    dispatch({ type: 'quantity', key, quantity: qty - 1 })
+                                  }
+                                  aria-label={`Kurangi ${bundle.name}`}
+                                >
+                                  −
+                                </button>
+                                <span>{qty}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    dispatch({ type: 'quantity', key, quantity: qty + 1 })
+                                    onAddToCart?.({
+                                      name: bundle.name,
+                                      price: Number(bundle.price),
+                                      image_path: bundle.image_path,
+                                    })
+                                  }}
+                                  aria-label={`Tambah ${bundle.name}`}
+                                >
+                                  +
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className="add-button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  dispatch({ type: 'add_bundle', bundle })
+                                  onAddToCart?.({
+                                    name: bundle.name,
+                                    price: Number(bundle.price),
+                                    image_path: bundle.image_path,
+                                  })
+                                }}
+                                aria-label={`Tambah ${bundle.name} ke keranjang`}
+                              >
+                                +
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    )
+                  })}
                 </div>
-              </article>
+              </div>
+            )}
+
+            {productSections.map((section) => (
+              <div className="catalogue-section" key={section.title}>
+                <div className="catalogue-section-title">
+                  <span>{section.title}</span>
+                  <small>{section.items.length} MENU</small>
+                </div>
+                <div className="product-grid">
+                  {section.items.map((product, index) => {
+                    const key = `p-${product.id}`
+                    const line = cart[key]
+                    const qty = line?.quantity ?? 0
+
+                    return (
+                      <article
+                        className={`product-card ${!product.is_available ? 'unavailable' : ''}`}
+                        key={product.id}
+                        onClick={() =>
+                          setSelectedItem({
+                            kind: 'product',
+                            product,
+                            visualIndex: index,
+                          })
+                        }
+                      >
+                        <div className={`product-visual visual-${index % 6}`}>
+                          {line?.note && <span className="card-note-badge">Catatan ✓</span>}
+                          {!product.is_available && (
+                            <span className="card-badge-soldout">HABIS</span>
+                          )}
+                          {product.image_path ? (
+                            <img
+                              src={product.image_path}
+                              alt={product.name}
+                              onError={(e) => {
+                                ;(e.currentTarget as HTMLImageElement).style.display = 'none'
+                              }}
+                            />
+                          ) : (
+                            <div className="product-visual-icon" aria-hidden="true">
+                              {product.item_type === 'food' ? (
+                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M18 8v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8" />
+                                  <path d="M4 8h16" />
+                                  <path d="M12 4v4" />
+                                  <path d="M8 4h8" />
+                                </svg>
+                              ) : (
+                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                                  <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                                  <line x1="6" y1="1" x2="6" y2="4" />
+                                  <line x1="10" y1="1" x2="10" y2="4" />
+                                  <line x1="14" y1="1" x2="14" y2="4" />
+                                </svg>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <div className="product-info">
+                          <h3>{product.name}</h3>
+                          <div className="product-buy">
+                            <strong>{rupiah(product.price)}</strong>
+                            {isViewOnly ? (
+                              <button
+                                type="button"
+                                className="order-cta-btn"
+                                disabled={!product.is_available}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  onStartOrder?.()
+                                }}
+                              >
+                                {product.is_available ? 'Pesan ↗' : 'Habis'}
+                              </button>
+                            ) : !product.is_available ? (
+                              <button type="button" className="add-button" disabled>
+                                Habis
+                              </button>
+                            ) : qty > 0 ? (
+                              <div
+                                className="inline-stepper"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    dispatch({ type: 'quantity', key, quantity: qty - 1 })
+                                  }
+                                  aria-label={`Kurangi ${product.name}`}
+                                >
+                                  −
+                                </button>
+                                <span>{qty}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    dispatch({ type: 'quantity', key, quantity: qty + 1 })
+                                    onAddToCart?.({
+                                      name: product.name,
+                                      price: Number(product.price),
+                                      image_path: product.image_path,
+                                    })
+                                  }}
+                                  aria-label={`Tambah ${product.name}`}
+                                >
+                                  +
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className="add-button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  dispatch({ type: 'add', product })
+                                  onAddToCart?.({
+                                    name: product.name,
+                                    price: Number(product.price),
+                                    image_path: product.image_path,
+                                  })
+                                }}
+                                aria-label={`Tambah ${product.name} ke keranjang`}
+                              >
+                                +
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
+              </div>
             ))}
           </div>
         ) : (
@@ -523,6 +605,43 @@ export function MenuCataloguePage({
           Harga dan ketersediaan divalidasi kembali sebelum pesanan dibuat.
         </p>
       </section>
+
+      <ProductDetailModal
+        selected={selectedItem}
+        existingQuantity={selectedCartLine?.quantity ?? 0}
+        existingNote={selectedCartLine?.note ?? ''}
+        isAvailable={selectedAvailable}
+        onClose={() => setSelectedItem(null)}
+        onConfirm={(qty, note) => {
+          if (!selectedItem) return
+          if (selectedItem.kind === 'bundle') {
+            dispatch({
+              type: 'upsert',
+              bundle: selectedItem.bundle,
+              quantity: qty,
+              note: '',
+            })
+            onAddToCart?.({
+              name: selectedItem.bundle.name,
+              price: Number(selectedItem.bundle.price),
+              image_path: selectedItem.bundle.image_path,
+            })
+          } else {
+            dispatch({
+              type: 'upsert',
+              product: selectedItem.product,
+              quantity: qty,
+              note,
+            })
+            onAddToCart?.({
+              name: selectedItem.product.name,
+              price: Number(selectedItem.product.price),
+              image_path: selectedItem.product.image_path,
+            })
+          }
+          setSelectedItem(null)
+        }}
+      />
     </section>
   )
 }

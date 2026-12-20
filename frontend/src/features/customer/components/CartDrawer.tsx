@@ -22,6 +22,7 @@ export type CartLine = {
 export type CartAction =
   | { type: 'add'; product: Product }
   | { type: 'add_bundle'; bundle: CustomerBundle }
+  | { type: 'upsert'; product?: Product; bundle?: CustomerBundle; quantity: number; note: string }
   | { type: 'quantity'; key: string; quantity: number }
   | { type: 'note'; key: string; note: string }
   | { type: 'clear' }

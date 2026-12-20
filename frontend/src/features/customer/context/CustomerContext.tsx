@@ -147,6 +147,59 @@ function cartReducer(state: Record<string, CartLine>, action: CartAction): Recor
       },
     }
   }
+  if (action.type === 'upsert') {
+    if (action.product) {
+      const key = `p-${action.product.id}`
+      if (action.quantity < 1) {
+        const next = { ...state }
+        delete next[key]
+        return next
+      }
+      return {
+        ...state,
+        [key]: {
+          key,
+          item_type: action.product.item_type,
+          product_id: action.product.id,
+          name: action.product.name,
+          price: action.product.price,
+          image_path: action.product.image_path ?? null,
+          allow_notes: action.product.allow_notes,
+          quantity: action.quantity,
+          note: action.product.allow_notes ? action.note : '',
+          product: action.product,
+        },
+      }
+    }
+    if (action.bundle) {
+      const key = `b-${action.bundle.id}`
+      if (action.quantity < 1) {
+        const next = { ...state }
+        delete next[key]
+        return next
+      }
+      return {
+        ...state,
+        [key]: {
+          key,
+          item_type: 'bundle',
+          bundle_id: action.bundle.id,
+          name: action.bundle.name,
+          price: action.bundle.price,
+          image_path: action.bundle.image_path ?? null,
+          allow_notes: false,
+          quantity: action.quantity,
+          note: '',
+          bundle_components: action.bundle.components?.map((c) => ({
+            name: c.product?.name || 'Menu',
+            quantity: c.quantity,
+          })),
+          bundle: action.bundle,
+        },
+      }
+    }
+    return state
+  }
   if (action.type === 'quantity') {
     if (action.quantity < 1) {
       const next = { ...state }

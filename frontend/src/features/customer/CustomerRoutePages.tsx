@@ -34,6 +34,7 @@ export function MenuRoute() {
       onStartOrder={c.startOrdering}
       onLoginMember={() => c.moveTo('login')}
       itemCount={c.itemCount}
+      cart={c.cart}
       category={c.category}
       setCategory={c.setCategory}
       query={c.query}
