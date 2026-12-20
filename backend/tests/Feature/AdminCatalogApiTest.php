@@ -278,5 +278,56 @@ class AdminCatalogApiTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('product.option_groups', null);
     }
+
+    public function test_admin_can_manage_addons_and_attach_them_to_products(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+
+        $addonRes = $this->postJson('/api/v1/admin/addons', [
+            'name' => 'Extra Shot Espresso',
+            'price' => 5000,
+            'is_available' => true,
+            'is_active' => true,
+        ])->assertCreated()
+            ->assertJsonPath('addon.name', 'Extra Shot Espresso')
+            ->assertJsonPath('addon.price', '5000.00');
+
+        $addonId = $addonRes->json('addon.id');
+
+        $productRes = $this->postJson('/api/v1/admin/products', [
+            'name' => 'Es Kopi Susu',
+            'item_type' => 'drink',
+            'price' => 22000,
+            'allow_notes' => false,
+            'addon_ids' => [$addonId],
+        ])->assertCreated()
+            ->assertJsonPath('product.addons.0.id', $addonId)
+            ->assertJsonPath('product.addons.0.name', 'Extra Shot Espresso');
+
+        $productId = $productRes->json('product.id');
+
+        $this->getJson('/api/v1/admin/addons')
+            ->assertOk()
+            ->assertJsonPath('addons.0.products_count', 1);
+
+        $this->putJson("/api/v1/admin/addons/{$addonId}", [
+            'name' => 'Double Shot',
+            'price' => 6000,
+            'is_available' => true,
+            'is_active' => true,
+        ])->assertOk()
+            ->assertJsonPath('addon.name', 'Double Shot');
+
+        $this->putJson("/api/v1/admin/products/{$productId}", [
+            'name' => 'Es Kopi Susu',
+            'item_type' => 'drink',
+            'price' => 22000,
+            'allow_notes' => false,
+            'addon_ids' => [],
+        ])->assertOk()
+            ->assertJsonCount(0, 'product.addons');
+
+        $this->deleteJson("/api/v1/admin/addons/{$addonId}")->assertNoContent();
+    }
 }
 

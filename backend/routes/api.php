@@ -46,6 +46,10 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/products', [AdminCatalogController::class, 'storeProduct'])->name('api.v1.admin.products.store');
         Route::put('/products/{productId}', [AdminCatalogController::class, 'updateProduct'])->name('api.v1.admin.products.update');
         Route::delete('/products/{productId}', [AdminCatalogController::class, 'destroyProduct'])->name('api.v1.admin.products.destroy');
+        Route::get('/addons', [AdminCatalogController::class, 'addons'])->name('api.v1.admin.addons.index');
+        Route::post('/addons', [AdminCatalogController::class, 'storeAddon'])->name('api.v1.admin.addons.store');
+        Route::put('/addons/{addonId}', [AdminCatalogController::class, 'updateAddon'])->name('api.v1.admin.addons.update');
+        Route::delete('/addons/{addonId}', [AdminCatalogController::class, 'destroyAddon'])->name('api.v1.admin.addons.destroy');
         Route::post('/upload', [AdminCatalogController::class, 'uploadImage'])->name('api.v1.admin.upload');
         Route::post('/import-url', [AdminCatalogController::class, 'importImageUrl'])->name('api.v1.admin.import-url');
 
@@ -77,6 +81,7 @@ Route::prefix('v1')->group(function (): void {
     Route::prefix('cashier')->middleware(['auth:sanctum', 'role:cashier'])->group(function (): void {
         Route::get('/products', [CashierOrderController::class, 'products'])->name('api.v1.cashier.products.index');
         Route::patch('/products/{productId}/availability', [CashierOrderController::class, 'updateProductAvailability'])->name('api.v1.cashier.products.availability');
+        Route::patch('/addons/{addonId}/availability', [CashierOrderController::class, 'updateAddonAvailability'])->name('api.v1.cashier.addons.availability');
         Route::patch('/bundles/{bundleId}/availability', [CashierOrderController::class, 'updateBundleAvailability'])->name('api.v1.cashier.bundles.availability');
         Route::get('/orders', [CashierOrderController::class, 'index'])->name('api.v1.cashier.orders.index');
         Route::get('/orders/completed', [CashierOrderController::class, 'completed'])->name('api.v1.cashier.orders.completed');

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { CustomerBundle, Product } from '../../../types'
+import type { CustomerBundle, Product, ProductAddon } from '../../../types'
 import { rupiah } from '../../../utils/formatters'
 
 export type SelectedMenuItem =
@@ -11,7 +11,11 @@ interface ProductDetailModalProps {
   existingQuantity: number
   isAvailable: boolean
   onClose: () => void
-  onConfirm: (quantity: number, selectedOptions?: Record<string, string>) => void
+  onConfirm: (
+    quantity: number,
+    selectedOptions?: Record<string, string>,
+    selectedAddons?: ProductAddon[],
+  ) => void
 }
 
 export function ProductDetailModal({
@@ -49,10 +53,13 @@ function ProductDetailModalContent({
 }: Omit<ProductDetailModalProps, 'selected'> & { selected: SelectedMenuItem }) {
   const isBundle = selected.kind === 'bundle'
   const optionGroups = !isBundle ? (selected.product.option_groups ?? []) : []
+  const availableAddons = !isBundle ? (selected.product.addons ?? []) : []
   const hasOptionGroups = optionGroups.length > 0
+  const hasAddons = availableAddons.length > 0
+  const isCustomizable = hasOptionGroups || hasAddons
 
   const [qty, setQty] = useState(() =>
-    !hasOptionGroups && existingQuantity > 0 ? existingQuantity : 1,
+    !isCustomizable && existingQuantity > 0 ? existingQuantity : 1,
   )
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {}
@@ -63,6 +70,7 @@ function ProductDetailModalContent({
     }
     return initial
   })
+  const [selectedAddonIds, setSelectedAddonIds] = useState<number[]>([])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -83,7 +91,15 @@ function ProductDetailModalContent({
       ? 'Pilihan paket hemat SA.TUANG.'
       : 'Diracik untuk dinikmati kapan saja.')
   const isFood = !isBundle && selected.product.item_type === 'food'
-  const unitPrice = Number(item.price)
+
+  const chosenAddons = availableAddons.filter(
+    (a) => a.is_available && selectedAddonIds.includes(a.id),
+  )
+  const addonsUnitExtra = chosenAddons.reduce(
+    (sum, a) => sum + (Number(a.price) || 0),
+    0,
+  )
+  const unitPrice = Number(item.price) + addonsUnitExtra
   const totalPrice = unitPrice * qty
 
   const allOptionsSelected =
@@ -91,6 +107,14 @@ function ProductDetailModalContent({
     optionGroups.every(
       (grp) => grp.options.length === 0 || Boolean(selectedOptions[grp.name]),
     )
+
+  function toggleAddon(addonId: number) {
+    setSelectedAddonIds((prev) =>
+      prev.includes(addonId)
+        ? prev.filter((id) => id !== addonId)
+        : [...prev, addonId],
+    )
+  }
 
   return (
     <div
@@ -170,7 +194,14 @@ function ProductDetailModalContent({
             </div>
           )}
 
-          <div className="detail-modal-price">{rupiah(unitPrice)}</div>
+          <div className="detail-modal-price">
+            {rupiah(unitPrice)}
+            {addonsUnitExtra > 0 && (
+              <small style={{ fontSize: '11px', color: '#6b7068', marginLeft: '6px', fontWeight: 600 }}>
+                (termasuk tambahan +{rupiah(addonsUnitExtra)})
+              </small>
+            )}
+          </div>
 
           {hasOptionGroups && (
             <div className="detail-modal-options">
@@ -204,6 +235,34 @@ function ProductDetailModalContent({
             </div>
           )}
 
+          {hasAddons && (
+            <div className="detail-modal-addons">
+              <span className="detail-option-label">Tambahan / Extra (Opsional)</span>
+              <div className="detail-addon-list">
+                {availableAddons.map((addon) => {
+                  const selectedNow = addon.is_available && selectedAddonIds.includes(addon.id)
+                  return (
+                    <label
+                      key={addon.id}
+                      className={`detail-addon-item ${selectedNow ? 'selected' : ''} ${!addon.is_available ? 'disabled' : ''}`}
+                    >
+                      <input
+                        type="checkbox"
+                        disabled={!addon.is_available}
+                        checked={selectedNow}
+                        onChange={() => toggleAddon(addon.id)}
+                      />
+                      <span className="detail-addon-name">{addon.name}</span>
+                      <strong className="detail-addon-price">
+                        {addon.is_available ? `+ ${rupiah(addon.price)}` : 'Habis'}
+                      </strong>
+                    </label>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="detail-modal-footer">
             <div className="detail-modal-qty" aria-label="Atur jumlah">
               <button
@@ -230,12 +289,16 @@ function ProductDetailModalContent({
               className="button button-accent detail-modal-submit"
               disabled={!isAvailable || !allOptionsSelected}
               onClick={() =>
-                onConfirm(qty, hasOptionGroups ? selectedOptions : undefined)
+                onConfirm(
+                  qty,
+                  hasOptionGroups ? selectedOptions : undefined,
+                  chosenAddons.length > 0 ? chosenAddons : undefined,
+                )
               }
             >
               {!isAvailable
                 ? 'Stok Habis'
-                : !hasOptionGroups && existingQuantity > 0
+                : !isCustomizable && existingQuantity > 0
                 ? `Simpan · ${rupiah(totalPrice)}`
                 : `Tambah · ${rupiah(totalPrice)}`}
             </button>

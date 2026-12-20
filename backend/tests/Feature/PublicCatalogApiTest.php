@@ -52,6 +52,7 @@ class PublicCatalogApiTest extends TestCase
             ->assertJsonPath('categories.0.slug', 'kopi')
             ->assertJsonCount(1, 'products')
             ->assertJsonPath('products.0.slug', 'es-kopi-susu')
-            ->assertJsonPath('products.0.price', '22000.00');
+            ->assertJsonPath('products.0.price', '22000.00')
+            ->assertJsonMissingPath('addons');
     }
 }

@@ -42,6 +42,14 @@ export type ProductOptionGroup = {
   options: string[]
 }
 
+export type ProductAddon = {
+  id: number
+  name: string
+  price: string
+  is_available: boolean
+  is_active?: boolean
+}
+
 export type Product = {
   id: number
   category_id: number | null
@@ -53,6 +61,7 @@ export type Product = {
   image_path: string | null
   allow_notes: boolean
   option_groups?: ProductOptionGroup[] | null
+  addons?: ProductAddon[]
   is_available: boolean
   category?: Category | null
 }

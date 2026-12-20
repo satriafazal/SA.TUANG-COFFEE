@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Addon;
 use App\Models\Banner;
 use App\Models\Bundle;
 use App\Models\Category;
@@ -170,7 +171,11 @@ class AdminCatalogController extends Controller
     public function products(): JsonResponse
     {
         $products = Product::query()
-            ->with(['category:id,name,slug,parent_id,item_type,sort_order', 'category.parent:id,name,slug,item_type'])
+            ->with([
+                'category:id,name,slug,parent_id,item_type,sort_order',
+                'category.parent:id,name,slug,item_type',
+                'addons:id,name,price,is_available,is_active',
+            ])
             ->orderBy('name')
             ->get();
 
@@ -180,17 +185,23 @@ class AdminCatalogController extends Controller
     public function storeProduct(Request $request): JsonResponse
     {
         $data = $request->validate($this->productRules());
+        $addonIds = $data['addon_ids'] ?? null;
+        unset($data['addon_ids']);
+
         $data['slug'] = $this->uniqueSlug($data['slug'] ?? null, $data['name'], Product::class);
         $data['allow_notes'] = $data['allow_notes'] ?? false;
         $data['option_groups'] = $this->normalizeOptionGroups($data['option_groups'] ?? null);
         $data['is_available'] = $data['is_available'] ?? true;
         $data['is_active'] = $data['is_active'] ?? true;
 
-        $product = DB::transaction(function () use ($request, $data): Product {
+        $product = DB::transaction(function () use ($request, $data, $addonIds): Product {
             $product = Product::query()->create($data);
+            if (is_array($addonIds)) {
+                $product->addons()->sync(array_values(array_unique(array_map('intval', $addonIds))));
+            }
             $this->audit($request, 'admin.product.created', $product, null, $product->getAttributes());
 
-            return $product->load('category:id,name,slug,sort_order');
+            return $product->load(['category:id,name,slug,sort_order', 'addons:id,name,price,is_available,is_active']);
         }, 3);
 
         return response()->json(['product' => $product], 201);
@@ -199,7 +210,11 @@ class AdminCatalogController extends Controller
     public function updateProduct(Request $request, int $productId): JsonResponse
     {
         $data = $request->validate($this->productRules());
-        $product = DB::transaction(function () use ($request, $data, $productId): Product {
+        $hasAddons = array_key_exists('addon_ids', $data);
+        $addonIds = $data['addon_ids'] ?? [];
+        unset($data['addon_ids']);
+
+        $product = DB::transaction(function () use ($request, $data, $productId, $hasAddons, $addonIds): Product {
             $product = Product::query()->lockForUpdate()->findOrFail($productId);
             $before = $product->getAttributes();
             if (array_key_exists('slug', $data) && $data['slug'] !== null) {
@@ -209,9 +224,12 @@ class AdminCatalogController extends Controller
                 $data['option_groups'] = $this->normalizeOptionGroups($data['option_groups']);
             }
             $product->update($data);
+            if ($hasAddons) {
+                $product->addons()->sync(array_values(array_unique(array_map('intval', $addonIds ?? []))));
+            }
             $this->audit($request, 'admin.product.updated', $product, $before, $product->fresh()->getAttributes());
 
-            return $product->fresh()->load('category:id,name,slug,sort_order');
+            return $product->fresh()->load(['category:id,name,slug,sort_order', 'addons:id,name,price,is_available,is_active']);
         }, 3);
 
         return response()->json(['product' => $product]);
@@ -224,6 +242,67 @@ class AdminCatalogController extends Controller
             $before = $product->getAttributes();
             $product->delete();
             $this->audit($request, 'admin.product.deleted', $product, $before, $product->getAttributes());
+        }, 3);
+
+        return response()->json([], 204);
+    }
+
+    /* -------------------------------------------------------------------------- */
+    /* Addons (Extra / Topping)                                                   */
+    /* -------------------------------------------------------------------------- */
+
+    public function addons(): JsonResponse
+    {
+        $addons = Addon::query()
+            ->withCount(['products' => fn (Builder $query) => $query->whereNull('products.deleted_at')])
+            ->orderBy('name')
+            ->get();
+
+        return response()->json(['addons' => $addons]);
+    }
+
+    public function storeAddon(Request $request): JsonResponse
+    {
+        $data = $request->validate($this->addonRules());
+        $data['name'] = trim($data['name']);
+        $data['is_available'] = $data['is_available'] ?? true;
+        $data['is_active'] = $data['is_active'] ?? true;
+
+        $addon = DB::transaction(function () use ($request, $data): Addon {
+            $addon = Addon::query()->create($data);
+            $this->audit($request, 'admin.addon.created', $addon, null, $addon->getAttributes());
+
+            return $addon->loadCount('products');
+        }, 3);
+
+        return response()->json(['addon' => $addon], 201);
+    }
+
+    public function updateAddon(Request $request, int $addonId): JsonResponse
+    {
+        $data = $request->validate($this->addonRules());
+        $data['name'] = trim($data['name']);
+
+        $addon = DB::transaction(function () use ($request, $data, $addonId): Addon {
+            $addon = Addon::query()->lockForUpdate()->findOrFail($addonId);
+            $before = $addon->getAttributes();
+            $addon->update($data);
+            $this->audit($request, 'admin.addon.updated', $addon, $before, $addon->fresh()->getAttributes());
+
+            return $addon->fresh()->loadCount('products');
+        }, 3);
+
+        return response()->json(['addon' => $addon]);
+    }
+
+    public function destroyAddon(Request $request, int $addonId): JsonResponse
+    {
+        DB::transaction(function () use ($request, $addonId): void {
+            $addon = Addon::query()->lockForUpdate()->findOrFail($addonId);
+            $before = $addon->getAttributes();
+            $addon->products()->detach();
+            $addon->delete();
+            $this->audit($request, 'admin.addon.deleted', $addon, $before, $addon->getAttributes());
         }, 3);
 
         return response()->json([], 204);
@@ -820,6 +899,18 @@ class AdminCatalogController extends Controller
             'option_groups.*.name' => ['required', 'string', 'max:60'],
             'option_groups.*.options' => ['required', 'array', 'min:1', 'max:20'],
             'option_groups.*.options.*' => ['required', 'string', 'max:60'],
+            'addon_ids' => ['nullable', 'array', 'max:30'],
+            'addon_ids.*' => ['integer', 'exists:addons,id'],
+            'is_available' => ['sometimes', 'boolean'],
+            'is_active' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    private function addonRules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:120'],
+            'price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'is_available' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ];

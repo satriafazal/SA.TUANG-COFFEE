@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import type { LoyaltySettings } from '../../../api'
-import type { CustomerBundle, CustomerProfile, Product } from '../../../types'
+import type { CustomerBundle, CustomerProfile, Product, ProductAddon } from '../../../types'
 import { rupiah } from '../../../utils/formatters'
 import { parseInstructionLines } from '../../../utils/orderGroups'
 
@@ -16,6 +16,8 @@ export type CartLine = {
   quantity: number
   note: string
   selected_options?: Record<string, string>
+  addon_ids?: number[]
+  addons?: ProductAddon[]
   option_summary?: string
   bundle_components?: Array<{ name: string; quantity: number }>
   product?: Product
@@ -23,9 +25,9 @@ export type CartLine = {
 }
 
 export type CartAction =
-  | { type: 'add'; product: Product; quantity?: number; selected_options?: Record<string, string> }
+  | { type: 'add'; product: Product; quantity?: number; selected_options?: Record<string, string>; addons?: ProductAddon[] }
   | { type: 'add_bundle'; bundle: CustomerBundle }
-  | { type: 'upsert'; product?: Product; bundle?: CustomerBundle; quantity: number; selected_options?: Record<string, string> }
+  | { type: 'upsert'; product?: Product; bundle?: CustomerBundle; quantity: number; selected_options?: Record<string, string>; addons?: ProductAddon[] }
   | { type: 'quantity'; key: string; quantity: number }
   | { type: 'note'; key: string; note: string }
   | { type: 'clear' }
@@ -214,13 +216,10 @@ export function CartDrawer({
                   </div>
                   <div className="cart-line-main">
                     <strong>{line.name}</strong>
-                    {((line.selected_options && Object.keys(line.selected_options).length > 0) || line.option_summary) && (
+                    {line.option_summary && (
                       <div className="cart-line-options">
                         <span>Catatan:</span>
-                        {(line.selected_options && Object.keys(line.selected_options).length > 0
-                          ? Object.values(line.selected_options)
-                          : parseInstructionLines(line.option_summary)
-                        ).map((val, idx) => (
+                        {parseInstructionLines(line.option_summary).map((val, idx) => (
                           <span key={idx}>{val}</span>
                         ))}
                       </div>

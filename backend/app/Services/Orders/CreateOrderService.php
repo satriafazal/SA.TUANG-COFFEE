@@ -73,7 +73,7 @@ class CreateOrderService
             $bundleIds = $itemsList->pluck('bundle_id')->filter()->unique();
 
             $products = $productIds->isNotEmpty()
-                ? Product::query()->whereIn('id', $productIds)->lockForUpdate()->get()->keyBy('id')
+                ? Product::query()->with('addons')->whereIn('id', $productIds)->lockForUpdate()->get()->keyBy('id')
                 : collect();
 
             if ($products->count() !== $productIds->count()) {
@@ -103,11 +103,12 @@ class CreateOrderService
 
                     $optionGroups = is_array($product->option_groups) ? $product->option_groups : [];
                     $selectedOptions = is_array($item['selected_options'] ?? null) ? $item['selected_options'] : [];
+                    $requestedAddonIds = array_values(array_unique(array_map('intval', $item['addon_ids'] ?? [])));
                     $specialInstructions = $item['special_instructions'] ?? null;
+                    $instructionLines = [];
 
                     if (!empty($optionGroups)) {
                         $expectedNames = [];
-                        $formattedOptions = [];
 
                         foreach ($optionGroups as $group) {
                             $groupName = trim((string) ($group['name'] ?? ''));
@@ -124,7 +125,7 @@ class CreateOrderService
                                 ]);
                             }
 
-                            $formattedOptions[] = $chosen;
+                            $instructionLines[] = $chosen;
                         }
 
                         foreach (array_keys($selectedOptions) as $providedGroup) {
@@ -134,8 +135,6 @@ class CreateOrderService
                                 ]);
                             }
                         }
-
-                        $specialInstructions = implode("\n", $formattedOptions);
                     } else {
                         if (!empty($selectedOptions)) {
                             throw ValidationException::withMessages([
@@ -147,9 +146,37 @@ class CreateOrderService
                                 'items' => "Catatan khusus tidak tersedia untuk menu {$product->name}.",
                             ]);
                         }
+                        if (!empty($specialInstructions)) {
+                            $instructionLines[] = trim((string) $specialInstructions);
+                        }
                     }
 
-                    $unitPriceCents = $this->toCents((string) $product->price);
+                    $addonsPriceCents = 0;
+                    if (!empty($requestedAddonIds)) {
+                        $attachedAddons = $product->addons->keyBy('id');
+                        foreach ($requestedAddonIds as $addonId) {
+                            $addon = $attachedAddons->get($addonId);
+                            if (!$addon) {
+                                throw ValidationException::withMessages([
+                                    'items' => "Tambahan menu yang dipilih tidak tersedia untuk {$product->name}.",
+                                ]);
+                            }
+                            if (!$addon->is_active || !$addon->is_available || $addon->trashed()) {
+                                throw ValidationException::withMessages([
+                                    'items' => "Tambahan {$addon->name} sedang habis atau tidak tersedia.",
+                                ]);
+                            }
+
+                            $addonCents = $this->toCents((string) $addon->price);
+                            $addonsPriceCents += $addonCents;
+                            $priceFormatted = 'Rp '.number_format((float) $addon->price, 0, ',', '.');
+                            $instructionLines[] = "+ {$addon->name} (+{$priceFormatted})";
+                        }
+                    }
+
+                    $specialInstructions = $instructionLines !== [] ? implode("\n", $instructionLines) : null;
+
+                    $unitPriceCents = $this->toCents((string) $product->price) + $addonsPriceCents;
                     $lineTotalCents = $unitPriceCents * (int) $item['quantity'];
                     $subtotalCents += $lineTotalCents;
                     $preparedItems[] = [

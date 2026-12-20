@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Addon;
 use App\Models\Bundle;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -31,10 +32,34 @@ class CashierOrderController extends Controller
             ->orderBy('name')
             ->get(['id', 'category_id', 'name', 'slug', 'description', 'price', 'is_active', 'image_path']);
 
+        $addons = Addon::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'price', 'is_available']);
+
         return response()->json([
             'products' => $products,
             'bundles' => $bundles,
+            'addons' => $addons,
         ]);
+    }
+
+    public function updateAddonAvailability(Request $request, int $addonId): JsonResponse
+    {
+        $data = $request->validate(['is_available' => ['required', 'boolean']]);
+
+        $addon = DB::transaction(function () use ($addonId, $data): Addon {
+            $addon = Addon::query()
+                ->where('is_active', true)
+                ->whereKey($addonId)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $addon->update(['is_available' => $data['is_available']]);
+
+            return $addon->fresh();
+        }, 3);
+
+        return response()->json(['addon' => $addon]);
     }
 
     public function updateProductAvailability(Request $request, int $productId): JsonResponse

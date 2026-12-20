@@ -1794,6 +1794,40 @@
   padding: 0 10px;
   font-size: 10.5px;
 }
+.admin-addon-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+.admin-addon-check {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #d5d7ce;
+  background: #ffffff;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #252823;
+  cursor: pointer;
+}
+.admin-addon-check.checked {
+  border-color: #c96738;
+  background: #fdf6f2;
+}
+.admin-addon-check input {
+  accent-color: #c96738;
+  flex-shrink: 0;
+}
+.admin-addon-check span {
+  flex: 1;
+  min-width: 0;
+}
+.admin-addon-check small {
+  color: #b45309;
+  font-weight: 700;
+  white-space: nowrap;
+}
 
 
 

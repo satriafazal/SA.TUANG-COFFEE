@@ -206,7 +206,8 @@ export function MenuCataloguePage({
     selectedItem?.kind === 'bundle'
       ? cart[`b-${selectedItem.bundle.id}`]
       : selectedItem?.kind === 'product' &&
-          !(selectedItem.product.option_groups && selectedItem.product.option_groups.length > 0)
+          !(selectedItem.product.option_groups && selectedItem.product.option_groups.length > 0) &&
+          !(selectedItem.product.addons && selectedItem.product.addons.length > 0)
       ? cart[`p-${selectedItem.product.id}`]
       : undefined
   const selectedAvailable = selectedItem
@@ -482,7 +483,9 @@ export function MenuCataloguePage({
                 <div className="product-grid">
                   {section.items.map((product, index) => {
                     const key = `p-${product.id}`
-                    const hasOptions = Boolean(product.option_groups && product.option_groups.length > 0)
+                    const hasCustomization =
+                      Boolean(product.option_groups && product.option_groups.length > 0) ||
+                      Boolean(product.addons && product.addons.length > 0)
                     const totalQty = productTotalQtyMap.get(product.id) ?? 0
                     const directQty = cart[key]?.quantity ?? 0
 
@@ -499,7 +502,7 @@ export function MenuCataloguePage({
                         }
                       >
                         <div className={`product-visual visual-${index % 6}`}>
-                          {hasOptions && totalQty > 0 && (
+                          {hasCustomization && totalQty > 0 && (
                             <span className="card-qty-badge">{totalQty}×</span>
                           )}
                           {!product.is_available && (
@@ -554,7 +557,7 @@ export function MenuCataloguePage({
                               <button type="button" className="add-button" disabled>
                                 Habis
                               </button>
-                            ) : hasOptions ? (
+                            ) : hasCustomization ? (
                               <button
                                 type="button"
                                 className="add-button"
@@ -641,7 +644,7 @@ export function MenuCataloguePage({
         existingQuantity={selectedCartLine?.quantity ?? 0}
         isAvailable={selectedAvailable}
         onClose={() => setSelectedItem(null)}
-        onConfirm={(qty, selectedOptions) => {
+        onConfirm={(qty, selectedOptions, selectedAddons) => {
           if (!selectedItem) return
           if (selectedItem.kind === 'bundle') {
             dispatch({
@@ -654,16 +657,26 @@ export function MenuCataloguePage({
               price: Number(selectedItem.bundle.price),
               image_path: selectedItem.bundle.image_path,
             })
-          } else if (selectedOptions && Object.keys(selectedOptions).length > 0) {
+          } else if (
+            (selectedOptions && Object.keys(selectedOptions).length > 0) ||
+            (selectedAddons && selectedAddons.length > 0) ||
+            (selectedItem.product.option_groups && selectedItem.product.option_groups.length > 0) ||
+            (selectedItem.product.addons && selectedItem.product.addons.length > 0)
+          ) {
+            const extraSum = (selectedAddons ?? []).reduce(
+              (sum, a) => sum + (Number(a.price) || 0),
+              0,
+            )
             dispatch({
               type: 'add',
               product: selectedItem.product,
               quantity: qty,
               selected_options: selectedOptions,
+              addons: selectedAddons,
             })
             onAddToCart?.({
               name: selectedItem.product.name,
-              price: Number(selectedItem.product.price),
+              price: Number(selectedItem.product.price) + extraSum,
               image_path: selectedItem.product.image_path,
             })
           } else {

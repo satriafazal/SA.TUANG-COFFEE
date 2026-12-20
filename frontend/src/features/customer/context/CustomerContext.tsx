@@ -34,8 +34,10 @@ import type {
   CustomerOrderRecord,
   CustomerProfile,
   Product,
+  ProductAddon,
   TrackedOrder,
 } from '../../../types'
+import { rupiah } from '../../../utils/formatters'
 import {
   forceResetDeviceSession,
   getOrCreateDeviceToken,
@@ -83,20 +85,57 @@ function normalizeSelectedOptions(
   return Object.fromEntries(entries)
 }
 
-function formatSelectedOptions(selectedOptions?: Record<string, string>): string {
-  const normalized = normalizeSelectedOptions(selectedOptions)
-  if (!normalized) return ''
-  return Object.values(normalized).join('\n')
+function normalizeAddons(addons?: ProductAddon[]): ProductAddon[] {
+  if (!addons || addons.length === 0) return []
+  const seen = new Set<number>()
+  return addons
+    .filter((a) => {
+      if (seen.has(a.id)) return false
+      seen.add(a.id)
+      return true
+    })
+    .sort((a, b) => a.id - b.id)
 }
 
-function buildProductCartKey(productId: number, selectedOptions?: Record<string, string>): string {
+function formatLineInstructions(
+  selectedOptions?: Record<string, string>,
+  addons?: ProductAddon[],
+): string {
+  const lines: string[] = []
   const normalized = normalizeSelectedOptions(selectedOptions)
-  if (!normalized) return `p-${productId}`
-  const suffix = Object.entries(normalized)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, v]) => `${k}=${v}`)
-    .join('|')
-  return `p-${productId}::${suffix}`
+  if (normalized) {
+    lines.push(...Object.values(normalized))
+  }
+  for (const addon of normalizeAddons(addons)) {
+    lines.push(`+ ${addon.name} (+${rupiah(addon.price)})`)
+  }
+  return lines.join('\n')
+}
+
+function computeProductUnitPrice(basePrice: string, addons?: ProductAddon[]): string {
+  const base = Number(basePrice) || 0
+  const extra = normalizeAddons(addons).reduce((sum, a) => sum + (Number(a.price) || 0), 0)
+  return String(base + extra)
+}
+
+function buildProductCartKey(
+  productId: number,
+  selectedOptions?: Record<string, string>,
+  addons?: ProductAddon[],
+): string {
+  const normalized = normalizeSelectedOptions(selectedOptions)
+  const sortedAddons = normalizeAddons(addons)
+  if (!normalized && sortedAddons.length === 0) return `p-${productId}`
+  const optSuffix = normalized
+    ? Object.entries(normalized)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => `${k}=${v}`)
+        .join('|')
+    : ''
+  const addonSuffix = sortedAddons.length > 0
+    ? `addons=${sortedAddons.map((a) => a.id).join(',')}`
+    : ''
+  return `p-${productId}::${[optSuffix, addonSuffix].filter(Boolean).join(';')}`
 }
 
 function readCart(): Record<string, CartLine> {
@@ -108,24 +147,31 @@ function readCart(): Record<string, CartLine> {
     for (const [k, v] of Object.entries(raw)) {
       if (!v) continue
       const selectedOptions = normalizeSelectedOptions(v.selected_options)
+      const addons = Array.isArray(v.addons) ? normalizeAddons(v.addons) : []
+      const addonIds = addons.map((a) => a.id)
       const key =
         v.key ||
         (v.product
-          ? buildProductCartKey(v.product.id, selectedOptions)
+          ? buildProductCartKey(v.product.id, selectedOptions, addons)
           : k)
+      const computedPrice = v.product
+        ? computeProductUnitPrice(v.product.price, addons)
+        : (v.price || '0')
       normalized[key] = {
         key,
         item_type: v.item_type || v.product?.item_type || 'drink',
         product_id: v.product_id ?? v.product?.id,
         bundle_id: v.bundle_id,
         name: v.name || v.product?.name || 'Item',
-        price: v.price || v.product?.price || '0',
+        price: computedPrice,
         image_path: v.image_path ?? v.product?.image_path ?? v.bundle?.image_path ?? null,
         allow_notes: false,
         quantity: v.quantity || 1,
         note: '',
         selected_options: selectedOptions,
-        option_summary: v.option_summary || formatSelectedOptions(selectedOptions),
+        addon_ids: addonIds.length > 0 ? addonIds : undefined,
+        addons: addons.length > 0 ? addons : undefined,
+        option_summary: v.option_summary || formatLineInstructions(selectedOptions, addons),
         bundle_components: v.bundle_components,
         product: v.product,
         bundle: v.bundle,
@@ -141,7 +187,8 @@ function cartReducer(state: Record<string, CartLine>, action: CartAction): Recor
   if (action.type === 'clear') return {}
   if (action.type === 'add') {
     const selectedOptions = normalizeSelectedOptions(action.selected_options)
-    const key = buildProductCartKey(action.product.id, selectedOptions)
+    const addons = normalizeAddons(action.addons)
+    const key = buildProductCartKey(action.product.id, selectedOptions, addons)
     const previous = state[key]
     const addQty = Math.max(1, action.quantity ?? 1)
     return {
@@ -151,13 +198,15 @@ function cartReducer(state: Record<string, CartLine>, action: CartAction): Recor
         item_type: action.product.item_type,
         product_id: action.product.id,
         name: action.product.name,
-        price: action.product.price,
+        price: computeProductUnitPrice(action.product.price, addons),
         image_path: action.product.image_path ?? null,
         allow_notes: false,
         quantity: (previous?.quantity ?? 0) + addQty,
         note: '',
         selected_options: selectedOptions,
-        option_summary: formatSelectedOptions(selectedOptions),
+        addon_ids: addons.length > 0 ? addons.map((a) => a.id) : undefined,
+        addons: addons.length > 0 ? addons : undefined,
+        option_summary: formatLineInstructions(selectedOptions, addons),
         product: action.product,
       },
     }
@@ -188,7 +237,8 @@ function cartReducer(state: Record<string, CartLine>, action: CartAction): Recor
   if (action.type === 'upsert') {
     if (action.product) {
       const selectedOptions = normalizeSelectedOptions(action.selected_options)
-      const key = buildProductCartKey(action.product.id, selectedOptions)
+      const addons = normalizeAddons(action.addons)
+      const key = buildProductCartKey(action.product.id, selectedOptions, addons)
       if (action.quantity < 1) {
         const next = { ...state }
         delete next[key]
@@ -201,13 +251,15 @@ function cartReducer(state: Record<string, CartLine>, action: CartAction): Recor
           item_type: action.product.item_type,
           product_id: action.product.id,
           name: action.product.name,
-          price: action.product.price,
+          price: computeProductUnitPrice(action.product.price, addons),
           image_path: action.product.image_path ?? null,
           allow_notes: false,
           quantity: action.quantity,
           note: '',
           selected_options: selectedOptions,
-          option_summary: formatSelectedOptions(selectedOptions),
+          addon_ids: addons.length > 0 ? addons.map((a) => a.id) : undefined,
+          addons: addons.length > 0 ? addons : undefined,
+          option_summary: formatLineInstructions(selectedOptions, addons),
           product: action.product,
         },
       }
@@ -996,6 +1048,9 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
             quantity: line.quantity,
             ...(line.selected_options && Object.keys(line.selected_options).length > 0
               ? { selected_options: line.selected_options }
+              : {}),
+            ...(line.addon_ids && line.addon_ids.length > 0
+              ? { addon_ids: line.addon_ids }
               : {}),
           })),
         },

@@ -1,16 +1,19 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import {
+  createAdminAddon,
   createAdminBanner,
   createAdminBundle,
   createAdminCategory,
   createAdminProduct,
   createAdminPromotion,
   createAdminStaff,
+  deleteAdminAddon,
   deleteAdminBanner,
   deleteAdminBundle,
   deleteAdminCategory,
   deleteAdminProduct,
   deleteAdminPromotion,
+  getAdminAddons,
   getAdminAuditLogs,
   getAdminBanners,
   getAdminBundles,
@@ -25,6 +28,7 @@ import {
   loginStaff,
   logoutStaff,
   toggleAdminStaffStatus,
+  updateAdminAddon,
   updateAdminBanner,
   updateAdminBundle,
   updateAdminCategory,
@@ -33,6 +37,8 @@ import {
   updateAdminPromotion,
   updateAdminStaff,
   uploadAdminImage,
+  type AdminAddon,
+  type AdminAddonInput,
   type AdminAuditLog,
   type AdminBanner,
   type AdminBannerInput,
@@ -58,14 +64,16 @@ import { ImageAdjustModal } from './components/ImageAdjustModal'
 import { parseInstructionLines } from '../../utils/orderGroups'
 import '../../styles/admin.css'
 
-type AdminPage = 'dashboard' | 'products' | 'categories' | 'bundles' | 'promotions' | 'banners' | 'orders' | 'staff' | 'audit-logs' | 'loyalty'
-type ProductDraft = Omit<AdminProductInput, 'price' | 'category_id' | 'description' | 'image_path' | 'option_groups'> & {
+type AdminPage = 'dashboard' | 'products' | 'addons' | 'categories' | 'bundles' | 'promotions' | 'banners' | 'orders' | 'staff' | 'audit-logs' | 'loyalty'
+type ProductDraft = Omit<AdminProductInput, 'price' | 'category_id' | 'description' | 'image_path' | 'option_groups' | 'addon_ids'> & {
   price: string
   category_id: string
   description: string
   image_path: string
   option_groups: ProductOptionGroup[]
+  addon_ids: number[]
 }
+type AddonDraft = { name: string; price: string; is_available: boolean; is_active: boolean }
 type CategoryDraft = { is_parent: boolean; parent_id: string; name: string; item_type: 'drink' | 'food'; description: string; sort_order: number; is_active: boolean }
 type BundleDraft = {
   category_id: string
@@ -124,7 +132,8 @@ const statusNames: Record<string, string> = {
 }
 const itemNames: Record<AdminItemType, string> = { food: 'Makanan', drink: 'Minuman', other: 'Lainnya' }
 
-const blankProduct = (): ProductDraft => ({ category_id: '', name: '', description: '', item_type: 'drink', price: '', image_path: '', allow_notes: false, option_groups: [], is_available: true, is_active: true })
+const blankProduct = (): ProductDraft => ({ category_id: '', name: '', description: '', item_type: 'drink', price: '', image_path: '', allow_notes: false, option_groups: [], addon_ids: [], is_available: true, is_active: true })
+const blankAddon = (): AddonDraft => ({ name: '', price: '', is_available: true, is_active: true })
 const blankCategory = (asParent = false, defaultParentId = ''): CategoryDraft => ({ is_parent: asParent, parent_id: defaultParentId, name: '', item_type: 'drink', description: '', sort_order: 0, is_active: true })
 const blankBundle = (): BundleDraft => ({ category_id: '', name: '', description: '', price: '', image_path: '', is_active: true, components: [] })
 const blankPromotion = (): PromotionDraft => ({ code: '', name: '', description: '', discount_type: 'percent', discount_value: '10', min_spend: '0', max_discount: '', is_active: true, starts_at: '', ends_at: '' })
@@ -149,6 +158,7 @@ export default function AdminApp() {
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null)
   const [categories, setCategories] = useState<AdminCategory[]>([])
   const [products, setProducts] = useState<AdminProduct[]>([])
+  const [addons, setAddons] = useState<AdminAddon[]>([])
   const [bundles, setBundles] = useState<AdminBundle[]>([])
   const [promotions, setPromotions] = useState<AdminPromotion[]>([])
   const [banners, setBanners] = useState<AdminBanner[]>([])
@@ -167,6 +177,8 @@ export default function AdminApp() {
   // Modals & Editors
   const [productEditor, setProductEditor] = useState<AdminProduct | null | false>(false)
   const [productDraft, setProductDraft] = useState<ProductDraft>(blankProduct)
+  const [addonEditor, setAddonEditor] = useState<AdminAddon | null | false>(false)
+  const [addonDraft, setAddonDraft] = useState<AddonDraft>(blankAddon)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
   const [isDraggingFile, setIsDraggingFile] = useState(false)
@@ -230,6 +242,7 @@ export default function AdminApp() {
         nextDashboard,
         nextCategories,
         nextProducts,
+        nextAddons,
         nextBundles,
         nextPromos,
         nextBanners,
@@ -239,6 +252,7 @@ export default function AdminApp() {
         getAdminDashboard(),
         getAdminCategories(),
         getAdminProducts(),
+        getAdminAddons(),
         getAdminBundles(),
         getAdminPromotions(),
         getAdminBanners(),
@@ -256,6 +270,7 @@ export default function AdminApp() {
       setDashboard(nextDashboard)
       setCategories(nextCategories.categories)
       setProducts(nextProducts.products)
+      setAddons(nextAddons.addons)
       setBundles(nextBundles.bundles)
       setPromotions(nextPromos.promotions)
       setBanners(nextBanners.banners)
@@ -316,6 +331,7 @@ export default function AdminApp() {
     setError('')
     setNotice('')
     setSearch('')
+    if (nextPage === 'addons') getAdminAddons().then((res) => setAddons(res.addons)).catch(() => {})
     if (nextPage === 'bundles') getAdminBundles().then((res) => setBundles(res.bundles)).catch(() => {})
     if (nextPage === 'promotions') getAdminPromotions().then((res) => setPromotions(res.promotions)).catch(() => {})
     if (nextPage === 'banners') getAdminBanners().then((res) => setBanners(res.banners)).catch(() => {})
@@ -402,6 +418,7 @@ export default function AdminApp() {
   const pageHeaders: Record<AdminPage, { title: string; kicker: string; description: string }> = {
     dashboard: { title: 'Ringkasan', kicker: 'DASHBOARD OUTLET', description: 'Pantau kondisi katalog, pesanan, dan operasional SA.TUANG COFFEE.' },
     products: { title: 'Produk', kicker: 'KATALOG MENU', description: 'Atur menu, harga, jenis kelompok, dan status ketersediaan.' },
+    addons: { title: 'Extra / Topping', kicker: 'KATALOG MENU', description: 'Kelola pilihan tambahan berbayar yang dipasang ke menu tertentu (tidak tampil terpisah di katalog).' },
     categories: { title: 'Kategori', kicker: 'KATALOG MENU', description: 'Kelola pengelompokan menu yang tampil kepada pelanggan.' },
     bundles: { title: 'Paket Menu', kicker: 'KATALOG MENU', description: 'Buat paket bundle hemat yang terdiri dari kombinasi menu.' },
     promotions: { title: 'Promo & Voucher', kicker: 'MARKETING & PROMOSI', description: 'Kelola kode promo potongan harga nominal maupun persentase.' },
@@ -472,6 +489,7 @@ export default function AdminApp() {
             option_groups: product.option_groups
               ? product.option_groups.map((g) => ({ name: g.name, options: [...g.options] }))
               : [],
+            addon_ids: product.addons ? product.addons.map((a) => a.id) : [],
             is_available: product.is_available,
             is_active: product.is_active,
           }
@@ -576,6 +594,7 @@ export default function AdminApp() {
       ...productDraft,
       allow_notes: false,
       option_groups: cleanedGroups.length > 0 ? cleanedGroups : null,
+      addon_ids: productDraft.addon_ids,
       category_id: productDraft.category_id ? Number(productDraft.category_id) : null,
       price: Number(productDraft.price),
       image_path: productDraft.image_path.trim() || null,
@@ -602,6 +621,68 @@ export default function AdminApp() {
     try {
       await deleteAdminProduct(product.id)
       setNotice('Produk berhasil diarsipkan.')
+      await refreshData()
+    } catch (removeError) {
+      setError(errorText(removeError))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  /* -------------------------------------------------------------------------- */
+  /* Handlers: Addon (Extra / Topping)                                          */
+  /* -------------------------------------------------------------------------- */
+  function openAddonEditor(addon: AdminAddon | null = null) {
+    setError('')
+    setAddonDraft(
+      addon
+        ? {
+            name: addon.name,
+            price: String(Number(addon.price)),
+            is_available: addon.is_available,
+            is_active: addon.is_active,
+          }
+        : blankAddon(),
+    )
+    setAddonEditor(addon)
+  }
+
+  async function saveAddon(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!addonDraft.name.trim()) {
+      setError('Nama extra / topping wajib diisi.')
+      return
+    }
+    setBusyId(addonEditor ? `addon:${addonEditor.id}` : 'addon:new')
+    setError('')
+    setNotice('')
+    const input: AdminAddonInput = {
+      name: addonDraft.name.trim(),
+      price: Number(addonDraft.price) || 0,
+      is_available: addonDraft.is_available,
+      is_active: addonDraft.is_active,
+    }
+    try {
+      if (addonEditor) await updateAdminAddon(addonEditor.id, input)
+      else await createAdminAddon(input)
+      setAddonEditor(false)
+      setNotice(addonEditor ? 'Perubahan extra / topping tersimpan.' : 'Extra / topping berhasil ditambahkan.')
+      await refreshData()
+    } catch (saveError) {
+      setError(errorText(saveError))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function removeAddon(addon: AdminAddon) {
+    if (!window.confirm(`Hapus extra “${addon.name}”? Extra ini akan dilepas dari semua menu terkait.`)) return
+    setBusyId(`addon:${addon.id}`)
+    setError('')
+    setNotice('')
+    try {
+      await deleteAdminAddon(addon.id)
+      setNotice('Extra / topping berhasil dihapus.')
       await refreshData()
     } catch (removeError) {
       setError(errorText(removeError))
@@ -1167,6 +1248,9 @@ export default function AdminApp() {
           <button className={page === 'products' ? 'active' : ''} onClick={() => navigateTo('products')}>
             <span>◈</span>Produk <small>{products.length}</small>
           </button>
+          <button className={page === 'addons' ? 'active' : ''} onClick={() => navigateTo('addons')}>
+            <span>＋</span>Extra / Topping <small>{addons.length}</small>
+          </button>
           <button className={page === 'categories' ? 'active' : ''} onClick={() => navigateTo('categories')}>
             <span>▦</span>Kategori <small>{categories.length}</small>
           </button>
@@ -1207,6 +1291,7 @@ export default function AdminApp() {
               <p>{currentHead.description}</p>
             </div>
             {page === 'products' && <button className="admin-button primary" onClick={() => openProductEditor()}>＋ Tambah produk</button>}
+            {page === 'addons' && <button className="admin-button primary" onClick={() => openAddonEditor()}>＋ Tambah extra</button>}
             {page === 'categories' && (
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button className="admin-button primary" onClick={() => openCategoryEditor(null, true)}>
@@ -1438,6 +1523,11 @@ export default function AdminApp() {
                                   Pilihan: {p.option_groups.map((g) => g.name).join(' · ')}
                                 </small>
                               )}
+                              {p.addons && p.addons.length > 0 && (
+                                <small className="admin-option-summary" style={{ color: '#2f6b47' }}>
+                                  Extra: {p.addons.map((a) => a.name).join(', ')}
+                                </small>
+                              )}
                             </div>
                           </div>
                         </td>
@@ -1469,6 +1559,59 @@ export default function AdminApp() {
                 onPageChange={setProductPage}
                 onPageSizeChange={setProductPageSize}
               />
+            </section>
+          )}
+
+          {/* 2B. EXTRA / TOPPING */}
+          {page === 'addons' && (
+            <section className="admin-panel">
+              <div className="admin-panel-head">
+                <div>
+                  <h2>Daftar Extra / Topping</h2>
+                  <p>Tambahan berbayar ini hanya muncul di dalam detail produk yang kamu pilih (tidak muncul sebagai menu terpisah).</p>
+                </div>
+                <label className="admin-search">
+                  <span>⌕</span>
+                  <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama extra…" />
+                </label>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>NAMA EXTRA / TOPPING</th>
+                      <th>HARGA TAMBAHAN</th>
+                      <th>DIPAKAI DI MENU</th>
+                      <th>STATUS</th>
+                      <th className="align-right">AKSI</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {addons
+                      .filter((a) => !search.trim() || a.name.toLowerCase().includes(search.trim().toLowerCase()))
+                      .map((addon) => (
+                        <tr key={addon.id}>
+                          <td><strong>{addon.name}</strong></td>
+                          <td><strong>+ {currency(addon.price)}</strong></td>
+                          <td>{addon.products_count ?? 0} menu</td>
+                          <td>
+                            <div className="admin-status-stack">
+                              <span className={`admin-status ${addon.is_active ? 'good' : 'muted'}`}>{addon.is_active ? 'Aktif' : 'Nonaktif'}</span>
+                              <span className={`admin-status ${addon.is_available ? 'good' : 'warning'}`}>{addon.is_available ? 'Tersedia' : 'Habis'}</span>
+                            </div>
+                          </td>
+                          <td className="align-right admin-actions">
+                            <button className="admin-icon-button" onClick={() => openAddonEditor(addon)}>Ubah</button>
+                            <button className="admin-icon-button danger" disabled={busyId === `addon:${addon.id}`} onClick={() => void removeAddon(addon)}>Hapus</button>
+                          </td>
+                        </tr>
+                      ))}
+                    {addons.length === 0 && (
+                      <tr><td colSpan={5} className="admin-empty-cell">Belum ada extra / topping. Klik "＋ Tambah extra" untuk membuat.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </section>
           )}
 
@@ -2560,6 +2703,56 @@ export default function AdminApp() {
                 )}
               </div>
 
+              <div className="admin-option-builder">
+                <div className="admin-option-builder-head">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <div>
+                      <strong>Extra / Topping untuk Menu Ini (Opsional)</strong>
+                      <small>Centang tambahan berbayar yang boleh dipilih pembeli pada menu ini.</small>
+                    </div>
+                    <button
+                      type="button"
+                      className="admin-button quiet"
+                      onClick={() => {
+                        setProductEditor(false)
+                        navigateTo('addons')
+                      }}
+                    >
+                      Kelola Extra / Topping
+                    </button>
+                  </div>
+                </div>
+                {addons.filter((a) => a.is_active).length > 0 ? (
+                  <div className="admin-addon-checklist">
+                    {addons
+                      .filter((a) => a.is_active)
+                      .map((addon) => {
+                        const checked = productDraft.addon_ids.includes(addon.id)
+                        return (
+                          <label key={addon.id} className={`admin-addon-check ${checked ? 'checked' : ''}`}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                const nextIds = e.target.checked
+                                  ? [...productDraft.addon_ids, addon.id]
+                                  : productDraft.addon_ids.filter((id) => id !== addon.id)
+                                setProductDraft({ ...productDraft, addon_ids: nextIds })
+                              }}
+                            />
+                            <span>{addon.name}</span>
+                            <small>+ {currency(addon.price)}{!addon.is_available ? ' (Habis)' : ''}</small>
+                          </label>
+                        )
+                      })}
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, fontSize: '11px', color: '#6b7068' }}>
+                    Belum ada master extra / topping. Klik "Kelola Extra / Topping" untuk menambahkan (contoh: Extra Shot, Oat Milk, Telur).
+                  </p>
+                )}
+              </div>
+
               <div className="admin-check-grid">
                 <label><input type="checkbox" checked={productDraft.is_active} onChange={(e) => setProductDraft({ ...productDraft, is_active: e.target.checked })} />Tampilkan pada katalog</label>
                 <label><input type="checkbox" checked={productDraft.is_available} onChange={(e) => setProductDraft({ ...productDraft, is_available: e.target.checked })} />Tersedia untuk dipesan</label>
@@ -2568,6 +2761,54 @@ export default function AdminApp() {
               <div className="admin-modal-actions">
                 <button type="button" className="admin-button quiet" onClick={() => setProductEditor(false)}>Batal</button>
                 <button className="admin-button primary" disabled={busyId !== null}>{busyId !== null ? 'Menyimpan…' : 'Simpan produk'}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {/* MODAL: EXTRA / TOPPING */}
+      {addonEditor !== false && (
+        <div className="admin-modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setAddonEditor(false) }}>
+          <section className="admin-modal compact" role="dialog" aria-modal="true" aria-labelledby="addon-modal-title">
+            <div className="admin-modal-head">
+              <div>
+                <span className="admin-kicker">KATALOG MENU</span>
+                <h2 id="addon-modal-title">{addonEditor ? 'Ubah Extra / Topping' : 'Tambah Extra / Topping'}</h2>
+              </div>
+              <button className="admin-close" aria-label="Tutup" onClick={() => setAddonEditor(false)}>×</button>
+            </div>
+            <form className="admin-form" onSubmit={saveAddon}>
+              <label>
+                Nama extra / topping
+                <input
+                  required
+                  maxLength={120}
+                  value={addonDraft.name}
+                  onChange={(e) => setAddonDraft({ ...addonDraft, name: e.target.value })}
+                  placeholder="Contoh: Extra Shot Espresso, Oat Milk, Telur Ceplok"
+                />
+              </label>
+              <label>
+                Harga tambahan (IDR)
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  step="500"
+                  value={addonDraft.price}
+                  onChange={(e) => setAddonDraft({ ...addonDraft, price: e.target.value })}
+                  placeholder="5000"
+                />
+              </label>
+              <div className="admin-check-grid">
+                <label><input type="checkbox" checked={addonDraft.is_active} onChange={(e) => setAddonDraft({ ...addonDraft, is_active: e.target.checked })} />Aktif (dapat dipasang ke produk)</label>
+                <label><input type="checkbox" checked={addonDraft.is_available} onChange={(e) => setAddonDraft({ ...addonDraft, is_available: e.target.checked })} />Tersedia saat ini</label>
+              </div>
+              {error && <p className="admin-alert error" role="alert">{error}</p>}
+              <div className="admin-modal-actions">
+                <button type="button" className="admin-button quiet" onClick={() => setAddonEditor(false)}>Batal</button>
+                <button className="admin-button primary" disabled={busyId !== null}>{busyId !== null ? 'Menyimpan…' : 'Simpan extra'}</button>
               </div>
             </form>
           </section>
@@ -2932,6 +3173,56 @@ export default function AdminApp() {
               </div>
 
               {/* Status Aktif */}
+              <div className="admin-option-builder">
+                <div className="admin-option-builder-head">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <div>
+                      <strong>Extra / Topping untuk Menu Ini (Opsional)</strong>
+                      <small>Centang tambahan berbayar yang boleh dipilih pembeli pada menu ini.</small>
+                    </div>
+                    <button
+                      type="button"
+                      className="admin-button quiet"
+                      onClick={() => {
+                        setProductEditor(false)
+                        navigateTo('addons')
+                      }}
+                    >
+                      Kelola Extra / Topping
+                    </button>
+                  </div>
+                </div>
+                {addons.filter((a) => a.is_active).length > 0 ? (
+                  <div className="admin-addon-checklist">
+                    {addons
+                      .filter((a) => a.is_active)
+                      .map((addon) => {
+                        const checked = productDraft.addon_ids.includes(addon.id)
+                        return (
+                          <label key={addon.id} className={`admin-addon-check ${checked ? 'checked' : ''}`}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                const nextIds = e.target.checked
+                                  ? [...productDraft.addon_ids, addon.id]
+                                  : productDraft.addon_ids.filter((id) => id !== addon.id)
+                                setProductDraft({ ...productDraft, addon_ids: nextIds })
+                              }}
+                            />
+                            <span>{addon.name}</span>
+                            <small>+ {currency(addon.price)}{!addon.is_available ? ' (Habis)' : ''}</small>
+                          </label>
+                        )
+                      })}
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, fontSize: '11px', color: '#6b7068' }}>
+                    Belum ada master extra / topping. Klik "Kelola Extra / Topping" untuk menambahkan (contoh: Extra Shot, Oat Milk, Telur).
+                  </p>
+                )}
+              </div>
+
               <div className="admin-check-grid">
                 <label className="admin-checkbox-single">
                   <input

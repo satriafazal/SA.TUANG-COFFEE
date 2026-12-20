@@ -100,6 +100,8 @@ class OrderController extends Controller
             'items.*.special_instructions' => ['nullable', 'string', 'max:500'],
             'items.*.selected_options' => ['nullable', 'array'],
             'items.*.selected_options.*' => ['required', 'string', 'max:60'],
+            'items.*.addon_ids' => ['nullable', 'array', 'max:20'],
+            'items.*.addon_ids.*' => ['required', 'integer', 'exists:addons,id'],
         ]);
         $data['customer_name'] = trim($data['customer_name']);
         $data['payment_method'] = Str::lower($data['payment_method']);

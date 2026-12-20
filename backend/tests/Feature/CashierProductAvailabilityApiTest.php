@@ -62,4 +62,30 @@ class CashierProductAvailabilityApiTest extends TestCase
             ->getJson('/api/v1/cashier/products')
             ->assertForbidden();
     }
+
+    public function test_cashier_can_toggle_addon_availability(): void
+    {
+        $cashier = User::factory()->create(['role' => 'cashier', 'is_active' => true]);
+        $this->actingAs($cashier, 'sanctum');
+
+        $addonId = DB::table('addons')->insertGetId([
+            'name' => 'Oat Milk',
+            'price' => 7000,
+            'is_available' => true,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->getJson('/api/v1/cashier/products')
+            ->assertOk()
+            ->assertJsonPath('addons.0.id', $addonId)
+            ->assertJsonPath('addons.0.is_available', true);
+
+        $this->patchJson("/api/v1/cashier/addons/{$addonId}/availability", ['is_available' => false])
+            ->assertOk()
+            ->assertJsonPath('addon.is_available', false);
+
+        $this->assertDatabaseHas('addons', ['id' => $addonId, 'is_available' => false]);
+    }
 }

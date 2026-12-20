@@ -8,9 +8,11 @@ import {
   getCurrentStaff,
   loginStaff,
   logoutStaff,
+  updateCashierAddonAvailability,
   updateCashierBundleAvailability,
   updateCashierProductAvailability,
   updatePreparationGroupStatus,
+  type CashierAddon,
   type CashierProduct,
   type StaffOrder,
   type StaffUser,
@@ -149,7 +151,8 @@ export default function CashierApp() {
   const [selectedOrderNumber, setSelectedOrderNumber] = useState<string | null>(null)
   const [products, setProducts] = useState<CashierProduct[]>([])
   const [bundles, setBundles] = useState<CustomerBundle[]>([])
-  const [menuTab, setMenuTab] = useState<'all' | 'products' | 'bundles'>('all')
+  const [addons, setAddons] = useState<CashierAddon[]>([])
+  const [menuTab, setMenuTab] = useState<'all' | 'products' | 'bundles' | 'addons'>('all')
   const [loadingOrders, setLoadingOrders] = useState(false)
   const [loadingProducts, setLoadingProducts] = useState(false)
   const [busyAction, setBusyAction] = useState('')
@@ -211,6 +214,7 @@ export default function CashierApp() {
       if (active) {
         setProducts(response.products)
         setBundles(response.bundles ?? [])
+        setAddons(response.addons ?? [])
       }
     })
       .catch((cause: Error) => { if (active) setError(cause.message) })
@@ -269,6 +273,7 @@ export default function CashierApp() {
   const selectedOrder = useMemo(() => orders.find((order) => order.order_number === selectedOrderNumber) ?? null, [orders, selectedOrderNumber])
   const filteredProducts = useMemo(() => products.filter((product) => `${product.name} ${productTypeLabel(product.item_type)}`.toLowerCase().includes(productSearch.toLowerCase())), [products, productSearch])
   const filteredBundles = useMemo(() => bundles.filter((bundle) => `${bundle.name} ${bundle.description ?? ''}`.toLowerCase().includes(productSearch.toLowerCase())), [bundles, productSearch])
+  const filteredAddons = useMemo(() => addons.filter((addon) => addon.name.toLowerCase().includes(productSearch.toLowerCase())), [addons, productSearch])
   const selectedPreparationGroups = useMemo(() => {
     if (!selectedOrder) return []
     const grouped = new Map<string, StaffOrder['items']>()
@@ -420,6 +425,20 @@ export default function CashierApp() {
       setNotice(`Paket ${bundle.name} ${response.bundle.is_active ? 'tersedia kembali' : 'ditandai habis'}.`)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Ketersediaan paket menu belum dapat diperbarui.')
+    } finally {
+      setBusyAction('')
+    }
+  }
+
+  async function handleAddonAvailability(addon: CashierAddon) {
+    setBusyAction(`addon:${addon.id}`)
+    setError('')
+    try {
+      const response = await updateCashierAddonAvailability(addon.id, !addon.is_available)
+      setAddons((current) => current.map((item) => item.id === addon.id ? response.addon : item))
+      setNotice(`Extra ${addon.name} ${response.addon.is_available ? 'tersedia kembali' : 'ditandai habis'}.`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Ketersediaan extra / topping belum dapat diperbarui.')
     } finally {
       setBusyAction('')
     }
@@ -590,19 +609,52 @@ export default function CashierApp() {
             <p>Item atau paket yang ditandai habis tidak dapat dipesan oleh pelanggan.</p>
           </div>
           <div className="cashier-menu-filter-row">
-            <button className={menuTab === 'all' ? 'active' : ''} onClick={() => setMenuTab('all')}>Semua ({products.length + bundles.length})</button>
+            <button className={menuTab === 'all' ? 'active' : ''} onClick={() => setMenuTab('all')}>Semua ({products.length + bundles.length + addons.length})</button>
             <button className={menuTab === 'products' ? 'active' : ''} onClick={() => setMenuTab('products')}>Menu Satuan ({products.length})</button>
             <button className={menuTab === 'bundles' ? 'active' : ''} onClick={() => setMenuTab('bundles')}>Paket Menu ({bundles.length})</button>
+            <button className={menuTab === 'addons' ? 'active' : ''} onClick={() => setMenuTab('addons')}>Extra / Topping ({addons.length})</button>
           </div>
           <label className="cashier-search">
             <span>⌕</span>
-            <input value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Cari menu atau paket" />
+            <input value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Cari menu, paket, atau extra" />
           </label>
         </div>
         {loadingProducts ? (
           <div className="cashier-empty"><span className="cashier-spinner" />Memuat menu…</div>
-        ) : (filteredProducts.length || filteredBundles.length) ? (
+        ) : (filteredProducts.length || filteredBundles.length || filteredAddons.length) ? (
           <div className="cashier-menu-sections">
+            {(menuTab === 'all' || menuTab === 'addons') && filteredAddons.length > 0 && (
+              <div className="cashier-menu-group">
+                <h3 className="cashier-group-title">Extra / Topping ({filteredAddons.length})</h3>
+                <div className="cashier-products-grid">
+                  {filteredAddons.map((addon) => (
+                    <article className={`cashier-product-card ${!addon.is_available ? 'unavailable' : ''}`} key={`addon-${addon.id}`}>
+                      <div className="cashier-product-icon">+</div>
+                      <div className="cashier-product-content">
+                        <span className="cashier-eyebrow">EXTRA / TOPPING</span>
+                        <h3>{addon.name}</h3>
+                        <strong>+ {rupiah(addon.price)}</strong>
+                      </div>
+                      <div className="cashier-product-toggle">
+                        <span className={addon.is_available ? 'available' : 'not-available'}>
+                          {addon.is_available ? 'Tersedia' : 'Habis'}
+                        </span>
+                        <button
+                          className={`availability-switch ${addon.is_available ? 'on' : ''}`}
+                          role="switch"
+                          aria-checked={addon.is_available}
+                          aria-label={`${addon.is_available ? 'Tandai habis' : 'Tandai tersedia'}: ${addon.name}`}
+                          disabled={busyAction === `addon:${addon.id}`}
+                          onClick={() => void handleAddonAvailability(addon)}
+                        >
+                          <span />
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
             {(menuTab === 'all' || menuTab === 'bundles') && filteredBundles.length > 0 && (
               <div className="cashier-menu-group">
                 <h3 className="cashier-group-title">Paket Menu ({filteredBundles.length})</h3>

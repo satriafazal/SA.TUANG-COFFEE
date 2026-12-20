@@ -233,4 +233,83 @@ class CreateOrderApiTest extends TestCase
             'special_instructions' => 'Pedas',
         ]);
     }
+
+    public function test_product_addons_are_validated_and_priced_server_side(): void
+    {
+        $now = now();
+        $productId = DB::table('products')->insertGetId([
+            'name' => 'Es Kopi Susu',
+            'slug' => 'es-kopi-susu',
+            'item_type' => 'drink',
+            'price' => 22000,
+            'allow_notes' => false,
+            'option_groups' => json_encode([
+                ['name' => 'Tingkat Gula', 'options' => ['Gula Normal', 'Sedikit Gula']],
+            ]),
+            'is_available' => true,
+            'is_active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $attachedAddonId = DB::table('addons')->insertGetId([
+            'name' => 'Extra Shot',
+            'price' => 5000,
+            'is_available' => true,
+            'is_active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $unattachedAddonId = DB::table('addons')->insertGetId([
+            'name' => 'Telur Mata Sapi',
+            'price' => 5000,
+            'is_available' => true,
+            'is_active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        DB::table('product_addons')->insert([
+            'product_id' => $productId,
+            'addon_id' => $attachedAddonId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        // Unattached addon must be rejected
+        $this->postJson('/api/v1/orders', [
+            'customer_name' => 'Raka',
+            'payment_method' => 'cash',
+            'items' => [
+                [
+                    'product_id' => $productId,
+                    'quantity' => 1,
+                    'selected_options' => ['Tingkat Gula' => 'Sedikit Gula'],
+                    'addon_ids' => [$unattachedAddonId],
+                ],
+            ],
+        ])->assertUnprocessable();
+
+        // Valid attached addon increases unit price and formats instructions
+        $res = $this->postJson('/api/v1/orders', [
+            'customer_name' => 'Raka',
+            'payment_method' => 'cash',
+            'items' => [
+                [
+                    'product_id' => $productId,
+                    'quantity' => 2,
+                    'selected_options' => ['Tingkat Gula' => 'Sedikit Gula'],
+                    'addon_ids' => [$attachedAddonId],
+                ],
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('order.total', '54000.00');
+
+        $this->assertDatabaseHas('order_items', [
+            'order_id' => $res->json('order.id'),
+            'product_id' => $productId,
+            'unit_price' => 27000,
+            'line_total' => 54000,
+            'special_instructions' => "Sedikit Gula\n+ Extra Shot (+Rp 5.000)",
+        ]);
+    }
 }

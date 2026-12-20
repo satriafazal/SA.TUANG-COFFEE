@@ -27,7 +27,14 @@ class MenuController extends Controller
                 $query->whereNull('category_id')
                     ->orWhereHas('category', fn ($category) => $category->where('is_active', true));
             })
-            ->with(['category:id,parent_id,name,slug,item_type', 'category.parent:id,name,slug,item_type'])
+            ->with([
+                'category:id,parent_id,name,slug,item_type',
+                'category.parent:id,name,slug,item_type',
+                'addons' => fn ($query) => $query
+                    ->where('is_active', true)
+                    ->orderBy('addons.name')
+                    ->select(['addons.id', 'addons.name', 'addons.price', 'addons.is_available']),
+            ])
             ->orderBy('name')
             ->get([
                 'id',

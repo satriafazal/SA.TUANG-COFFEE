@@ -1,4 +1,4 @@
-import type { OrderReceipt, Product, ProductOptionGroup, Category, TrackedOrder, CustomerBundle, CustomerProfile, CustomerOrderRecord } from './types'
+import type { OrderReceipt, Product, ProductAddon, ProductOptionGroup, Category, TrackedOrder, CustomerBundle, CustomerProfile, CustomerOrderRecord } from './types'
 
 const API_ROOT = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
@@ -67,7 +67,7 @@ export function createCashOrder(input: {
   payment_method: 'cash' | 'midtrans' | 'qris' | 'va'
   promo_code?: string
   points_redeemed?: number
-  items: Array<{ product_id?: number; bundle_id?: number; quantity: number; special_instructions?: string; selected_options?: Record<string, string> }>
+  items: Array<{ product_id?: number; bundle_id?: number; quantity: number; special_instructions?: string; selected_options?: Record<string, string>; addon_ids?: number[] }>
 }, idempotencyKey: string) {
   return request<OrderReceipt>('/orders', {
     method: 'POST',
@@ -248,6 +248,19 @@ export type AdminProductInput = {
   image_path: string | null
   allow_notes: boolean
   option_groups?: ProductOptionGroup[] | null
+  addon_ids?: number[]
+  is_available: boolean
+  is_active: boolean
+}
+
+export type AdminAddon = ProductAddon & {
+  is_active: boolean
+  products_count?: number
+}
+
+export type AdminAddonInput = {
+  name: string
+  price: number
   is_available: boolean
   is_active: boolean
 }
@@ -286,6 +299,22 @@ export function updateAdminProduct(productId: number, input: AdminProductInput) 
 
 export function deleteAdminProduct(productId: number) {
   return request<void>(`/admin/products/${productId}`, { method: 'DELETE' })
+}
+
+export function getAdminAddons() {
+  return request<{ addons: AdminAddon[] }>('/admin/addons')
+}
+
+export function createAdminAddon(input: AdminAddonInput) {
+  return request<{ addon: AdminAddon }>('/admin/addons', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export function updateAdminAddon(addonId: number, input: AdminAddonInput) {
+  return request<{ addon: AdminAddon }>(`/admin/addons/${addonId}`, { method: 'PUT', body: JSON.stringify(input) })
+}
+
+export function deleteAdminAddon(addonId: number) {
+  return request<void>(`/admin/addons/${addonId}`, { method: 'DELETE' })
 }
 
 export type AdminBundle = {
@@ -483,12 +512,26 @@ export type CashierProduct = {
   image_path?: string | null
 }
 
+export type CashierAddon = {
+  id: number
+  name: string
+  price: string
+  is_available: boolean
+}
+
 export function getCashierProducts() {
-  return request<{ products: CashierProduct[]; bundles?: CustomerBundle[] }>('/cashier/products')
+  return request<{ products: CashierProduct[]; bundles?: CustomerBundle[]; addons?: CashierAddon[] }>('/cashier/products')
 }
 
 export function updateCashierProductAvailability(productId: number, is_available: boolean) {
   return request<{ product: CashierProduct }>(`/cashier/products/${productId}/availability`, {
+    method: 'PATCH',
+    body: JSON.stringify({ is_available }),
+  })
+}
+
+export function updateCashierAddonAvailability(addonId: number, is_available: boolean) {
+  return request<{ addon: CashierAddon }>(`/cashier/addons/${addonId}/availability`, {
     method: 'PATCH',
     body: JSON.stringify({ is_available }),
   })
