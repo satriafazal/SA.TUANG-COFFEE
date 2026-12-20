@@ -1705,4 +1705,89 @@
   }
 }
 
+/* Product Option Group Builder */
+.admin-option-summary {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #b45309;
+}
+.admin-option-builder {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #dfe1d8;
+  background: #fafaf7;
+}
+.admin-option-builder-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.admin-option-builder-head strong {
+  display: block;
+  font-size: 12px;
+  color: #1f221d;
+}
+.admin-option-builder-head small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: #6b7068;
+}
+.admin-option-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-option-presets .admin-button {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 10.5px;
+}
+.admin-option-groups-list {
+  display: grid;
+  gap: 10px;
+}
+.admin-option-group-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #d5d7ce;
+  background: #ffffff;
+}
+.admin-option-group-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-option-group-top input {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+.admin-option-values {
+  display: grid;
+  gap: 6px;
+  padding-left: 12px;
+  border-left: 2px solid #e5e6df;
+}
+.admin-option-value-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.admin-option-value-row input {
+  flex: 1;
+  min-width: 0;
+}
+.admin-add-option-btn {
+  justify-self: start;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 10.5px;
+}
+
+
 

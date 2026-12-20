@@ -1,4 +1,4 @@
-import type { OrderReceipt, Product, Category, TrackedOrder, CustomerBundle, CustomerProfile, CustomerOrderRecord } from './types'
+import type { OrderReceipt, Product, ProductOptionGroup, Category, TrackedOrder, CustomerBundle, CustomerProfile, CustomerOrderRecord } from './types'
 
 const API_ROOT = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
@@ -67,7 +67,7 @@ export function createCashOrder(input: {
   payment_method: 'cash' | 'midtrans' | 'qris' | 'va'
   promo_code?: string
   points_redeemed?: number
-  items: Array<{ product_id?: number; bundle_id?: number; quantity: number; special_instructions?: string }>
+  items: Array<{ product_id?: number; bundle_id?: number; quantity: number; special_instructions?: string; selected_options?: Record<string, string> }>
 }, idempotencyKey: string) {
   return request<OrderReceipt>('/orders', {
     method: 'POST',
@@ -247,6 +247,7 @@ export type AdminProductInput = {
   price: number
   image_path: string | null
   allow_notes: boolean
+  option_groups?: ProductOptionGroup[] | null
   is_available: boolean
   is_active: boolean
 }

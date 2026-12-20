@@ -2612,17 +2612,26 @@
   letter-spacing: 0.08em;
   padding: 3px 7px;
 }
-.card-note-badge {
+.card-qty-badge {
   position: absolute;
   bottom: 8px;
   right: 8px;
   z-index: 3;
-  background: rgba(250, 249, 245, 0.94);
-  color: var(--ink);
-  border: 1px solid var(--ink);
-  font-size: 9px;
-  font-weight: 700;
-  padding: 2px 6px;
+  background: var(--accent);
+  color: #ffffff;
+  border: 1.5px solid #0c0d0e;
+  box-shadow: 1.5px 1.5px 0 #0c0d0e;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+}
+.cart-line-options {
+  display: block;
+  color: #555249;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 .card-badge-soldout {
   position: absolute;
@@ -2777,29 +2786,43 @@
   color: var(--accent);
   margin-bottom: 14px;
 }
-.detail-modal-note {
-  margin-bottom: 16px;
+.detail-modal-options {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
 }
-.detail-modal-note label {
+.detail-option-group {
+  display: grid;
+  gap: 8px;
+}
+.detail-option-label {
   display: block;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  margin-bottom: 6px;
   color: #555;
 }
-.detail-modal-note input {
-  width: 100%;
-  padding: 10px 12px;
+.detail-option-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.detail-option-chip {
+  min-height: 36px;
+  padding: 0 13px;
   border: 1.5px solid #0c0d0e;
   background: #ffffff;
-  font-size: 14px;
   color: var(--ink);
-  outline: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 2px 2px 0 #0c0d0e;
+  transition: transform 0.1s ease, background 0.1s ease;
 }
-.detail-modal-note input:focus {
-  border-color: var(--accent);
+.detail-option-chip.active {
+  background: var(--ink);
+  color: #ffffff;
+  box-shadow: 2px 2px 0 var(--accent);
 }
 .detail-modal-footer {
   display: flex;
@@ -2969,11 +2992,11 @@
     font-size: 8px;
     padding: 2px 5px;
   }
-  .card-note-badge {
+  .card-qty-badge {
     bottom: 6px;
     right: 6px;
-    font-size: 8px;
-    padding: 2px 5px;
+    font-size: 9px;
+    padding: 1px 6px;
   }
   .card-badge-soldout {
     top: 6px;

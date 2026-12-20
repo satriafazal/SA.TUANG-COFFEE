@@ -58,26 +58,34 @@ class DemoCatalogSeeder extends Seeder
             );
         }
 
+        $drinkOptions = [
+            ['name' => 'Sugar Level', 'options' => ['Normal', 'Less Sugar', 'No Sugar']],
+            ['name' => 'Ice Level', 'options' => ['Normal Ice', 'Less Ice', 'No Ice']],
+        ];
+        $spicyOptions = [
+            ['name' => 'Level Pedas', 'options' => ['Tidak Pedas', 'Sedang', 'Pedas']],
+        ];
+
         $catalog = [
             'Kopi' => [
-                ['name' => 'Es Kopi Susu', 'description' => 'Espresso, susu, dan gula aren.', 'item_type' => 'drink', 'price' => 22000, 'allow_notes' => true],
-                ['name' => 'Americano', 'description' => 'Espresso dengan karakter yang bersih.', 'item_type' => 'drink', 'price' => 18000, 'allow_notes' => true],
+                ['name' => 'Es Kopi Susu', 'description' => 'Espresso, susu, dan gula aren.', 'item_type' => 'drink', 'price' => 22000, 'allow_notes' => false, 'option_groups' => $drinkOptions],
+                ['name' => 'Americano', 'description' => 'Espresso dengan karakter yang bersih.', 'item_type' => 'drink', 'price' => 18000, 'allow_notes' => false, 'option_groups' => $drinkOptions],
             ],
             'Non-Kopi' => [
-                ['name' => 'Matcha Latte', 'description' => 'Matcha lembut berpadu dengan susu.', 'item_type' => 'drink', 'price' => 26000, 'allow_notes' => true],
-                ['name' => 'Chocolate', 'description' => 'Cokelat hangat dengan rasa pekat.', 'item_type' => 'drink', 'price' => 24000, 'allow_notes' => true],
+                ['name' => 'Matcha Latte', 'description' => 'Matcha lembut berpadu dengan susu.', 'item_type' => 'drink', 'price' => 26000, 'allow_notes' => false, 'option_groups' => $drinkOptions],
+                ['name' => 'Chocolate', 'description' => 'Cokelat hangat dengan rasa pekat.', 'item_type' => 'drink', 'price' => 24000, 'allow_notes' => false, 'option_groups' => [['name' => 'Sugar Level', 'options' => ['Normal', 'Less Sugar', 'No Sugar']]]],
             ],
             'Makanan Utama (Main Course)' => [
-                ['name' => 'Nasi Goreng Sa.tuang', 'description' => 'Nasi goreng rempah khas Sa.tuang dengan telur mata sapi.', 'item_type' => 'food', 'price' => 32000, 'allow_notes' => true],
-                ['name' => 'Mie Goreng Spesial', 'description' => 'Mie goreng kenyal dengan racikan bumbu gurih.', 'item_type' => 'food', 'price' => 28000, 'allow_notes' => true],
+                ['name' => 'Nasi Goreng Sa.tuang', 'description' => 'Nasi goreng rempah khas Sa.tuang dengan telur mata sapi.', 'item_type' => 'food', 'price' => 32000, 'allow_notes' => false, 'option_groups' => $spicyOptions],
+                ['name' => 'Mie Goreng Spesial', 'description' => 'Mie goreng kenyal dengan racikan bumbu gurih.', 'item_type' => 'food', 'price' => 28000, 'allow_notes' => false, 'option_groups' => $spicyOptions],
             ],
             'Camilan (Side Dish)' => [
-                ['name' => 'French Fries Garlic', 'description' => 'Kentang goreng renyah dengan taburan bumbu gurih.', 'item_type' => 'food', 'price' => 18000, 'allow_notes' => false],
-                ['name' => 'Singkong Goreng Keju', 'description' => 'Singkong goreng empuk renyah dengan parutan keju.', 'item_type' => 'food', 'price' => 16000, 'allow_notes' => false],
+                ['name' => 'French Fries Garlic', 'description' => 'Kentang goreng renyah dengan taburan bumbu gurih.', 'item_type' => 'food', 'price' => 18000, 'allow_notes' => false, 'option_groups' => null],
+                ['name' => 'Singkong Goreng Keju', 'description' => 'Singkong goreng empuk renyah dengan parutan keju.', 'item_type' => 'food', 'price' => 16000, 'allow_notes' => false, 'option_groups' => null],
             ],
             'Pastry' => [
-                ['name' => 'Croissant Butter', 'description' => 'Pastry renyah untuk teman minum kopi.', 'item_type' => 'food', 'price' => 20000, 'allow_notes' => false],
-                ['name' => 'Banana Bread', 'description' => 'Roti pisang lembut, dibuat untuk dinikmati santai.', 'item_type' => 'food', 'price' => 18000, 'allow_notes' => false],
+                ['name' => 'Croissant Butter', 'description' => 'Pastry renyah untuk teman minum kopi.', 'item_type' => 'food', 'price' => 20000, 'allow_notes' => false, 'option_groups' => null],
+                ['name' => 'Banana Bread', 'description' => 'Roti pisang lembut, dibuat untuk dinikmati santai.', 'item_type' => 'food', 'price' => 18000, 'allow_notes' => false, 'option_groups' => null],
             ],
         ];
 

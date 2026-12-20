@@ -182,6 +182,7 @@ class AdminCatalogController extends Controller
         $data = $request->validate($this->productRules());
         $data['slug'] = $this->uniqueSlug($data['slug'] ?? null, $data['name'], Product::class);
         $data['allow_notes'] = $data['allow_notes'] ?? false;
+        $data['option_groups'] = $this->normalizeOptionGroups($data['option_groups'] ?? null);
         $data['is_available'] = $data['is_available'] ?? true;
         $data['is_active'] = $data['is_active'] ?? true;
 
@@ -203,6 +204,9 @@ class AdminCatalogController extends Controller
             $before = $product->getAttributes();
             if (array_key_exists('slug', $data) && $data['slug'] !== null) {
                 $data['slug'] = $this->uniqueSlug($data['slug'], $data['name'], Product::class, $product->id);
+            }
+            if (array_key_exists('option_groups', $data)) {
+                $data['option_groups'] = $this->normalizeOptionGroups($data['option_groups']);
             }
             $product->update($data);
             $this->audit($request, 'admin.product.updated', $product, $before, $product->fresh()->getAttributes());
@@ -812,9 +816,53 @@ class AdminCatalogController extends Controller
             'price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
             'image_path' => ['nullable', 'string', 'max:255'],
             'allow_notes' => ['sometimes', 'boolean'],
+            'option_groups' => ['nullable', 'array', 'max:10'],
+            'option_groups.*.name' => ['required', 'string', 'max:60'],
+            'option_groups.*.options' => ['required', 'array', 'min:1', 'max:20'],
+            'option_groups.*.options.*' => ['required', 'string', 'max:60'],
             'is_available' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ];
+    }
+
+    private function normalizeOptionGroups(?array $groups): ?array
+    {
+        if (empty($groups)) {
+            return null;
+        }
+
+        $normalized = [];
+        $seenGroupNames = [];
+
+        foreach ($groups as $group) {
+            $name = trim((string) ($group['name'] ?? ''));
+            if ($name === '' || in_array(mb_strtolower($name), $seenGroupNames, true)) {
+                continue;
+            }
+
+            $options = [];
+            $seenOptions = [];
+            foreach (($group['options'] ?? []) as $opt) {
+                $optText = trim((string) $opt);
+                if ($optText === '' || in_array(mb_strtolower($optText), $seenOptions, true)) {
+                    continue;
+                }
+                $seenOptions[] = mb_strtolower($optText);
+                $options[] = $optText;
+            }
+
+            if ($options === []) {
+                continue;
+            }
+
+            $seenGroupNames[] = mb_strtolower($name);
+            $normalized[] = [
+                'name' => $name,
+                'options' => $options,
+            ];
+        }
+
+        return $normalized !== [] ? $normalized : null;
     }
 
     /** @param class-string<Model> $modelClass */

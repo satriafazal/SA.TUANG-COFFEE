@@ -179,6 +179,16 @@ export function MenuCataloguePage({
 
   const totalVisibleItems = displayedProducts.length + displayedBundles.length
 
+  const productTotalQtyMap = useMemo(() => {
+    const map = new Map<number, number>()
+    for (const line of Object.values(cart)) {
+      if (line.product_id) {
+        map.set(line.product_id, (map.get(line.product_id) ?? 0) + line.quantity)
+      }
+    }
+    return map
+  }, [cart])
+
   function handleParentTabChange(id: number | 'all' | 'bundles') {
     setActiveParentId(id)
     setSubCategory('semua')
@@ -192,12 +202,13 @@ export function MenuCataloguePage({
     )
   }
 
-  const selectedKey = selectedItem
-    ? selectedItem.kind === 'bundle'
-      ? `b-${selectedItem.bundle.id}`
-      : `p-${selectedItem.product.id}`
-    : ''
-  const selectedCartLine = selectedKey ? cart[selectedKey] : undefined
+  const selectedCartLine =
+    selectedItem?.kind === 'bundle'
+      ? cart[`b-${selectedItem.bundle.id}`]
+      : selectedItem?.kind === 'product' &&
+          !(selectedItem.product.option_groups && selectedItem.product.option_groups.length > 0)
+      ? cart[`p-${selectedItem.product.id}`]
+      : undefined
   const selectedAvailable = selectedItem
     ? selectedItem.kind === 'bundle'
       ? isBundleAvailable(selectedItem.bundle)
@@ -222,7 +233,7 @@ export function MenuCataloguePage({
             {isViewOnly
               ? 'Temukan ragam minuman dan sajian SA.TUANG. Klik tombol Pesan untuk mulai memesan.'
               : sessionMode === 'member'
-              ? 'Ketuk menu untuk detail & catatan barista, atau tekan + untuk tambah cepat.'
+              ? 'Ketuk menu untuk detail & pilihan varian, atau tekan + untuk pesan.'
               : 'Pesan langsung tanpa akun, atau masuk Member untuk kumpulkan poin.'}
           </p>
         </div>
@@ -471,8 +482,9 @@ export function MenuCataloguePage({
                 <div className="product-grid">
                   {section.items.map((product, index) => {
                     const key = `p-${product.id}`
-                    const line = cart[key]
-                    const qty = line?.quantity ?? 0
+                    const hasOptions = Boolean(product.option_groups && product.option_groups.length > 0)
+                    const totalQty = productTotalQtyMap.get(product.id) ?? 0
+                    const directQty = cart[key]?.quantity ?? 0
 
                     return (
                       <article
@@ -487,7 +499,9 @@ export function MenuCataloguePage({
                         }
                       >
                         <div className={`product-visual visual-${index % 6}`}>
-                          {line?.note && <span className="card-note-badge">Catatan ✓</span>}
+                          {hasOptions && totalQty > 0 && (
+                            <span className="card-qty-badge">{totalQty}×</span>
+                          )}
                           {!product.is_available && (
                             <span className="card-badge-soldout">HABIS</span>
                           )}
@@ -540,7 +554,23 @@ export function MenuCataloguePage({
                               <button type="button" className="add-button" disabled>
                                 Habis
                               </button>
-                            ) : qty > 0 ? (
+                            ) : hasOptions ? (
+                              <button
+                                type="button"
+                                className="add-button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setSelectedItem({
+                                    kind: 'product',
+                                    product,
+                                    visualIndex: index,
+                                  })
+                                }}
+                                aria-label={`Pilih varian ${product.name}`}
+                              >
+                                +
+                              </button>
+                            ) : directQty > 0 ? (
                               <div
                                 className="inline-stepper"
                                 onClick={(e) => e.stopPropagation()}
@@ -548,17 +578,17 @@ export function MenuCataloguePage({
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    dispatch({ type: 'quantity', key, quantity: qty - 1 })
+                                    dispatch({ type: 'quantity', key, quantity: directQty - 1 })
                                   }
                                   aria-label={`Kurangi ${product.name}`}
                                 >
                                   −
                                 </button>
-                                <span>{qty}</span>
+                                <span>{directQty}</span>
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    dispatch({ type: 'quantity', key, quantity: qty + 1 })
+                                    dispatch({ type: 'quantity', key, quantity: directQty + 1 })
                                     onAddToCart?.({
                                       name: product.name,
                                       price: Number(product.price),
@@ -609,29 +639,38 @@ export function MenuCataloguePage({
       <ProductDetailModal
         selected={selectedItem}
         existingQuantity={selectedCartLine?.quantity ?? 0}
-        existingNote={selectedCartLine?.note ?? ''}
         isAvailable={selectedAvailable}
         onClose={() => setSelectedItem(null)}
-        onConfirm={(qty, note) => {
+        onConfirm={(qty, selectedOptions) => {
           if (!selectedItem) return
           if (selectedItem.kind === 'bundle') {
             dispatch({
               type: 'upsert',
               bundle: selectedItem.bundle,
               quantity: qty,
-              note: '',
             })
             onAddToCart?.({
               name: selectedItem.bundle.name,
               price: Number(selectedItem.bundle.price),
               image_path: selectedItem.bundle.image_path,
             })
+          } else if (selectedOptions && Object.keys(selectedOptions).length > 0) {
+            dispatch({
+              type: 'add',
+              product: selectedItem.product,
+              quantity: qty,
+              selected_options: selectedOptions,
+            })
+            onAddToCart?.({
+              name: selectedItem.product.name,
+              price: Number(selectedItem.product.price),
+              image_path: selectedItem.product.image_path,
+            })
           } else {
             dispatch({
               type: 'upsert',
               product: selectedItem.product,
               quantity: qty,
-              note,
             })
             onAddToCart?.({
               name: selectedItem.product.name,

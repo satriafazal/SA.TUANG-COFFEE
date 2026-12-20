@@ -19,6 +19,7 @@ class Product extends Model
         'price',
         'image_path',
         'allow_notes',
+        'option_groups',
         'is_available',
         'is_active',
     ];
@@ -28,6 +29,7 @@ class Product extends Model
         return [
             'price' => 'decimal:2',
             'allow_notes' => 'boolean',
+            'option_groups' => 'array',
             'is_available' => 'boolean',
             'is_active' => 'boolean',
         ];

@@ -52,12 +52,19 @@ import {
   type StaffOrder,
   type StaffUser,
 } from '../../api'
+import type { ProductOptionGroup } from '../../types'
 import { AdminPagination } from './components/AdminPagination'
 import { ImageAdjustModal } from './components/ImageAdjustModal'
 import '../../styles/admin.css'
 
 type AdminPage = 'dashboard' | 'products' | 'categories' | 'bundles' | 'promotions' | 'banners' | 'orders' | 'staff' | 'audit-logs' | 'loyalty'
-type ProductDraft = Omit<AdminProductInput, 'price' | 'category_id' | 'description' | 'image_path'> & { price: string; category_id: string; description: string; image_path: string }
+type ProductDraft = Omit<AdminProductInput, 'price' | 'category_id' | 'description' | 'image_path' | 'option_groups'> & {
+  price: string
+  category_id: string
+  description: string
+  image_path: string
+  option_groups: ProductOptionGroup[]
+}
 type CategoryDraft = { is_parent: boolean; parent_id: string; name: string; item_type: 'drink' | 'food'; description: string; sort_order: number; is_active: boolean }
 type BundleDraft = {
   category_id: string
@@ -116,7 +123,7 @@ const statusNames: Record<string, string> = {
 }
 const itemNames: Record<AdminItemType, string> = { food: 'Makanan', drink: 'Minuman', other: 'Lainnya' }
 
-const blankProduct = (): ProductDraft => ({ category_id: '', name: '', description: '', item_type: 'drink', price: '', image_path: '', allow_notes: false, is_available: true, is_active: true })
+const blankProduct = (): ProductDraft => ({ category_id: '', name: '', description: '', item_type: 'drink', price: '', image_path: '', allow_notes: false, option_groups: [], is_available: true, is_active: true })
 const blankCategory = (asParent = false, defaultParentId = ''): CategoryDraft => ({ is_parent: asParent, parent_id: defaultParentId, name: '', item_type: 'drink', description: '', sort_order: 0, is_active: true })
 const blankBundle = (): BundleDraft => ({ category_id: '', name: '', description: '', price: '', image_path: '', is_active: true, components: [] })
 const blankPromotion = (): PromotionDraft => ({ code: '', name: '', description: '', discount_type: 'percent', discount_value: '10', min_spend: '0', max_discount: '', is_active: true, starts_at: '', ends_at: '' })
@@ -460,7 +467,10 @@ export default function AdminApp() {
             item_type: product.item_type,
             price: String(Number(product.price)),
             image_path: product.image_path ?? '',
-            allow_notes: product.allow_notes,
+            allow_notes: false,
+            option_groups: product.option_groups
+              ? product.option_groups.map((g) => ({ name: g.name, options: [...g.options] }))
+              : [],
             is_available: product.is_available,
             is_active: product.is_active,
           }
@@ -547,11 +557,24 @@ export default function AdminApp() {
       setError('Wajib melampirkan foto/gambar menu produk.')
       return
     }
+    const cleanedGroups: ProductOptionGroup[] = []
+    for (const grp of productDraft.option_groups) {
+      const name = grp.name.trim()
+      const options = grp.options.map((o) => o.trim()).filter(Boolean)
+      if (!name && options.length === 0) continue
+      if (!name || options.length === 0) {
+        setError('Lengkapi nama grup pilihan dan minimal 1 opsi di setiap grup.')
+        return
+      }
+      cleanedGroups.push({ name, options })
+    }
     setBusyId(productEditor ? productEditor.id : -1)
     setError('')
     setNotice('')
     const input: AdminProductInput = {
       ...productDraft,
+      allow_notes: false,
+      option_groups: cleanedGroups.length > 0 ? cleanedGroups : null,
       category_id: productDraft.category_id ? Number(productDraft.category_id) : null,
       price: Number(productDraft.price),
       image_path: productDraft.image_path.trim() || null,
@@ -1409,6 +1432,11 @@ export default function AdminApp() {
                             <div>
                               <strong>{p.name}</strong>
                               <small className="admin-subline">{p.description || '—'}</small>
+                              {p.option_groups && p.option_groups.length > 0 && (
+                                <small className="admin-option-summary">
+                                  Pilihan: {p.option_groups.map((g) => g.name).join(' · ')}
+                                </small>
+                              )}
                             </div>
                           </div>
                         </td>
@@ -2391,10 +2419,149 @@ export default function AdminApp() {
                 )}
                 {uploadError && <p className="admin-alert error" role="alert">{uploadError}</p>}
               </div>
+              <div className="admin-option-builder">
+                <div className="admin-option-builder-head">
+                  <div>
+                    <strong>Pilihan Varian / Level Menu (Opsional)</strong>
+                    <small>Pelanggan memilih dari opsi ini (misal Sugar Level, Ice Level, Level Pedas).</small>
+                  </div>
+                  <div className="admin-option-presets">
+                    <button
+                      type="button"
+                      className="admin-button quiet"
+                      onClick={() =>
+                        setProductDraft((prev) => ({
+                          ...prev,
+                          option_groups: [
+                            ...prev.option_groups,
+                            { name: '', options: [''] },
+                          ],
+                        }))
+                      }
+                    >
+                      + Grup Pilihan
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-button quiet"
+                      onClick={() =>
+                        setProductDraft((prev) => ({
+                          ...prev,
+                          option_groups: [
+                            { name: 'Sugar Level', options: ['Normal', 'Less Sugar', 'No Sugar'] },
+                            { name: 'Ice Level', options: ['Normal Ice', 'Less Ice', 'No Ice'] },
+                          ],
+                        }))
+                      }
+                    >
+                      Template Minuman
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-button quiet"
+                      onClick={() =>
+                        setProductDraft((prev) => ({
+                          ...prev,
+                          option_groups: [
+                            { name: 'Level Pedas', options: ['Tidak Pedas', 'Sedang', 'Pedas'] },
+                          ],
+                        }))
+                      }
+                    >
+                      Template Makanan
+                    </button>
+                  </div>
+                </div>
+
+                {productDraft.option_groups.length > 0 && (
+                  <div className="admin-option-groups-list">
+                    {productDraft.option_groups.map((group, groupIdx) => (
+                      <div className="admin-option-group-card" key={groupIdx}>
+                        <div className="admin-option-group-top">
+                          <input
+                            type="text"
+                            maxLength={60}
+                            value={group.name}
+                            onChange={(e) => {
+                              const next = [...productDraft.option_groups]
+                              next[groupIdx] = { ...next[groupIdx], name: e.target.value }
+                              setProductDraft({ ...productDraft, option_groups: next })
+                            }}
+                            placeholder="Nama grup (misal: Level Pedas, Sugar Level)"
+                          />
+                          <button
+                            type="button"
+                            className="admin-icon-button danger"
+                            onClick={() =>
+                              setProductDraft((prev) => ({
+                                ...prev,
+                                option_groups: prev.option_groups.filter((_, idx) => idx !== groupIdx),
+                              }))
+                            }
+                          >
+                            Hapus Grup
+                          </button>
+                        </div>
+
+                        <div className="admin-option-values">
+                          {group.options.map((opt, optIdx) => (
+                            <div className="admin-option-value-row" key={optIdx}>
+                              <input
+                                type="text"
+                                maxLength={60}
+                                value={opt}
+                                onChange={(e) => {
+                                  const next = [...productDraft.option_groups]
+                                  const opts = [...next[groupIdx].options]
+                                  opts[optIdx] = e.target.value
+                                  next[groupIdx] = { ...next[groupIdx], options: opts }
+                                  setProductDraft({ ...productDraft, option_groups: next })
+                                }}
+                                placeholder={`Pilihan ${optIdx + 1} (misal: Less Sugar / Pedas)`}
+                              />
+                              {group.options.length > 1 && (
+                                <button
+                                  type="button"
+                                  className="admin-icon-button danger"
+                                  aria-label={`Hapus pilihan ${optIdx + 1}`}
+                                  onClick={() => {
+                                    const next = [...productDraft.option_groups]
+                                    next[groupIdx] = {
+                                      ...next[groupIdx],
+                                      options: next[groupIdx].options.filter((_, i) => i !== optIdx),
+                                    }
+                                    setProductDraft({ ...productDraft, option_groups: next })
+                                  }}
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                          <button
+                            type="button"
+                            className="admin-button quiet admin-add-option-btn"
+                            onClick={() => {
+                              const next = [...productDraft.option_groups]
+                              next[groupIdx] = {
+                                ...next[groupIdx],
+                                options: [...next[groupIdx].options, ''],
+                              }
+                              setProductDraft({ ...productDraft, option_groups: next })
+                            }}
+                          >
+                            + Tambah Pilihan
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div className="admin-check-grid">
                 <label><input type="checkbox" checked={productDraft.is_active} onChange={(e) => setProductDraft({ ...productDraft, is_active: e.target.checked })} />Tampilkan pada katalog</label>
                 <label><input type="checkbox" checked={productDraft.is_available} onChange={(e) => setProductDraft({ ...productDraft, is_available: e.target.checked })} />Tersedia untuk dipesan</label>
-                <label><input type="checkbox" checked={productDraft.allow_notes} onChange={(e) => setProductDraft({ ...productDraft, allow_notes: e.target.checked })} />Izinkan catatan khusus</label>
               </div>
               {error && <p className="admin-alert error" role="alert">{error}</p>}
               <div className="admin-modal-actions">

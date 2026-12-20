@@ -9,16 +9,14 @@ export type SelectedMenuItem =
 interface ProductDetailModalProps {
   selected: SelectedMenuItem | null
   existingQuantity: number
-  existingNote: string
   isAvailable: boolean
   onClose: () => void
-  onConfirm: (quantity: number, note: string) => void
+  onConfirm: (quantity: number, selectedOptions?: Record<string, string>) => void
 }
 
 export function ProductDetailModal({
   selected,
   existingQuantity,
-  existingNote,
   isAvailable,
   onClose,
   onConfirm,
@@ -35,7 +33,6 @@ export function ProductDetailModal({
       key={modalKey}
       selected={selected}
       existingQuantity={existingQuantity}
-      existingNote={existingNote}
       isAvailable={isAvailable}
       onClose={onClose}
       onConfirm={onConfirm}
@@ -46,13 +43,26 @@ export function ProductDetailModal({
 function ProductDetailModalContent({
   selected,
   existingQuantity,
-  existingNote,
   isAvailable,
   onClose,
   onConfirm,
 }: Omit<ProductDetailModalProps, 'selected'> & { selected: SelectedMenuItem }) {
-  const [qty, setQty] = useState(() => (existingQuantity > 0 ? existingQuantity : 1))
-  const [note, setNote] = useState(() => existingNote)
+  const isBundle = selected.kind === 'bundle'
+  const optionGroups = !isBundle ? (selected.product.option_groups ?? []) : []
+  const hasOptionGroups = optionGroups.length > 0
+
+  const [qty, setQty] = useState(() =>
+    !hasOptionGroups && existingQuantity > 0 ? existingQuantity : 1,
+  )
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {}
+    for (const grp of optionGroups) {
+      if (grp.options.length > 0) {
+        initial[grp.name] = grp.options[0]
+      }
+    }
+    return initial
+  })
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -62,7 +72,6 @@ function ProductDetailModalContent({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  const isBundle = selected.kind === 'bundle'
   const item = isBundle ? selected.bundle : selected.product
   const categoryLabel = isBundle
     ? `PAKET MENU · ${selected.bundle.category?.name ?? 'Paket Hemat'}`
@@ -73,10 +82,15 @@ function ProductDetailModalContent({
     (isBundle
       ? 'Pilihan paket hemat SA.TUANG.'
       : 'Diracik untuk dinikmati kapan saja.')
-  const allowNotes = !isBundle && selected.product.allow_notes
   const isFood = !isBundle && selected.product.item_type === 'food'
   const unitPrice = Number(item.price)
   const totalPrice = unitPrice * qty
+
+  const allOptionsSelected =
+    !hasOptionGroups ||
+    optionGroups.every(
+      (grp) => grp.options.length === 0 || Boolean(selectedOptions[grp.name]),
+    )
 
   return (
     <div
@@ -158,17 +172,35 @@ function ProductDetailModalContent({
 
           <div className="detail-modal-price">{rupiah(unitPrice)}</div>
 
-          {allowNotes && (
-            <div className="detail-modal-note">
-              <label htmlFor="product-detail-note">Catatan untuk barista (opsional)</label>
-              <input
-                id="product-detail-note"
-                type="text"
-                maxLength={160}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Contoh: Less sugar, es dipisah, extra shot"
-              />
+          {hasOptionGroups && (
+            <div className="detail-modal-options">
+              {optionGroups.map((group) => (
+                <div className="detail-option-group" key={group.name}>
+                  <span className="detail-option-label">{group.name}</span>
+                  <div className="detail-option-chips" role="radiogroup" aria-label={group.name}>
+                    {group.options.map((opt) => {
+                      const active = selectedOptions[group.name] === opt
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          className={`detail-option-chip ${active ? 'active' : ''}`}
+                          onClick={() =>
+                            setSelectedOptions((prev) => ({
+                              ...prev,
+                              [group.name]: opt,
+                            }))
+                          }
+                        >
+                          {opt}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
@@ -196,12 +228,14 @@ function ProductDetailModalContent({
             <button
               type="button"
               className="button button-accent detail-modal-submit"
-              disabled={!isAvailable}
-              onClick={() => onConfirm(qty, note.trim())}
+              disabled={!isAvailable || !allOptionsSelected}
+              onClick={() =>
+                onConfirm(qty, hasOptionGroups ? selectedOptions : undefined)
+              }
             >
               {!isAvailable
                 ? 'Stok Habis'
-                : existingQuantity > 0
+                : !hasOptionGroups && existingQuantity > 0
                 ? `Simpan · ${rupiah(totalPrice)}`
                 : `Tambah · ${rupiah(totalPrice)}`}
             </button>

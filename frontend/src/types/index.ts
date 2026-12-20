@@ -37,6 +37,11 @@ export type CustomerBundle = {
   components?: BundleComponentItem[]
 }
 
+export type ProductOptionGroup = {
+  name: string
+  options: string[]
+}
+
 export type Product = {
   id: number
   category_id: number | null
@@ -47,6 +52,7 @@ export type Product = {
   price: string
   image_path: string | null
   allow_notes: boolean
+  option_groups?: ProductOptionGroup[] | null
   is_available: boolean
   category?: Category | null
 }

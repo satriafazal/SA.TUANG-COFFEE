@@ -190,4 +190,47 @@ class CreateOrderApiTest extends TestCase
             'unit_price' => 22000,
         ]);
     }
+
+    public function test_product_option_groups_are_validated_and_formatted_into_order_items(): void
+    {
+        $now = now();
+        $productId = DB::table('products')->insertGetId([
+            'name' => 'Nasi Goreng Sa.tuang',
+            'slug' => 'nasi-goreng-satuang',
+            'item_type' => 'food',
+            'price' => 32000,
+            'allow_notes' => false,
+            'option_groups' => json_encode([
+                ['name' => 'Level Pedas', 'options' => ['Tidak Pedas', 'Sedang', 'Pedas']],
+            ]),
+            'is_available' => true,
+            'is_active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        // Missing or invalid option should fail validation
+        $this->postJson('/api/v1/orders', [
+            'customer_name' => 'Dina',
+            'payment_method' => 'cash',
+            'items' => [
+                ['product_id' => $productId, 'quantity' => 1, 'selected_options' => ['Level Pedas' => 'Extra Gila']],
+            ],
+        ])->assertUnprocessable();
+
+        // Valid option should succeed and populate special_instructions
+        $res = $this->postJson('/api/v1/orders', [
+            'customer_name' => 'Dina',
+            'payment_method' => 'cash',
+            'items' => [
+                ['product_id' => $productId, 'quantity' => 1, 'selected_options' => ['Level Pedas' => 'Pedas']],
+            ],
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('order_items', [
+            'order_id' => $res->json('order.id'),
+            'product_id' => $productId,
+            'special_instructions' => 'Level Pedas: Pedas',
+        ]);
+    }
 }

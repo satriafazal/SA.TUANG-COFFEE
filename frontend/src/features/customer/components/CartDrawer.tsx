@@ -14,15 +14,17 @@ export type CartLine = {
   allow_notes: boolean
   quantity: number
   note: string
+  selected_options?: Record<string, string>
+  option_summary?: string
   bundle_components?: Array<{ name: string; quantity: number }>
   product?: Product
   bundle?: CustomerBundle
 }
 
 export type CartAction =
-  | { type: 'add'; product: Product }
+  | { type: 'add'; product: Product; quantity?: number; selected_options?: Record<string, string> }
   | { type: 'add_bundle'; bundle: CustomerBundle }
-  | { type: 'upsert'; product?: Product; bundle?: CustomerBundle; quantity: number; note: string }
+  | { type: 'upsert'; product?: Product; bundle?: CustomerBundle; quantity: number; selected_options?: Record<string, string> }
   | { type: 'quantity'; key: string; quantity: number }
   | { type: 'note'; key: string; note: string }
   | { type: 'clear' }
@@ -208,26 +210,15 @@ export function CartDrawer({
                   </div>
                   <div className="cart-line-main">
                     <strong>{line.name}</strong>
+                    {line.option_summary && (
+                      <small className="cart-line-options">{line.option_summary}</small>
+                    )}
                     {line.bundle_components && line.bundle_components.length > 0 && (
                       <small className="cart-bundle-items">
                         Termasuk: {line.bundle_components.map((c) => `${c.quantity}x ${c.name}`).join(', ')}
                       </small>
                     )}
                     <span>{rupiah(line.price)}</span>
-                    {line.allow_notes && (
-                      <input
-                        className="note-input"
-                        value={line.note}
-                        onChange={(event) =>
-                          dispatch({
-                            type: 'note',
-                            key: line.key,
-                            note: event.target.value,
-                          })
-                        }
-                        placeholder="Catatan untuk barista (opsional)"
-                      />
-                    )}
                   </div>
                   <div className="quantity-control">
                     <button

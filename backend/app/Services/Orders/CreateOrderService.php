@@ -101,10 +101,52 @@ class CreateOrderService
                         ]);
                     }
 
-                    if (!empty($item['special_instructions']) && !$product->allow_notes) {
-                        throw ValidationException::withMessages([
-                            'items' => "Catatan khusus tidak tersedia untuk menu {$product->name}.",
-                        ]);
+                    $optionGroups = is_array($product->option_groups) ? $product->option_groups : [];
+                    $selectedOptions = is_array($item['selected_options'] ?? null) ? $item['selected_options'] : [];
+                    $specialInstructions = $item['special_instructions'] ?? null;
+
+                    if (!empty($optionGroups)) {
+                        $expectedNames = [];
+                        $formattedOptions = [];
+
+                        foreach ($optionGroups as $group) {
+                            $groupName = trim((string) ($group['name'] ?? ''));
+                            if ($groupName === '') {
+                                continue;
+                            }
+                            $expectedNames[] = $groupName;
+                            $allowedOptions = array_map(static fn ($opt): string => trim((string) $opt), $group['options'] ?? []);
+                            $chosen = isset($selectedOptions[$groupName]) ? trim((string) $selectedOptions[$groupName]) : '';
+
+                            if ($chosen === '' || !in_array($chosen, $allowedOptions, true)) {
+                                throw ValidationException::withMessages([
+                                    'items' => "Silakan pilih {$groupName} yang valid untuk menu {$product->name}.",
+                                ]);
+                            }
+
+                            $formattedOptions[] = "{$groupName}: {$chosen}";
+                        }
+
+                        foreach (array_keys($selectedOptions) as $providedGroup) {
+                            if (!in_array((string) $providedGroup, $expectedNames, true)) {
+                                throw ValidationException::withMessages([
+                                    'items' => "Pilihan {$providedGroup} tidak tersedia untuk menu {$product->name}.",
+                                ]);
+                            }
+                        }
+
+                        $specialInstructions = implode(' · ', $formattedOptions);
+                    } else {
+                        if (!empty($selectedOptions)) {
+                            throw ValidationException::withMessages([
+                                'items' => "Pilihan varian tidak tersedia untuk menu {$product->name}.",
+                            ]);
+                        }
+                        if (!empty($specialInstructions) && !$product->allow_notes) {
+                            throw ValidationException::withMessages([
+                                'items' => "Catatan khusus tidak tersedia untuk menu {$product->name}.",
+                            ]);
+                        }
                     }
 
                     $unitPriceCents = $this->toCents((string) $product->price);
@@ -118,7 +160,7 @@ class CreateOrderService
                         'quantity' => (int) $item['quantity'],
                         'unit_price' => $this->fromCents($unitPriceCents),
                         'line_total' => $this->fromCents($lineTotalCents),
-                        'special_instructions' => $item['special_instructions'] ?? null,
+                        'special_instructions' => $specialInstructions,
                     ];
                 } elseif (!empty($item['bundle_id'])) {
                     /** @var Bundle|null $bundle */

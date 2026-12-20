@@ -39,6 +39,7 @@ class MenuController extends Controller
                 'price',
                 'image_path',
                 'allow_notes',
+                'option_groups',
                 'is_available',
             ]);
 

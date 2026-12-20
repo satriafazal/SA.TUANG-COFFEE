@@ -239,5 +239,44 @@ class AdminCatalogApiTest extends TestCase
         $path = str_replace('/storage/', '', $response->json('path'));
         \Illuminate\Support\Facades\Storage::disk('public')->assertExists($path);
     }
+
+    public function test_admin_can_save_and_update_product_option_groups(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['role' => 'admin', 'is_active' => true]));
+
+        $category = Category::create([
+            'name' => 'Kopi',
+            'slug' => 'kopi',
+            'item_type' => 'drink',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $createRes = $this->postJson('/api/v1/admin/products', [
+            'category_id' => $category->id,
+            'name' => 'Kopi Susu Gula Aren',
+            'item_type' => 'drink',
+            'price' => 22000,
+            'allow_notes' => false,
+            'option_groups' => [
+                ['name' => 'Sugar Level', 'options' => ['Normal', 'Less Sugar', 'Normal']],
+                ['name' => 'Ice Level', 'options' => ['Normal Ice', 'Less Ice']],
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('product.option_groups.0.name', 'Sugar Level')
+            ->assertJsonCount(2, 'product.option_groups.0.options');
+
+        $productId = $createRes->json('product.id');
+
+        $this->putJson("/api/v1/admin/products/{$productId}", [
+            'category_id' => $category->id,
+            'name' => 'Kopi Susu Gula Aren',
+            'item_type' => 'drink',
+            'price' => 22000,
+            'allow_notes' => false,
+            'option_groups' => null,
+        ])->assertOk()
+            ->assertJsonPath('product.option_groups', null);
+    }
 }
 
