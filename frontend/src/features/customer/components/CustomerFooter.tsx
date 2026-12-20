@@ -16,8 +16,6 @@ export function CustomerFooter({ screen, moveTo }: CustomerFooterProps) {
             <small>COFFEE · BANJAR WIJAYA</small>
           </span>
         </a>
-        <span>Ruang untuk berhenti sebentar.</span>
-        <small>© SA.TUANG COFFEE</small>
       </footer>
     )
   }
