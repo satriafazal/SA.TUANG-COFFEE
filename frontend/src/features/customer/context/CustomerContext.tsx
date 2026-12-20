@@ -86,9 +86,7 @@ function normalizeSelectedOptions(
 function formatSelectedOptions(selectedOptions?: Record<string, string>): string {
   const normalized = normalizeSelectedOptions(selectedOptions)
   if (!normalized) return ''
-  return Object.entries(normalized)
-    .map(([k, v]) => `${k}: ${v}`)
-    .join(' · ')
+  return Object.values(normalized).join('\n')
 }
 
 function buildProductCartKey(productId: number, selectedOptions?: Record<string, string>): string {

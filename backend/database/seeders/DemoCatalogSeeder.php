@@ -59,11 +59,11 @@ class DemoCatalogSeeder extends Seeder
         }
 
         $drinkOptions = [
-            ['name' => 'Sugar Level', 'options' => ['Normal', 'Less Sugar', 'No Sugar']],
-            ['name' => 'Ice Level', 'options' => ['Normal Ice', 'Less Ice', 'No Ice']],
+            ['name' => 'Tingkat Gula', 'options' => ['Gula Normal', 'Sedikit Gula', 'Tanpa Gula']],
+            ['name' => 'Tingkat Es', 'options' => ['Es Normal', 'Sedikit Es', 'Tanpa Es']],
         ];
         $spicyOptions = [
-            ['name' => 'Level Pedas', 'options' => ['Tidak Pedas', 'Sedang', 'Pedas']],
+            ['name' => 'Tingkat Pedas', 'options' => ['Tidak Pedas', 'Sedang', 'Pedas']],
         ];
 
         $catalog = [
@@ -73,7 +73,7 @@ class DemoCatalogSeeder extends Seeder
             ],
             'Non-Kopi' => [
                 ['name' => 'Matcha Latte', 'description' => 'Matcha lembut berpadu dengan susu.', 'item_type' => 'drink', 'price' => 26000, 'allow_notes' => false, 'option_groups' => $drinkOptions],
-                ['name' => 'Chocolate', 'description' => 'Cokelat hangat dengan rasa pekat.', 'item_type' => 'drink', 'price' => 24000, 'allow_notes' => false, 'option_groups' => [['name' => 'Sugar Level', 'options' => ['Normal', 'Less Sugar', 'No Sugar']]]],
+                ['name' => 'Chocolate', 'description' => 'Cokelat hangat dengan rasa pekat.', 'item_type' => 'drink', 'price' => 24000, 'allow_notes' => false, 'option_groups' => [['name' => 'Tingkat Gula', 'options' => ['Gula Normal', 'Sedikit Gula', 'Tanpa Gula']]]],
             ],
             'Makanan Utama (Main Course)' => [
                 ['name' => 'Nasi Goreng Sa.tuang', 'description' => 'Nasi goreng rempah khas Sa.tuang dengan telur mata sapi.', 'item_type' => 'food', 'price' => 32000, 'allow_notes' => false, 'option_groups' => $spicyOptions],

@@ -55,6 +55,7 @@ import {
 import type { ProductOptionGroup } from '../../types'
 import { AdminPagination } from './components/AdminPagination'
 import { ImageAdjustModal } from './components/ImageAdjustModal'
+import { parseInstructionLines } from '../../utils/orderGroups'
 import '../../styles/admin.css'
 
 type AdminPage = 'dashboard' | 'products' | 'categories' | 'bundles' | 'promotions' | 'banners' | 'orders' | 'staff' | 'audit-logs' | 'loyalty'
@@ -2448,8 +2449,8 @@ export default function AdminApp() {
                         setProductDraft((prev) => ({
                           ...prev,
                           option_groups: [
-                            { name: 'Tingkat Gula', options: ['Normal', 'Sedikit Gula', 'Tanpa Gula'] },
-                            { name: 'Tingkat Es', options: ['Normal', 'Sedikit Es', 'Tanpa Es'] },
+                            { name: 'Tingkat Gula', options: ['Gula Normal', 'Sedikit Gula', 'Tanpa Gula'] },
+                            { name: 'Tingkat Es', options: ['Es Normal', 'Sedikit Es', 'Tanpa Es'] },
                           ],
                         }))
                       }
@@ -3285,7 +3286,12 @@ export default function AdminApp() {
                     <div>
                       <b>{item.quantity}× {item.product_name_snapshot}</b>
                       {item.special_instructions && (
-                        <small className="order-detail-notes">Catatan: {item.special_instructions}</small>
+                        <div className="order-detail-notes">
+                          <span>Catatan:</span>
+                          {parseInstructionLines(item.special_instructions).map((line, i) => (
+                            <span key={i}>{line}</span>
+                          ))}
+                        </div>
                       )}
                     </div>
                     <div><b>{currency(item.line_total)}</b></div>

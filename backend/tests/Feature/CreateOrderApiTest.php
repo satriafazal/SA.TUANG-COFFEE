@@ -230,7 +230,7 @@ class CreateOrderApiTest extends TestCase
         $this->assertDatabaseHas('order_items', [
             'order_id' => $res->json('order.id'),
             'product_id' => $productId,
-            'special_instructions' => 'Level Pedas: Pedas',
+            'special_instructions' => 'Pedas',
         ]);
     }
 }

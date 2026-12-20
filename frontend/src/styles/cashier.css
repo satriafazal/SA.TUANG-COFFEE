@@ -804,11 +804,18 @@
   font-size: 9px;
 }
 .item-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   margin-top: 7px;
   padding: 7px 8px;
   background: #f8f5ec;
   color: #7b674e;
-  font-size: 9px;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.item-note span:first-child {
+  font-weight: 700;
 }
 .item-preparation {
   display: flex;

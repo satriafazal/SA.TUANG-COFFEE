@@ -2,7 +2,7 @@ import type { FormEvent } from 'react'
 import type { TrackedOrder } from '../../../types'
 import { orderStatusLabels, paymentStatusLabels } from '../../../utils/constants'
 import { orderDateFormatter } from '../../../utils/formatters'
-import { groupOrderItemsByCategory } from '../../../utils/orderGroups'
+import { groupOrderItemsByCategory, parseInstructionLines } from '../../../utils/orderGroups'
 import type { Screen } from '../components/CustomerHeader'
 
 interface OrderTrackingPageProps {
@@ -199,9 +199,12 @@ export function OrderTrackingPage({
                         <div className="prep-item-name-box">
                           <span className="prep-item-name">{item.name}</span>
                           {item.special_instructions && (
-                            <span className="prep-item-note">
-                              Catatan: {item.special_instructions}
-                            </span>
+                            <div className="prep-item-note">
+                              <span>Catatan:</span>
+                              {parseInstructionLines(item.special_instructions).map((line, i) => (
+                                <span key={i}>{line}</span>
+                              ))}
+                            </div>
                           )}
                         </div>
                       </div>

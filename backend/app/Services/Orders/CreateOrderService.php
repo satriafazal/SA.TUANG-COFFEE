@@ -124,7 +124,7 @@ class CreateOrderService
                                 ]);
                             }
 
-                            $formattedOptions[] = "{$groupName}: {$chosen}";
+                            $formattedOptions[] = $chosen;
                         }
 
                         foreach (array_keys($selectedOptions) as $providedGroup) {
@@ -135,7 +135,7 @@ class CreateOrderService
                             }
                         }
 
-                        $specialInstructions = implode(' · ', $formattedOptions);
+                        $specialInstructions = implode("\n", $formattedOptions);
                     } else {
                         if (!empty($selectedOptions)) {
                             throw ValidationException::withMessages([

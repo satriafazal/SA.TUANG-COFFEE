@@ -1019,10 +1019,16 @@
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--line);
-  padding: 2px 6px;
-  display: inline-block;
-  margin-top: 3px;
-  font-style: italic;
+  padding: 4px 8px;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: flex-start;
+  margin-top: 4px;
+  line-height: 1.35;
+}
+.prep-item-note span:first-child {
+  font-weight: 700;
 }
 .prep-item-meta {
   display: flex;
@@ -2632,11 +2638,17 @@
   padding: 2px 7px;
 }
 .cart-line-options {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   color: #555249;
   font-size: 11px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
+}
+.cart-line-options span:first-child {
+  font-weight: 700;
+  color: var(--ink);
 }
 .card-badge-soldout {
   position: absolute;

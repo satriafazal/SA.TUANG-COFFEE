@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import type { LoyaltySettings } from '../../../api'
 import type { CustomerBundle, CustomerProfile, Product } from '../../../types'
 import { rupiah } from '../../../utils/formatters'
+import { parseInstructionLines } from '../../../utils/orderGroups'
 
 export type CartLine = {
   key: string
@@ -210,8 +211,16 @@ export function CartDrawer({
                   </div>
                   <div className="cart-line-main">
                     <strong>{line.name}</strong>
-                    {line.option_summary && (
-                      <small className="cart-line-options">{line.option_summary}</small>
+                    {((line.selected_options && Object.keys(line.selected_options).length > 0) || line.option_summary) && (
+                      <div className="cart-line-options">
+                        <span>Catatan:</span>
+                        {(line.selected_options && Object.keys(line.selected_options).length > 0
+                          ? Object.values(line.selected_options)
+                          : parseInstructionLines(line.option_summary)
+                        ).map((val, idx) => (
+                          <span key={idx}>{val}</span>
+                        ))}
+                      </div>
                     )}
                     {line.bundle_components && line.bundle_components.length > 0 && (
                       <small className="cart-bundle-items">

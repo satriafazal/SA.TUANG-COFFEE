@@ -20,6 +20,14 @@ export interface OrderCategoryGroup {
   status: 'SIAP' | 'DIPROSES' | 'MENUNGGU'
 }
 
+export function parseInstructionLines(raw?: string | null): string[] {
+  if (!raw) return []
+  return raw
+    .split(/\r?\n|\s*·\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+}
+
 export function groupOrderItemsByCategory(
   items: Array<{
     id?: number
