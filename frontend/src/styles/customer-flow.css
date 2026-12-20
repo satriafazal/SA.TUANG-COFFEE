@@ -2090,11 +2090,18 @@
   gap: 12px;
 }
 .header-auth-btn {
-  min-height: 40px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 15px;
+  gap: 0;
+  background: var(--card);
+  box-shadow: 2px 2px 0 var(--ink);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+}
+.header-auth-btn .header-auth-suffix {
+  font-size: inherit;
 }
 .member-profile-chip {
   display: flex;
@@ -2860,7 +2867,11 @@
     flex-shrink: 0;
   }
   .customer-header .header-auth-btn {
-    display: none;
+    display: inline-flex;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 11px;
   }
   .customer-header .cart-trigger {
     margin-bottom: 0;
@@ -3051,6 +3062,12 @@
     min-height: 42px;
     font-size: 12.5px;
     padding: 6px 10px;
+  }
+}
+
+@media (max-width: 440px) {
+  .customer-header .header-auth-btn .header-auth-suffix {
+    display: none;
   }
 }
 

@@ -118,7 +118,7 @@ export function CustomerHeader({
             className="button button-outline header-auth-btn"
             onClick={() => moveTo('login')}
           >
-            Masuk Member
+            Masuk<span className="header-auth-suffix">&nbsp;Member</span>
           </button>
         )}
 
@@ -157,21 +157,13 @@ export function CustomerHeader({
         >
           Pesanan
         </button>
-        {isMember ? (
+        {isMember && (
           <button
             type="button"
             className={`mobile-nav-link ${screen === 'member-home' || screen === 'member-points' ? 'active' : ''}`}
             onClick={() => moveTo('member-home')}
           >
             Member
-          </button>
-        ) : (
-          <button
-            type="button"
-            className={`mobile-nav-link ${screen === 'login' || screen === 'register' ? 'active' : ''}`}
-            onClick={() => moveTo('login')}
-          >
-            Masuk
           </button>
         )}
       </nav>
