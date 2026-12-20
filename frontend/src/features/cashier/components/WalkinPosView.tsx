@@ -10,6 +10,7 @@ import type { Category, CustomerBundle, ProductAddon } from '../../../types'
 import { rupiah } from '../../../utils/formatters'
 import { preparationGroupLabel } from '../../../utils/constants'
 import { generateUUID } from '../../../utils/uuid'
+import '../../../styles/walkin-pos.css'
 
 type PosCartLine =
   | {
@@ -90,6 +91,69 @@ function isBundleAvailableNow(bundle: CustomerBundle): boolean {
   return true
 }
 
+function ItemFallbackIcon({ type }: { type: 'food' | 'drink' | 'bundle' }) {
+  if (type === 'bundle') {
+    return (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="20 12 20 22 4 22 4 12" />
+        <rect x="2" y="7" width="20" height="5" />
+        <line x1="12" y1="22" x2="12" y2="7" />
+        <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+        <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+      </svg>
+    )
+  }
+  if (type === 'food') {
+    return (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M18 8v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8" />
+        <path d="M4 8h16" />
+        <path d="M12 4v4" />
+        <path d="M8 4h8" />
+      </svg>
+    )
+  }
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+      <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+      <line x1="6" y1="2" x2="6" y2="4" />
+      <line x1="10" y1="2" x2="10" y2="4" />
+      <line x1="14" y1="2" x2="14" y2="4" />
+    </svg>
+  )
+}
+
+function SearchIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+  )
+}
+
+function RefreshIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="23 4 23 10 17 10" />
+      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+    </svg>
+  )
+}
+
+function TrashIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+    </svg>
+  )
+}
+
 export default function WalkinPosView({
   categories,
   products,
@@ -109,16 +173,19 @@ export default function WalkinPosView({
   const [modalAddonIds, setModalAddonIds] = useState<number[]>([])
   const [modalQty, setModalQty] = useState(1)
 
-  // Checkout state
+  // Step 2 Checkout Modal state
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'qris' | 'edc'>('cash')
   const [confirmImmediately, setConfirmImmediately] = useState(true)
   const [cashReceivedInput, setCashReceivedInput] = useState('')
+  const [showPromoInput, setShowPromoInput] = useState(false)
   const [promoCodeInput, setPromoCodeInput] = useState('')
   const [appliedPromo, setAppliedPromo] = useState<PromoValidationResult | null>(null)
   const [promoBusy, setPromoBusy] = useState(false)
   const [promoMessage, setPromoMessage] = useState('')
+  const [checkoutError, setCheckoutError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const topCategories = useMemo(() => {
@@ -351,7 +418,15 @@ export default function WalkinPosView({
     setAppliedPromo(null)
     setPromoMessage('')
     setPromoCodeInput('')
+    setShowPromoInput(false)
     setCashReceivedInput('')
+    setCheckoutError('')
+  }
+
+  function openCheckoutModal() {
+    if (cart.length === 0) return
+    setCheckoutError('')
+    setCheckoutOpen(true)
   }
 
   async function handleApplyPromo() {
@@ -377,15 +452,15 @@ export default function WalkinPosView({
 
     const trimmedName = customerName.trim()
     if (!trimmedName) {
-      onError('Nama pelanggan wajib diisi untuk pesanan walk-in.')
+      setCheckoutError('Nama pelanggan wajib diisi sebelum menyimpan pesanan.')
       return
     }
     if (cashShort) {
-      onError('Nominal uang tunai yang diterima kurang dari total pembayaran.')
+      setCheckoutError('Nominal uang yang diterima kurang dari total pembayaran.')
       return
     }
     if (promoMinSpendUnmet && appliedPromo?.promo) {
-      onError(
+      setCheckoutError(
         `Promo ${appliedPromo.promo.code} membutuhkan minimal belanja ${rupiah(appliedPromo.promo.min_spend)}.`,
       )
       return
@@ -395,6 +470,7 @@ export default function WalkinPosView({
     const printPopup = shouldConfirmNow ? window.open('', '_blank', 'width=460,height=800') : null
 
     setSubmitting(true)
+    setCheckoutError('')
     onError('')
     try {
       const items = cart.map((line) => {
@@ -426,6 +502,7 @@ export default function WalkinPosView({
         generateUUID(),
       )
 
+      setCheckoutOpen(false)
       setCart([])
       setCustomerName('')
       setCustomerPhone('')
@@ -433,10 +510,13 @@ export default function WalkinPosView({
       setAppliedPromo(null)
       setPromoCodeInput('')
       setPromoMessage('')
+      setShowPromoInput(false)
       onOrderCreated(result.order, printPopup, result.message)
     } catch (cause) {
       printPopup?.close()
-      onError(cause instanceof Error ? cause.message : 'Pesanan walk-in gagal dibuat.')
+      const msg = cause instanceof Error ? cause.message : 'Pesanan walk-in gagal dibuat.'
+      setCheckoutError(msg)
+      onError(msg)
     } finally {
       setSubmitting(false)
     }
@@ -456,30 +536,43 @@ export default function WalkinPosView({
       <section className="cashier-pos-catalog" aria-label="Pilih menu walk-in">
         <div className="pos-catalog-head">
           <div>
-            <h2>Pilih Menu Walk-in</h2>
-            <p>Ketuk menu untuk menambahkan langsung atau pilih varian &amp; topping.</p>
+            <h2>Pilih Menu</h2>
+            <p>Ketuk menu untuk menambah ke pesanan pelanggan.</p>
           </div>
           <button
             type="button"
-            className="cashier-icon-button"
+            className="pos-refresh-btn"
             onClick={onReloadCatalog}
             aria-label="Muat ulang katalog"
             title="Muat ulang katalog"
           >
-            ↻
+            <RefreshIcon />
+            <span>Segarkan</span>
           </button>
         </div>
 
         <label className="cashier-search pos-search">
-          <span>⌕</span>
+          <span className="pos-search-icon">
+            <SearchIcon />
+          </span>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari menu, kategori, atau paket..."
+            placeholder="Cari nama kopi, makanan, atau paket..."
           />
+          {search && (
+            <button
+              type="button"
+              className="pos-search-clear"
+              aria-label="Bersihkan pencarian"
+              onClick={() => setSearch('')}
+            >
+              ×
+            </button>
+          )}
         </label>
 
-        <div className="cashier-filter-row pos-category-row">
+        <div className="pos-category-row">
           <button
             type="button"
             className={categoryFilter === 'ALL' ? 'active' : ''}
@@ -511,12 +604,12 @@ export default function WalkinPosView({
         {loadingProducts ? (
           <div className="cashier-empty">
             <span className="cashier-spinner" />
-            Memuat katalog menu…
+            Memuat daftar menu…
           </div>
         ) : filteredProducts.length === 0 && filteredBundles.length === 0 ? (
           <div className="cashier-empty">
             <strong>Menu tidak ditemukan</strong>
-            <p>Coba ubah kategori atau kata kunci pencarian.</p>
+            <p>Coba pilih kategori lain atau ubah kata kunci pencarian.</p>
           </div>
         ) : (
           <div className="pos-catalog-scroll">
@@ -538,12 +631,16 @@ export default function WalkinPosView({
                         {product.image_path ? (
                           <img src={product.image_path} alt={product.name} />
                         ) : (
-                          <span>{product.item_type === 'food' ? '◒' : '◉'}</span>
+                          <span className="pos-thumb-fallback">
+                            <ItemFallbackIcon
+                              type={product.item_type === 'food' ? 'food' : 'drink'}
+                            />
+                          </span>
                         )}
                         {qtyInCart > 0 && <em className="pos-qty-badge">{qtyInCart}×</em>}
                       </div>
                       <div className="pos-menu-body">
-                        <span className="cashier-eyebrow">
+                        <span className="pos-card-cat">
                           {product.category?.name ?? preparationGroupLabel(product.item_type)}
                         </span>
                         <strong>{product.name}</strong>
@@ -566,7 +663,7 @@ export default function WalkinPosView({
 
             {filteredBundles.length > 0 && (
               <div className="pos-bundle-section">
-                <h3 className="cashier-group-title">Paket Menu</h3>
+                <h3 className="pos-section-heading">Paket Menu</h3>
                 <div className="pos-menu-grid">
                   {filteredBundles.map((bundle) => {
                     const available = isBundleAvailableNow(bundle)
@@ -583,13 +680,15 @@ export default function WalkinPosView({
                           {bundle.image_path ? (
                             <img src={bundle.image_path} alt={bundle.name} />
                           ) : (
-                            <span>◈</span>
+                            <span className="pos-thumb-fallback">
+                              <ItemFallbackIcon type="bundle" />
+                            </span>
                           )}
                           {qtyInCart > 0 && <em className="pos-qty-badge">{qtyInCart}×</em>}
                         </div>
                         <div className="pos-menu-body">
-                          <span className="cashier-eyebrow">
-                            {bundle.category?.name ?? 'PAKET MENU'}
+                          <span className="pos-card-cat">
+                            {bundle.category?.name ?? 'Paket Menu'}
                           </span>
                           <strong>{bundle.name}</strong>
                           {bundle.components && bundle.components.length > 0 && (
@@ -618,11 +717,12 @@ export default function WalkinPosView({
         )}
       </section>
 
-      <aside className="cashier-pos-cart" aria-label="Keranjang walk-in">
+      {/* Clean, Spacious Order Summary Panel (Step 1) */}
+      <aside className="cashier-pos-cart" aria-label="Ringkasan pesanan walk-in">
         <div className="pos-cart-head">
-          <div>
-            <span className="cashier-eyebrow">TRANSAKSI WALK-IN</span>
-            <h2>Keranjang ({totalItemsCount} item)</h2>
+          <div className="pos-cart-title">
+            <h2>Pesanan Walk-in</h2>
+            <span className="pos-item-pill">{totalItemsCount} item</span>
           </div>
           {cart.length > 0 && (
             <button type="button" className="pos-clear-btn" onClick={clearCart}>
@@ -631,266 +731,101 @@ export default function WalkinPosView({
           )}
         </div>
 
-        <form onSubmit={handleSubmitOrder} className="pos-cart-form">
-          <div className="pos-customer-fields">
-            <label className="pos-field">
-              <div className="pos-field-label-row">
-                <span>Nama Pelanggan *</span>
-                <button
-                  type="button"
-                  className="pos-quick-fill"
-                  onClick={() => setCustomerName('Pelanggan Walk-in')}
-                >
-                  Isi “Walk-in”
-                </button>
+        <div className="pos-cart-items">
+          {cart.length === 0 ? (
+            <div className="pos-cart-empty">
+              <div className="pos-empty-icon">
+                <ItemFallbackIcon type="drink" />
               </div>
-              <input
-                type="text"
-                required
-                maxLength={160}
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Nama pelanggan / nomor meja (cth: Budi)"
-              />
-            </label>
-            <label className="pos-field">
-              <span>No. HP (Opsional)</span>
-              <input
-                type="tel"
-                maxLength={32}
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="08xxxxxxxxxx"
-              />
-            </label>
-          </div>
-
-          <div className="pos-cart-items">
-            {cart.length === 0 ? (
-              <div className="pos-cart-empty">
-                <strong>Keranjang masih kosong</strong>
-                <p>Pilih menu dari daftar di sebelah kiri untuk mulai mencatat pesanan walk-in.</p>
-              </div>
-            ) : (
-              cart.map((line) => (
-                <div className="pos-cart-line" key={line.key}>
-                  <div className="pos-cart-line-main">
-                    <div>
-                      <strong>
-                        {line.kind === 'product' ? line.product.name : line.bundle.name}
-                      </strong>
-                      <small>{rupiah(line.unitPrice)} / item</small>
-                      {line.noteLines.length > 0 && (
-                        <div className="pos-line-notes">
-                          <span>Catatan:</span>
-                          {line.noteLines.map((note, idx) => (
-                            <span key={idx}>{note}</span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <b className="pos-line-total">{rupiah(line.unitPrice * line.quantity)}</b>
-                  </div>
-                  <div className="pos-cart-line-actions">
-                    <div className="pos-qty-stepper">
-                      <button
-                        type="button"
-                        aria-label="Kurangi jumlah"
-                        onClick={() => updateLineQty(line.key, -1)}
-                      >
-                        −
-                      </button>
-                      <span>{line.quantity}</span>
-                      <button
-                        type="button"
-                        aria-label="Tambah jumlah"
-                        onClick={() => updateLineQty(line.key, 1)}
-                      >
-                        +
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      className="pos-remove-line"
-                      onClick={() => removeLine(line.key)}
-                    >
-                      Hapus
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          {cart.length > 0 && (
-            <>
-              <div className="pos-promo-box">
-                <div className="pos-promo-row">
-                  <input
-                    type="text"
-                    value={promoCodeInput}
-                    onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
-                    placeholder="Kode promo (opsional)"
-                    aria-label="Kode promo"
-                  />
-                  {appliedPromo?.valid ? (
-                    <button
-                      type="button"
-                      className="cashier-button outline compact"
-                      onClick={() => {
-                        setAppliedPromo(null)
-                        setPromoCodeInput('')
-                        setPromoMessage('')
-                      }}
-                    >
-                      Hapus
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="cashier-button outline compact"
-                      disabled={promoBusy || !promoCodeInput.trim()}
-                      onClick={() => void handleApplyPromo()}
-                    >
-                      {promoBusy ? 'Cek…' : 'Pakai'}
-                    </button>
-                  )}
-                </div>
-                {promoMessage && (
-                  <small className={appliedPromo?.valid ? 'pos-promo-ok' : 'pos-promo-err'}>
-                    {promoMessage}
-                  </small>
-                )}
-                {promoMinSpendUnmet && appliedPromo?.promo && (
-                  <small className="pos-promo-err">
-                    Minimal belanja promo {appliedPromo.promo.code} adalah{' '}
-                    {rupiah(appliedPromo.promo.min_spend)}.
-                  </small>
-                )}
-              </div>
-
-              <div className="pos-payment-box">
-                <span className="pos-section-label">METODE PEMBAYARAN</span>
-                <div className="pos-payment-methods">
-                  {[
-                    { id: 'cash' as const, label: 'Tunai (Cash)' },
-                    { id: 'qris' as const, label: 'QRIS Kasir' },
-                    { id: 'edc' as const, label: 'EDC / Debit' },
-                  ].map((method) => (
-                    <button
-                      key={method.id}
-                      type="button"
-                      className={paymentMethod === method.id ? 'active' : ''}
-                      onClick={() => {
-                        setPaymentMethod(method.id)
-                        if (method.id !== 'cash') {
-                          setConfirmImmediately(true)
-                        }
-                      }}
-                    >
-                      {method.label}
-                    </button>
-                  ))}
-                </div>
-
-                {paymentMethod === 'cash' ? (
-                  <div className="pos-cash-options">
-                    <label className="pos-checkbox-row">
-                      <input
-                        type="checkbox"
-                        checked={confirmImmediately}
-                        onChange={(e) => setConfirmImmediately(e.target.checked)}
-                      />
-                      <span>Tunai sudah diterima (langsung lunas &amp; cetak struk)</span>
-                    </label>
-
-                    {confirmImmediately && (
-                      <div className="pos-change-calc">
-                        <label className="pos-field">
-                          <span>Uang Diterima (Opsional)</span>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            value={cashReceivedInput}
-                            onChange={(e) =>
-                              setCashReceivedInput(e.target.value.replace(/[^\d]/g, ''))
-                            }
-                            placeholder={`Kosongkan jika uang pas (${rupiah(grandTotal)})`}
-                          />
-                        </label>
-                        <div className="pos-quick-cash">
-                          <button
-                            type="button"
-                            onClick={() => setCashReceivedInput(String(grandTotal))}
-                          >
-                            Uang Pas
-                          </button>
-                          <button type="button" onClick={() => setCashReceivedInput('20000')}>
-                            20rb
-                          </button>
-                          <button type="button" onClick={() => setCashReceivedInput('50000')}>
-                            50rb
-                          </button>
-                          <button type="button" onClick={() => setCashReceivedInput('100000')}>
-                            100rb
-                          </button>
-                        </div>
-                        {cashChange !== null && (
-                          <div className="pos-change-result ok">
-                            <span>Kembalian</span>
-                            <strong>{rupiah(cashChange)}</strong>
-                          </div>
-                        )}
-                        {cashShort && parsedCashReceived !== null && (
-                          <div className="pos-change-result warn">
-                            <span>Nominal kurang</span>
-                            <strong>−{rupiah(grandTotal - parsedCashReceived)}</strong>
-                          </div>
-                        )}
+              <strong>Belum ada menu dipilih</strong>
+              <p>Ketuk menu di sebelah kiri untuk memasukkannya ke daftar pesanan.</p>
+            </div>
+          ) : (
+            cart.map((line) => (
+              <div className="pos-cart-line" key={line.key}>
+                <div className="pos-cart-line-top">
+                  <div className="pos-cart-line-info">
+                    <strong>
+                      {line.kind === 'product' ? line.product.name : line.bundle.name}
+                    </strong>
+                    <span className="pos-unit-price">{rupiah(line.unitPrice)} / item</span>
+                    {line.noteLines.length > 0 && (
+                      <div className="pos-line-notes">
+                        <span className="pos-notes-label">Catatan:</span>
+                        {line.noteLines.map((note, idx) => (
+                          <span key={idx}>{note}</span>
+                        ))}
                       </div>
                     )}
                   </div>
-                ) : (
-                  <p className="pos-cashless-hint">
-                    Pastikan pembayaran {paymentMethod.toUpperCase()} di kasir sudah berhasil
-                    sebelum mencetak invoice &amp; KOT.
-                  </p>
-                )}
-              </div>
-
-              <div className="cashier-total-box pos-totals">
-                <div>
-                  <span>Subtotal</span>
-                  <span>{rupiah(subtotal)}</span>
+                  <b className="pos-line-total">{rupiah(line.unitPrice * line.quantity)}</b>
                 </div>
-                {discountAmount > 0 && (
-                  <div>
-                    <span>Diskon ({appliedPromo?.promo?.code})</span>
-                    <span>−{rupiah(discountAmount)}</span>
+
+                <div className="pos-cart-line-actions">
+                  <div className="pos-qty-stepper">
+                    <button
+                      type="button"
+                      aria-label="Kurangi jumlah"
+                      onClick={() => updateLineQty(line.key, -1)}
+                    >
+                      −
+                    </button>
+                    <span>{line.quantity}</span>
+                    <button
+                      type="button"
+                      aria-label="Tambah jumlah"
+                      onClick={() => updateLineQty(line.key, 1)}
+                    >
+                      +
+                    </button>
                   </div>
-                )}
-                <div className="grand-total">
-                  <strong>Total</strong>
-                  <strong>{rupiah(grandTotal)}</strong>
+                  <button
+                    type="button"
+                    className="pos-remove-line"
+                    onClick={() => removeLine(line.key)}
+                    aria-label="Hapus item"
+                  >
+                    <TrashIcon />
+                    <span>Hapus</span>
+                  </button>
                 </div>
               </div>
-
-              <button
-                type="submit"
-                className="cashier-button primary wide pos-submit-btn"
-                disabled={submitting || cashShort || promoMinSpendUnmet}
-              >
-                {submitting
-                  ? 'Menyimpan pesanan…'
-                  : paymentMethod === 'cash' && !confirmImmediately
-                    ? 'Simpan ke Antrean Tunai'
-                    : 'Buat Pesanan & Cetak Invoice + KOT'}
-              </button>
-            </>
+            ))
           )}
-        </form>
+        </div>
+
+        <div className="pos-cart-footer">
+          <div className="pos-summary-lines">
+            <div className="pos-summary-row">
+              <span>Subtotal ({totalItemsCount} item)</span>
+              <span>{rupiah(subtotal)}</span>
+            </div>
+            {discountAmount > 0 && (
+              <div className="pos-summary-row discount">
+                <span>Diskon ({appliedPromo?.promo?.code})</span>
+                <span>−{rupiah(discountAmount)}</span>
+              </div>
+            )}
+            <div className="pos-summary-total">
+              <strong>Total</strong>
+              <strong>{rupiah(grandTotal)}</strong>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="cashier-button primary wide pos-checkout-cta"
+            disabled={cart.length === 0}
+            onClick={openCheckoutModal}
+          >
+            {cart.length === 0
+              ? 'Pilih Menu Terlebih Dahulu'
+              : `Lanjut ke Pembayaran · ${rupiah(grandTotal)}`}
+          </button>
+        </div>
       </aside>
 
+      {/* Modal 1: Item Variant & Extra Customization */}
       {customizingProduct && (
         <div
           className="pos-modal-backdrop"
@@ -902,7 +837,7 @@ export default function WalkinPosView({
           <div className="pos-modal" onClick={(e) => e.stopPropagation()}>
             <div className="pos-modal-head">
               <div>
-                <span className="cashier-eyebrow">
+                <span className="pos-card-cat">
                   {customizingProduct.category?.name ??
                     preparationGroupLabel(customizingProduct.item_type)}
                 </span>
@@ -991,9 +926,295 @@ export default function WalkinPosView({
                 className="cashier-button primary pos-modal-confirm"
                 onClick={handleConfirmModal}
               >
-                Tambah · {rupiah(modalUnitPrice * modalQty)}
+                Tambah ke Pesanan · {rupiah(modalUnitPrice * modalQty)}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 2: Step-by-step Customer & Payment Modal */}
+      {checkoutOpen && (
+        <div
+          className="pos-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pembayaran pesanan walk-in"
+          onClick={() => !submitting && setCheckoutOpen(false)}
+        >
+          <div className="pos-modal pos-checkout-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="pos-modal-head">
+              <div>
+                <span className="pos-card-cat">KONFIRMASI PESANAN WALK-IN</span>
+                <h3>Data Pelanggan &amp; Pembayaran</h3>
+              </div>
+              <button
+                type="button"
+                className="pos-modal-close"
+                aria-label="Tutup"
+                disabled={submitting}
+                onClick={() => setCheckoutOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitOrder} className="pos-checkout-form">
+              <div className="pos-modal-body pos-checkout-body">
+                {checkoutError && (
+                  <div className="pos-modal-error" role="alert">
+                    {checkoutError}
+                  </div>
+                )}
+
+                {/* Section 1: Customer */}
+                <section className="pos-checkout-section">
+                  <div className="pos-section-title-row">
+                    <h4>1. Info Pelanggan</h4>
+                    <button
+                      type="button"
+                      className="pos-quick-fill"
+                      onClick={() => setCustomerName('Pelanggan Walk-in')}
+                    >
+                      Isi Cepat “Walk-in”
+                    </button>
+                  </div>
+                  <div className="pos-two-col">
+                    <label className="pos-field">
+                      <span>Nama Pelanggan *</span>
+                      <input
+                        type="text"
+                        required
+                        autoFocus
+                        maxLength={160}
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        placeholder="Cth: Budi / Meja 3"
+                      />
+                    </label>
+                    <label className="pos-field">
+                      <span>No. HP (Opsional)</span>
+                      <input
+                        type="tel"
+                        maxLength={32}
+                        value={customerPhone}
+                        onChange={(e) => setCustomerPhone(e.target.value)}
+                        placeholder="08xxxxxxxxxx"
+                      />
+                    </label>
+                  </div>
+                </section>
+
+                {/* Section 2: Payment Method */}
+                <section className="pos-checkout-section">
+                  <h4>2. Metode Pembayaran</h4>
+                  <div className="pos-payment-methods">
+                    {[
+                      { id: 'cash' as const, label: 'Tunai', desc: 'Bayar uang cash' },
+                      { id: 'qris' as const, label: 'QRIS Kasir', desc: 'Scan QR di meja kasir' },
+                      { id: 'edc' as const, label: 'EDC / Debit', desc: 'Gesek atau transfer' },
+                    ].map((method) => (
+                      <button
+                        key={method.id}
+                        type="button"
+                        className={`pos-pay-card ${paymentMethod === method.id ? 'active' : ''}`}
+                        onClick={() => {
+                          setPaymentMethod(method.id)
+                          if (method.id !== 'cash') {
+                            setConfirmImmediately(true)
+                          }
+                        }}
+                      >
+                        <strong>{method.label}</strong>
+                        <small>{method.desc}</small>
+                      </button>
+                    ))}
+                  </div>
+
+                  {paymentMethod === 'cash' ? (
+                    <div className="pos-cash-panel">
+                      <div className="pos-status-choice">
+                        <button
+                          type="button"
+                          className={confirmImmediately ? 'active' : ''}
+                          onClick={() => setConfirmImmediately(true)}
+                        >
+                          <strong>Sudah Dibayar (Lunas)</strong>
+                          <small>Langsung diproses &amp; cetak struk</small>
+                        </button>
+                        <button
+                          type="button"
+                          className={!confirmImmediately ? 'active' : ''}
+                          onClick={() => setConfirmImmediately(false)}
+                        >
+                          <strong>Bayar Nanti</strong>
+                          <small>Simpan ke antrean belum bayar</small>
+                        </button>
+                      </div>
+
+                      {confirmImmediately && (
+                        <div className="pos-change-calc">
+                          <label className="pos-field">
+                            <span>Uang Diterima (Opsional untuk hitung kembalian)</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={cashReceivedInput}
+                              onChange={(e) =>
+                                setCashReceivedInput(e.target.value.replace(/[^\d]/g, ''))
+                              }
+                              placeholder={`Kosongkan jika uang pas (${rupiah(grandTotal)})`}
+                            />
+                          </label>
+                          <div className="pos-quick-cash">
+                            <button
+                              type="button"
+                              onClick={() => setCashReceivedInput(String(grandTotal))}
+                            >
+                              Uang Pas
+                            </button>
+                            <button type="button" onClick={() => setCashReceivedInput('20000')}>
+                              Rp 20.000
+                            </button>
+                            <button type="button" onClick={() => setCashReceivedInput('50000')}>
+                              Rp 50.000
+                            </button>
+                            <button type="button" onClick={() => setCashReceivedInput('100000')}>
+                              Rp 100.000
+                            </button>
+                          </div>
+                          {cashChange !== null && (
+                            <div className="pos-change-result ok">
+                              <span>Kembalian untuk pelanggan</span>
+                              <strong>{rupiah(cashChange)}</strong>
+                            </div>
+                          )}
+                          {cashShort && parsedCashReceived !== null && (
+                            <div className="pos-change-result warn">
+                              <span>Uang kurang</span>
+                              <strong>−{rupiah(grandTotal - parsedCashReceived)}</strong>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="pos-cashless-box">
+                      Pastikan transaksi {paymentMethod.toUpperCase()} di kasir sudah berhasil
+                      sebelum menekan tombol konfirmasi.
+                    </div>
+                  )}
+                </section>
+
+                {/* Section 3: Collapsible Promo */}
+                <section className="pos-checkout-section">
+                  {!showPromoInput && !appliedPromo?.valid ? (
+                    <button
+                      type="button"
+                      className="pos-promo-toggle"
+                      onClick={() => setShowPromoInput(true)}
+                    >
+                      + Punya kode promo?
+                    </button>
+                  ) : (
+                    <div className="pos-promo-box">
+                      <div className="pos-section-title-row">
+                        <h4>Kode Promo</h4>
+                        {!appliedPromo?.valid && (
+                          <button
+                            type="button"
+                            className="pos-quick-fill"
+                            onClick={() => {
+                              setShowPromoInput(false)
+                              setPromoCodeInput('')
+                              setPromoMessage('')
+                            }}
+                          >
+                            Tutup
+                          </button>
+                        )}
+                      </div>
+                      <div className="pos-promo-row">
+                        <input
+                          type="text"
+                          value={promoCodeInput}
+                          onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+                          placeholder="Masukkan kode promo"
+                          aria-label="Kode promo"
+                        />
+                        {appliedPromo?.valid ? (
+                          <button
+                            type="button"
+                            className="cashier-button outline compact"
+                            onClick={() => {
+                              setAppliedPromo(null)
+                              setPromoCodeInput('')
+                              setPromoMessage('')
+                            }}
+                          >
+                            Hapus
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="cashier-button outline compact"
+                            disabled={promoBusy || !promoCodeInput.trim()}
+                            onClick={() => void handleApplyPromo()}
+                          >
+                            {promoBusy ? 'Cek…' : 'Terapkan'}
+                          </button>
+                        )}
+                      </div>
+                      {promoMessage && (
+                        <small className={appliedPromo?.valid ? 'pos-promo-ok' : 'pos-promo-err'}>
+                          {promoMessage}
+                        </small>
+                      )}
+                      {promoMinSpendUnmet && appliedPromo?.promo && (
+                        <small className="pos-promo-err">
+                          Minimal belanja promo {appliedPromo.promo.code} adalah{' '}
+                          {rupiah(appliedPromo.promo.min_spend)}.
+                        </small>
+                      )}
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              <div className="pos-checkout-foot">
+                <div className="pos-checkout-total-bar">
+                  <div>
+                    <small>Total Tagihan ({totalItemsCount} item)</small>
+                    <strong>{rupiah(grandTotal)}</strong>
+                  </div>
+                  {discountAmount > 0 && (
+                    <span className="pos-discount-pill">Hemat {rupiah(discountAmount)}</span>
+                  )}
+                </div>
+
+                <div className="pos-checkout-actions">
+                  <button
+                    type="button"
+                    className="cashier-button outline"
+                    disabled={submitting}
+                    onClick={() => setCheckoutOpen(false)}
+                  >
+                    ← Kembali
+                  </button>
+                  <button
+                    type="submit"
+                    className="cashier-button primary pos-confirm-btn"
+                    disabled={submitting || cashShort || promoMinSpendUnmet}
+                  >
+                    {submitting
+                      ? 'Menyimpan…'
+                      : paymentMethod === 'cash' && !confirmImmediately
+                        ? 'Simpan ke Antrean Tunai'
+                        : 'Konfirmasi & Cetak Struk + KOT'}
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
         </div>
       )}
