@@ -242,4 +242,110 @@ class AdminManagementApiTest extends TestCase
             ->assertJsonPath('audit_logs.0.action', 'admin.category.created')
             ->assertJsonPath('audit_logs.0.actor_name', $this->admin->name);
     }
+
+    public function test_admin_sales_filters_and_dashboard_revenue_summaries(): void
+    {
+        $cashier = User::factory()->create(['role' => 'cashier', 'is_active' => true]);
+
+        // 1. Paid walk-in order today
+        $walkinOrder = Order::query()->create([
+            'order_number' => 'ORD-WALKIN-1',
+            'user_id' => $cashier->id,
+            'customer_name' => 'Walk-in Andi',
+            'order_status' => 'SELESAI',
+            'payment_status' => 'BERHASIL',
+            'payment_method' => 'cash',
+            'subtotal' => 60000,
+            'discount_total' => 5000,
+            'points_discount' => 0,
+            'total' => 55000,
+            'created_at' => now(),
+        ]);
+        $walkinOrder->items()->create([
+            'product_name_snapshot' => 'Kopi Susu',
+            'item_type' => 'drink',
+            'quantity' => 2,
+            'unit_price' => 30000,
+            'line_total' => 60000,
+            'preparation_status' => 'SIAP',
+        ]);
+
+        // 2. Paid web QRIS order today
+        $webOrder = Order::query()->create([
+            'order_number' => 'ORD-WEB-1',
+            'user_id' => null,
+            'customer_name' => 'Web Citra',
+            'order_status' => 'SEDANG_DIBUAT',
+            'payment_status' => 'BERHASIL',
+            'payment_method' => 'midtrans',
+            'subtotal' => 30000,
+            'discount_total' => 0,
+            'points_discount' => 0,
+            'total' => 30000,
+            'created_at' => now(),
+        ]);
+        $webOrder->items()->create([
+            'product_name_snapshot' => 'Americano',
+            'item_type' => 'drink',
+            'quantity' => 1,
+            'unit_price' => 30000,
+            'line_total' => 30000,
+            'preparation_status' => 'DIPROSES',
+        ]);
+
+        // 3. Cancelled / unpaid order from 5 days ago (must not inflate paid revenue)
+        $oldCancelled = Order::query()->create([
+            'order_number' => 'ORD-OLD-CANCEL',
+            'user_id' => null,
+            'customer_name' => 'Batal Lama',
+            'order_status' => 'DIBATALKAN',
+            'payment_status' => 'MENUNGGU',
+            'payment_method' => 'cash',
+            'subtotal' => 25000,
+            'total' => 25000,
+            'created_at' => now()->subDays(5),
+        ]);
+        // Force created_at for old order via DB
+        \Illuminate\Support\Facades\DB::table('orders')
+            ->where('id', $oldCancelled->id)
+            ->update(['created_at' => now()->subDays(5)]);
+
+        // Dashboard checks today's paid revenue (55k + 30k = 85k)
+        $this->withHeader('Authorization', "Bearer {$this->adminToken}")
+            ->getJson('/api/v1/admin/dashboard')
+            ->assertOk()
+            ->assertJsonPath('stats.today_revenue', 85000)
+            ->assertJsonPath('stats.today_paid_orders', 2);
+
+        $today = today()->toDateString();
+
+        // Filter today + walkin
+        $this->withHeader('Authorization', "Bearer {$this->adminToken}")
+            ->getJson("/api/v1/admin/orders?date_from={$today}&date_to={$today}&channel=walkin")
+            ->assertOk()
+            ->assertJsonCount(1, 'orders')
+            ->assertJsonPath('summary.total_orders', 1)
+            ->assertJsonPath('summary.paid_orders', 1)
+            ->assertJsonPath('summary.total_revenue', 55000)
+            ->assertJsonPath('summary.total_discount', 5000)
+            ->assertJsonPath('summary.total_items_sold', 2)
+            ->assertJsonPath('summary.top_products.0.name', 'Kopi Susu');
+
+        // Filter all today orders
+        $this->withHeader('Authorization', "Bearer {$this->adminToken}")
+            ->getJson("/api/v1/admin/orders?date_from={$today}&date_to={$today}")
+            ->assertOk()
+            ->assertJsonCount(2, 'orders')
+            ->assertJsonPath('summary.total_revenue', 85000)
+            ->assertJsonPath('summary.total_items_sold', 3)
+            ->assertJsonCount(2, 'summary.payment_breakdown');
+
+        // Filter DIBATALKAN
+        $this->withHeader('Authorization', "Bearer {$this->adminToken}")
+            ->getJson('/api/v1/admin/orders?status=DIBATALKAN')
+            ->assertOk()
+            ->assertJsonCount(1, 'orders')
+            ->assertJsonPath('summary.cancelled_orders', 1)
+            ->assertJsonPath('summary.total_revenue', 0);
+    }
 }

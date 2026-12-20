@@ -48,6 +48,7 @@ import {
   type AdminCategoryInput,
   type AdminDashboard,
   type AdminItemType,
+  type AdminOrderSummary,
   type AdminProduct,
   type AdminProductInput,
   type AdminPromotion,
@@ -59,6 +60,7 @@ import {
   type StaffUser,
 } from '../../api'
 import type { ProductOptionGroup } from '../../types'
+import { AdminOrdersView } from './components/AdminOrdersView'
 import { AdminPagination } from './components/AdminPagination'
 import { ImageAdjustModal } from './components/ImageAdjustModal'
 import { parseInstructionLines } from '../../utils/orderGroups'
@@ -164,13 +166,14 @@ export default function AdminApp() {
   const [banners, setBanners] = useState<AdminBanner[]>([])
   const [staffList, setStaffList] = useState<AdminStaffUser[]>([])
   const [orders, setOrders] = useState<StaffOrder[]>([])
+  const [ordersSummary, setOrdersSummary] = useState<AdminOrderSummary | undefined>(undefined)
+  const [ordersRefreshSignal, setOrdersRefreshSignal] = useState(0)
   const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([])
 
   const [loading, setLoading] = useState(false)
   const [busyId, setBusyId] = useState<number | string | null>(null)
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
-  const [orderStatusFilter, setOrderStatusFilter] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
@@ -217,9 +220,6 @@ export default function AdminApp() {
   const [promotionPage, setPromotionPage] = useState(1)
   const [promotionPageSize, setPromotionPageSize] = useState(10)
 
-  const [orderPage, setOrderPage] = useState(1)
-  const [orderPageSize, setOrderPageSize] = useState(20)
-
   const [staffPage, setStaffPage] = useState(1)
   const [staffPageSize, setStaffPageSize] = useState(10)
 
@@ -231,8 +231,7 @@ export default function AdminApp() {
 
   useEffect(() => {
     setProductPage(1)
-    setOrderPage(1)
-  }, [search, categoryFilter, orderStatusFilter])
+  }, [search, categoryFilter])
 
   const refreshData = useCallback(async () => {
     setLoading(true)
@@ -287,8 +286,7 @@ export default function AdminApp() {
 
       // Fetch on-demand or background based on page
       if (page === 'orders') {
-        const nextOrders = await getAdminOrders(search, orderStatusFilter)
-        setOrders(nextOrders.orders)
+        setOrdersRefreshSignal((prev) => prev + 1)
       } else if (page === 'audit-logs') {
         const nextLogs = await getAdminAuditLogs()
         setAuditLogs(nextLogs.audit_logs)
@@ -298,7 +296,7 @@ export default function AdminApp() {
     } finally {
       setLoading(false)
     }
-  }, [page, search, orderStatusFilter])
+  }, [page])
 
   useEffect(() => {
     if (!localStorage.getItem('satuang-token')) return
@@ -336,7 +334,12 @@ export default function AdminApp() {
     if (nextPage === 'promotions') getAdminPromotions().then((res) => setPromotions(res.promotions)).catch(() => {})
     if (nextPage === 'banners') getAdminBanners().then((res) => setBanners(res.banners)).catch(() => {})
     if (nextPage === 'staff') getAdminStaff().then((res) => setStaffList(res.staff)).catch(() => {})
-    if (nextPage === 'orders') getAdminOrders('', '').then((res) => setOrders(res.orders)).catch(() => {})
+    if (nextPage === 'orders') {
+      getAdminOrders().then((res) => {
+        setOrders(res.orders)
+        setOrdersSummary(res.summary)
+      }).catch(() => {})
+    }
     if (nextPage === 'audit-logs') getAdminAuditLogs().then((res) => setAuditLogs(res.audit_logs)).catch(() => {})
     if (nextPage === 'loyalty') {
       getAdminLoyaltySettings()
@@ -386,20 +389,6 @@ export default function AdminApp() {
     [promotions, promotionPage, promotionPageSize]
   )
 
-  const filteredOrders = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase('id-ID')
-    return orders.filter((order) => {
-      const matchesText = !term || `${order.order_number} ${order.customer_name} ${order.customer_phone ?? ''}`.toLocaleLowerCase('id-ID').includes(term)
-      const matchesStatus = !orderStatusFilter || order.order_status === orderStatusFilter
-      return matchesText && matchesStatus
-    })
-  }, [orders, search, orderStatusFilter])
-
-  const paginatedOrders = useMemo(
-    () => filteredOrders.slice((orderPage - 1) * orderPageSize, orderPage * orderPageSize),
-    [filteredOrders, orderPage, orderPageSize]
-  )
-
   const paginatedStaff = useMemo(
     () => staffList.slice((staffPage - 1) * staffPageSize, staffPage * staffPageSize),
     [staffList, staffPage, staffPageSize]
@@ -423,7 +412,7 @@ export default function AdminApp() {
     bundles: { title: 'Paket Menu', kicker: 'KATALOG MENU', description: 'Buat paket bundle hemat yang terdiri dari kombinasi menu.' },
     promotions: { title: 'Promo & Voucher', kicker: 'MARKETING & PROMOSI', description: 'Kelola kode promo potongan harga nominal maupun persentase.' },
     banners: { title: 'Banner & Info', kicker: 'MARKETING & TAMPILAN', description: 'Atur banner pengumuman dan tautan promosi gerai.' },
-    orders: { title: 'Semua Pesanan', kicker: 'OPERASIONAL PESANAN', description: 'Daftar riwayat dan monitor seluruh pesanan yang masuk.' },
+    orders: { title: 'Penjualan & Pesanan', kicker: 'LAPORAN & OPERASIONAL', description: 'Pantau total penjualan, metode bayar, menu terlaris, dan riwayat pesanan.' },
     staff: { title: 'Kelola Staf', kicker: 'MANAJEMEN PENGGUNA', description: 'Kelola akun kasir dan administrator yang memiliki akses sistem.' },
     'audit-logs': { title: 'Log Aktivitas', kicker: 'KEAMANAN & AUDIT', description: 'Rekam jejak mutasi data sensitif dan aksi administratif.' },
     loyalty: { title: 'Skema Loyalitas Poin', kicker: 'LOYALITAS PELANGGAN', description: 'Atur perolehan poin belanja, nilai tukar diskon, minimal penukaran, dan batas maksimal potongan.' },
@@ -1241,7 +1230,7 @@ export default function AdminApp() {
             <span>◫</span>Ringkasan
           </button>
           <button className={page === 'orders' ? 'active' : ''} onClick={() => navigateTo('orders')}>
-            <span>≣</span>Pesanan
+            <span>≣</span>Penjualan &amp; Pesanan
           </button>
 
           <span className="admin-nav-label section">KATALOG MENU</span>
@@ -1321,6 +1310,16 @@ export default function AdminApp() {
           {page === 'dashboard' && (
             <section className="admin-dashboard">
               <div className="admin-stat-grid wide">
+                <article className="admin-stat-card accent">
+                  <span>OMZET HARI INI</span>
+                  <strong>{currency(stats?.today_revenue ?? 0)}</strong>
+                  <small>{stats?.today_paid_orders ?? 0} transaksi lunas hari ini</small>
+                </article>
+                <article className="admin-stat-card">
+                  <span>OMZET BULAN INI</span>
+                  <strong>{currency(stats?.month_revenue ?? 0)}</strong>
+                  <small>{stats?.month_paid_orders ?? 0} transaksi lunas bulan ini</small>
+                </article>
                 <article className="admin-stat-card">
                   <span>KATEGORI AKTIF</span>
                   <strong>{stats?.active_categories ?? '—'}</strong>
@@ -2210,87 +2209,18 @@ export default function AdminApp() {
             </section>
           )}
 
-          {/* 7. PESANAN (ORDERS MONITOR) */}
+          {/* 7. PENJUALAN & PESANAN */}
           {page === 'orders' && (
-            <section className="admin-panel">
-              <div className="admin-panel-head">
-                <div>
-                  <h2>Daftar seluruh pesanan</h2>
-                  <p>{filteredOrders.length} pesanan tercatat</p>
-                </div>
-                <div className="admin-filter-tools">
-                  <label className="admin-search">
-                    <span>⌕</span>
-                    <input aria-label="Cari pesanan" placeholder="No. pesanan / nama…" value={search} onChange={(e) => setSearch(e.target.value)} />
-                  </label>
-                  <select aria-label="Filter status pesanan" value={orderStatusFilter} onChange={(e) => setOrderStatusFilter(e.target.value)}>
-                    <option value="">Semua status</option>
-                    <option value="MENUNGGU_PEMBAYARAN">Menunggu pembayaran</option>
-                    <option value="PESANAN_DITERIMA">Pesanan diterima</option>
-                    <option value="SEDANG_DIBUAT">Sedang dibuat</option>
-                    <option value="SIAP_DIAMBIL">Siap diambil</option>
-                    <option value="SELESAI">Selesai</option>
-                  </select>
-                </div>
-              </div>
-              <div className="admin-table-wrap">
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th>KODE ANTREAN</th>
-                      <th>PELANGGAN</th>
-                      <th>WAKTU</th>
-                      <th>RINCIAN ITEM</th>
-                      <th>PEMBAYARAN</th>
-                      <th>STATUS PESANAN</th>
-                      <th className="align-right">TOTAL</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedOrders.map((o) => (
-                      <tr key={o.id} style={{ cursor: 'pointer' }} onClick={() => setSelectedOrder(o)} title="Klik untuk rincian pesanan">
-                        <td><strong>{o.order_number}</strong></td>
-                        <td>
-                          <strong>{o.customer_name}</strong>
-                          {o.customer_phone && <small className="admin-subline">{o.customer_phone}</small>}
-                        </td>
-                        <td>{dateTime(o.created_at)}</td>
-                        <td>
-                          <div className="bundle-component-tags">
-                            {o.items?.map((item) => (
-                              <span key={item.id} className="bundle-tag">
-                                {item.quantity}× {item.product_name_snapshot}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                        <td>
-                          <span className={`admin-status ${o.payment_status === 'BERHASIL' ? 'good' : 'warning'}`}>
-                            {o.payment_method.toUpperCase()} · {o.payment_status}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={`admin-status ${o.order_status === 'SELESAI' ? 'good' : o.order_status === 'SIAP_DIAMBIL' ? 'warning' : 'neutral'}`}>
-                            {statusNames[o.order_status] ?? o.order_status}
-                          </span>
-                        </td>
-                        <td className="align-right"><strong>{currency(o.total)}</strong></td>
-                      </tr>
-                    ))}
-                    {!filteredOrders.length && (
-                      <tr><td colSpan={7} className="admin-empty-cell">Tidak ada data pesanan yang cocok.</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <AdminPagination
-                currentPage={orderPage}
-                totalItems={filteredOrders.length}
-                pageSize={orderPageSize}
-                onPageChange={setOrderPage}
-                onPageSizeChange={setOrderPageSize}
-              />
-            </section>
+            <AdminOrdersView
+              initialOrders={orders}
+              initialSummary={ordersSummary}
+              refreshSignal={ordersRefreshSignal}
+              currency={currency}
+              dateTime={dateTime}
+              statusNames={statusNames}
+              onSelectOrder={setSelectedOrder}
+              onError={setError}
+            />
           )}
 
           {/* 8. KELOLA STAF */}

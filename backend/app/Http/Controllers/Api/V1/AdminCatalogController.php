@@ -8,6 +8,7 @@ use App\Models\Banner;
 use App\Models\Bundle;
 use App\Models\Category;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\User;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -29,6 +31,11 @@ class AdminCatalogController extends Controller
 {
     public function dashboard(): JsonResponse
     {
+        $todayStart = today()->startOfDay();
+        $todayEnd = today()->endOfDay();
+        $monthStart = now()->startOfMonth();
+        $monthEnd = now()->endOfMonth();
+
         return response()->json([
             'stats' => [
                 'active_categories' => Category::query()->where('is_active', true)->count(),
@@ -45,6 +52,22 @@ class AdminCatalogController extends Controller
                 'open_orders' => Order::query()->whereIn('order_status', [
                     'MENUNGGU_PEMBAYARAN', 'PESANAN_DITERIMA', 'SEDANG_DIBUAT', 'SIAP_DIAMBIL',
                 ])->count(),
+                'today_revenue' => round((float) Order::query()
+                    ->where('payment_status', 'BERHASIL')
+                    ->whereBetween('created_at', [$todayStart, $todayEnd])
+                    ->sum('total'), 2),
+                'today_paid_orders' => Order::query()
+                    ->where('payment_status', 'BERHASIL')
+                    ->whereBetween('created_at', [$todayStart, $todayEnd])
+                    ->count(),
+                'month_revenue' => round((float) Order::query()
+                    ->where('payment_status', 'BERHASIL')
+                    ->whereBetween('created_at', [$monthStart, $monthEnd])
+                    ->sum('total'), 2),
+                'month_paid_orders' => Order::query()
+                    ->where('payment_status', 'BERHASIL')
+                    ->whereBetween('created_at', [$monthStart, $monthEnd])
+                    ->count(),
             ],
             'recent_orders' => Order::query()
                 ->latest()
@@ -828,29 +851,126 @@ class AdminCatalogController extends Controller
 
     public function orders(Request $request): JsonResponse
     {
-        $query = Order::query()
-            ->with(['items' => function ($query) {
-                $query->orderBy('id');
-            }, 'payments'])
-            ->latest();
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:160'],
+            'status' => ['nullable', 'string', 'in:MENUNGGU_PEMBAYARAN,PESANAN_DITERIMA,SEDANG_DIBUAT,SIAP_DIAMBIL,SELESAI,DIBATALKAN'],
+            'payment_status' => ['nullable', 'string', 'in:MENUNGGU,BERHASIL,GAGAL'],
+            'payment_method' => ['nullable', 'string', 'in:cash,qris,edc,midtrans,va'],
+            'channel' => ['nullable', 'string', 'in:web,walkin'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date'],
+        ]);
 
-        if ($request->filled('q')) {
-            $searchTerm = trim((string) $request->query('q'));
-            $query->where(function ($sub) use ($searchTerm) {
-                $sub->where('order_number', 'like', "%{$searchTerm}%")
-                    ->orWhere('customer_name', 'like', "%{$searchTerm}%")
-                    ->orWhere('customer_phone', 'like', "%{$searchTerm}%");
+        Order::expirePendingOrders();
+
+        $baseQuery = Order::query();
+
+        if (!empty($filters['q'])) {
+            $like = '%'.mb_strtolower(trim($filters['q'])).'%';
+            $baseQuery->where(function (Builder $sub) use ($like): void {
+                $sub->whereRaw('LOWER(order_number) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(COALESCE(daily_ticket_number, \'\')) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(customer_name) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(COALESCE(customer_phone, \'\')) LIKE ?', [$like]);
             });
         }
 
-        if ($request->filled('status')) {
-            $status = (string) $request->query('status');
-            $query->where('order_status', $status);
+        if (!empty($filters['status'])) {
+            $baseQuery->where('order_status', $filters['status']);
         }
 
-        $orders = $query->limit(100)->get();
+        if (!empty($filters['payment_status'])) {
+            $baseQuery->where('payment_status', $filters['payment_status']);
+        }
 
-        return response()->json(['orders' => $orders]);
+        if (!empty($filters['payment_method'])) {
+            $baseQuery->where('payment_method', $filters['payment_method']);
+        }
+
+        if (!empty($filters['channel'])) {
+            if ($filters['channel'] === 'walkin') {
+                $baseQuery->whereNotNull('user_id');
+            } else {
+                $baseQuery->whereNull('user_id');
+            }
+        }
+
+        if (!empty($filters['date_from'])) {
+            $baseQuery->where('created_at', '>=', Carbon::parse($filters['date_from'])->startOfDay());
+        }
+
+        if (!empty($filters['date_to'])) {
+            $baseQuery->where('created_at', '<=', Carbon::parse($filters['date_to'])->endOfDay());
+        }
+
+        $totalOrders = (clone $baseQuery)->count();
+        $cancelledOrders = (clone $baseQuery)->where('order_status', 'DIBATALKAN')->count();
+
+        $paidQuery = (clone $baseQuery)->where('payment_status', 'BERHASIL');
+        $paidOrders = (clone $paidQuery)->count();
+        $totalRevenue = round((float) (clone $paidQuery)->sum('total'), 2);
+        $totalDiscount = round((float) (clone $paidQuery)
+            ->selectRaw('COALESCE(SUM(discount_total + points_discount), 0) as agg')
+            ->value('agg'), 2);
+        $avgOrderValue = $paidOrders > 0 ? round($totalRevenue / $paidOrders, 2) : 0.0;
+
+        $paidOrderIds = (clone $paidQuery)->select('id');
+        $totalItemsSold = (int) OrderItem::query()
+            ->whereIn('order_id', $paidOrderIds)
+            ->sum('quantity');
+
+        $paymentBreakdown = (clone $paidQuery)
+            ->selectRaw('payment_method as method, COUNT(*) as count, COALESCE(SUM(total), 0) as total')
+            ->groupBy('payment_method')
+            ->orderByDesc('total')
+            ->get()
+            ->map(fn ($row): array => [
+                'method' => $row->method,
+                'count' => (int) $row->count,
+                'total' => round((float) $row->total, 2),
+            ])
+            ->values();
+
+        $topProducts = OrderItem::query()
+            ->whereIn('order_id', $paidOrderIds)
+            ->selectRaw('product_name_snapshot as name, MAX(item_type) as item_type, SUM(quantity) as quantity, COALESCE(SUM(line_total), 0) as revenue')
+            ->groupBy('product_name_snapshot')
+            ->orderByDesc('quantity')
+            ->orderByDesc('revenue')
+            ->limit(10)
+            ->get()
+            ->map(fn ($row): array => [
+                'name' => $row->name,
+                'item_type' => $row->item_type,
+                'quantity' => (int) $row->quantity,
+                'revenue' => round((float) $row->revenue, 2),
+            ])
+            ->values();
+
+        $limit = (!empty($filters['date_from']) || !empty($filters['date_to'])) ? 500 : 200;
+
+        $orders = (clone $baseQuery)
+            ->with(['items' => function ($query): void {
+                $query->orderBy('id');
+            }, 'payments'])
+            ->latest()
+            ->limit($limit)
+            ->get();
+
+        return response()->json([
+            'orders' => $orders,
+            'summary' => [
+                'total_orders' => $totalOrders,
+                'paid_orders' => $paidOrders,
+                'cancelled_orders' => $cancelledOrders,
+                'total_revenue' => $totalRevenue,
+                'total_discount' => $totalDiscount,
+                'total_items_sold' => $totalItemsSold,
+                'avg_order_value' => $avgOrderValue,
+                'payment_breakdown' => $paymentBreakdown,
+                'top_products' => $topProducts,
+            ],
+        ]);
     }
 
     /* -------------------------------------------------------------------------- */

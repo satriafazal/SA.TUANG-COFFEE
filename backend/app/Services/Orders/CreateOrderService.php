@@ -370,7 +370,7 @@ class CreateOrderService
             $order = Order::create([
                 'order_number' => $this->newOrderNumber(),
                 'daily_ticket_number' => $this->newDailyTicketNumber(),
-                'user_id' => $cashierStaffId ?? auth()->id(),
+                'user_id' => $cashierStaffId,
                 'customer_id' => $data['customer_id'] ?? null,
                 'guest_device_token' => $data['guest_device_token'] ?? null,
                 'customer_name' => $data['customer_name'],

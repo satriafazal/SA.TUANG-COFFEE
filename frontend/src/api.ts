@@ -170,6 +170,7 @@ export function syncPaymentStatus(orderNumber: string) {
 export type StaffUser = { id: number; name: string; email: string; role: string; permissions: string[] }
 export type StaffOrder = {
   id: number
+  user_id?: number | null
   order_number: string
   daily_ticket_number?: string | null
   customer_name: string
@@ -226,6 +227,10 @@ export type AdminDashboard = {
     active_promotions?: number
     active_staff?: number
     open_orders: number
+    today_revenue?: number
+    today_paid_orders?: number
+    month_revenue?: number
+    month_paid_orders?: number
   }
   recent_orders: Array<{ order_number: string; customer_name: string; order_status: string; payment_status: string; total: string; created_at: string }>
 }
@@ -468,11 +473,38 @@ export function toggleAdminStaffStatus(userId: number) {
   return request<{ staff: AdminStaffUser }>(`/admin/staff/${userId}/toggle-status`, { method: 'PATCH' })
 }
 
-export function getAdminOrders(search = '', status = '') {
+export type AdminOrderSummary = {
+  total_orders: number
+  paid_orders: number
+  cancelled_orders: number
+  total_revenue: number
+  total_discount: number
+  total_items_sold: number
+  avg_order_value: number
+  payment_breakdown: Array<{ method: string; count: number; total: number }>
+  top_products: Array<{ name: string; item_type: string; quantity: number; revenue: number }>
+}
+
+export type AdminOrdersFilter = {
+  q?: string
+  status?: string
+  payment_status?: string
+  payment_method?: string
+  channel?: '' | 'web' | 'walkin'
+  date_from?: string
+  date_to?: string
+}
+
+export function getAdminOrders(filters: AdminOrdersFilter = {}) {
   const query = new URLSearchParams()
-  if (search.trim()) query.set('q', search.trim())
-  if (status.trim()) query.set('status', status.trim())
-  return request<{ orders: StaffOrder[] }>(`/admin/orders${query.size ? `?${query}` : ''}`)
+  if (filters.q?.trim()) query.set('q', filters.q.trim())
+  if (filters.status?.trim()) query.set('status', filters.status.trim())
+  if (filters.payment_status?.trim()) query.set('payment_status', filters.payment_status.trim())
+  if (filters.payment_method?.trim()) query.set('payment_method', filters.payment_method.trim())
+  if (filters.channel?.trim()) query.set('channel', filters.channel.trim())
+  if (filters.date_from?.trim()) query.set('date_from', filters.date_from.trim())
+  if (filters.date_to?.trim()) query.set('date_to', filters.date_to.trim())
+  return request<{ orders: StaffOrder[]; summary?: AdminOrderSummary }>(`/admin/orders${query.size ? `?${query}` : ''}`)
 }
 
 export type AdminAuditLog = {
