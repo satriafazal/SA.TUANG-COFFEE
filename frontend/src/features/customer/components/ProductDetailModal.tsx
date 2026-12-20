@@ -171,41 +171,41 @@ function ProductDetailModalContent({
               />
             </div>
           )}
-        </div>
 
-        <div className="detail-modal-footer">
-          <div className="detail-modal-qty" aria-label="Atur jumlah">
+          <div className="detail-modal-footer">
+            <div className="detail-modal-qty" aria-label="Atur jumlah">
+              <button
+                type="button"
+                onClick={() => setQty((prev) => Math.max(1, prev - 1))}
+                disabled={!isAvailable || qty <= 1}
+                aria-label="Kurangi jumlah"
+              >
+                −
+              </button>
+              <span>{qty}</span>
+              <button
+                type="button"
+                onClick={() => setQty((prev) => prev + 1)}
+                disabled={!isAvailable}
+                aria-label="Tambah jumlah"
+              >
+                +
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => setQty((prev) => Math.max(1, prev - 1))}
-              disabled={!isAvailable || qty <= 1}
-              aria-label="Kurangi jumlah"
-            >
-              −
-            </button>
-            <span>{qty}</span>
-            <button
-              type="button"
-              onClick={() => setQty((prev) => prev + 1)}
+              className="button button-accent detail-modal-submit"
               disabled={!isAvailable}
-              aria-label="Tambah jumlah"
+              onClick={() => onConfirm(qty, note.trim())}
             >
-              +
+              {!isAvailable
+                ? 'Stok Habis'
+                : existingQuantity > 0
+                ? `Simpan · ${rupiah(totalPrice)}`
+                : `Tambah · ${rupiah(totalPrice)}`}
             </button>
           </div>
-
-          <button
-            type="button"
-            className="button button-accent detail-modal-submit"
-            disabled={!isAvailable}
-            onClick={() => onConfirm(qty, note.trim())}
-          >
-            {!isAvailable
-              ? 'Stok Habis'
-              : existingQuantity > 0
-              ? `Perbarui · ${rupiah(totalPrice)}`
-              : `Tambah · ${rupiah(totalPrice)}`}
-          </button>
         </div>
       </section>
     </div>

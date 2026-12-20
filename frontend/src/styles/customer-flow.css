@@ -1,4 +1,14 @@
 /* Customer journey screens for SA.TUANG COFFEE. */
+.customer-shell {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+.customer-main {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
 .customer-app {
   min-height: 100vh;
   background: var(--paper);
@@ -2492,6 +2502,8 @@
   padding: 14px 0 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   margin-bottom: 24px;
+  min-width: 0;
+  max-width: 100%;
 }
 .toolbar-search-row {
   display: flex;
@@ -2500,28 +2512,46 @@
   gap: 14px;
   flex-wrap: wrap;
   margin-bottom: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 .sticky-menu-toolbar .catalogue-main-tabs {
   padding-bottom: 2px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
 }
 .sticky-menu-toolbar .search-box {
   width: min(320px, 100%);
   height: 42px;
+  min-width: 0;
 }
 .sticky-menu-toolbar .search-box input {
   font-size: 13px;
+  min-width: 0;
 }
 .sticky-menu-toolbar .catalogue-sub-chips {
   padding-top: 2px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .catalogue-sections-stack {
   display: flex;
   flex-direction: column;
   gap: 30px;
+  min-width: 0;
+  max-width: 100%;
 }
 .order-menu-section .catalogue-section {
   margin-bottom: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.order-menu-section .product-grid {
+  min-width: 0;
+  max-width: 100%;
 }
 .order-menu-section .catalogue-section-title {
   color: #faf9f5;
@@ -2636,22 +2666,29 @@
 
 /* Product Detail Modal / Mobile Bottom Sheet */
 .detail-modal-overlay {
-  z-index: 120;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 100vw;
+  z-index: 80;
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 .detail-modal {
-  width: min(500px, 100%);
-  max-height: min(90dvh, 720px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  width: min(460px, 100%);
+  max-width: 100%;
+  max-height: 90dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: #faf9f5;
   color: var(--ink);
   border: 2px solid #0c0d0e;
   box-shadow: 6px 6px 0 #0c0d0e;
   position: relative;
+  box-sizing: border-box;
 }
 .detail-modal-close {
   position: absolute;
@@ -2671,9 +2708,7 @@
 }
 .detail-modal-visual {
   width: 100%;
-  aspect-ratio: 16 / 9;
-  max-height: 240px;
-  flex-shrink: 0;
+  aspect-ratio: 16 / 10;
   position: relative;
   display: grid;
   place-items: center;
@@ -2690,11 +2725,9 @@
   z-index: 1;
 }
 .detail-modal-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 18px 20px 16px;
+  padding: 18px 20px 20px;
+  min-width: 0;
+  max-width: 100%;
 }
 .detail-modal-cat {
   display: block;
@@ -2708,12 +2741,14 @@
 .detail-modal-body h2 {
   font: 700 22px / 1.15 "Space Grotesk", sans-serif;
   margin: 0 0 8px;
+  overflow-wrap: break-word;
 }
 .detail-modal-desc {
   margin: 0 0 14px;
   font-size: 13.5px;
   line-height: 1.55;
   color: #4f4e48;
+  overflow-wrap: break-word;
 }
 .detail-bundle-list {
   display: flex;
@@ -2735,7 +2770,7 @@
   margin-bottom: 14px;
 }
 .detail-modal-note {
-  margin-bottom: 4px;
+  margin-bottom: 16px;
 }
 .detail-modal-note label {
   display: block;
@@ -2751,7 +2786,7 @@
   padding: 10px 12px;
   border: 1.5px solid #0c0d0e;
   background: #ffffff;
-  font-size: 16px;
+  font-size: 14px;
   color: var(--ink);
   outline: none;
 }
@@ -2759,13 +2794,13 @@
   border-color: var(--accent);
 }
 .detail-modal-footer {
-  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 20px 14px;
-  background: #faf9f5;
-  border-top: 2px solid #0c0d0e;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid #ddd9cf;
+  min-width: 0;
+  max-width: 100%;
 }
 .detail-modal-qty {
   display: inline-flex;
@@ -2777,7 +2812,7 @@
   flex-shrink: 0;
 }
 .detail-modal-qty button {
-  width: 34px;
+  width: 36px;
   height: 100%;
   border: 0;
   background: transparent;
@@ -2786,21 +2821,22 @@
   color: var(--ink);
 }
 .detail-modal-qty span {
-  min-width: 28px;
+  min-width: 30px;
   text-align: center;
   font-family: "Space Grotesk", sans-serif;
   font-weight: 700;
   font-size: 15px;
 }
 .detail-modal-submit {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   min-height: 44px;
-  padding: 8px 14px;
-  gap: 6px;
+  padding: 8px 12px;
+  gap: 8px;
   font-size: 13px;
-  line-height: 1.2;
+  white-space: normal;
   text-align: center;
+  line-height: 1.25;
 }
 .detail-modal-submit:disabled,
 .order-menu-section .add-button:disabled {
@@ -2942,6 +2978,7 @@
   .order-menu-section .product-info h3 {
     font-size: 15px;
     line-height: 1.25;
+    min-height: 0;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -2974,10 +3011,12 @@
   /* Product Detail Modal acts as a Mobile Bottom Sheet */
   .detail-modal-overlay {
     align-items: flex-end;
+    justify-content: center;
     padding: 0;
   }
   .detail-modal {
     width: 100%;
+    max-width: 100%;
     max-height: 88dvh;
     border-left: 0;
     border-right: 0;
@@ -2986,32 +3025,22 @@
   }
   .detail-modal-visual {
     aspect-ratio: 16 / 9;
-    max-height: 185px;
+    max-height: 190px;
   }
   .detail-modal-body {
-    padding: 14px 16px 14px;
+    padding: 14px 16px 18px;
   }
   .detail-modal-body h2 {
-    font-size: 19px;
-  }
-  .detail-modal-desc {
-    font-size: 13px;
-    margin-bottom: 10px;
-  }
-  .detail-modal-price {
-    font-size: 16px;
-    margin-bottom: 12px;
+    font-size: 20px;
   }
   .detail-modal-footer {
-    gap: 8px;
-    padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
   }
   .detail-modal-qty {
     height: 42px;
   }
   .detail-modal-qty button {
-    width: 30px;
-    font-size: 16px;
+    width: 32px;
   }
   .detail-modal-qty span {
     min-width: 24px;
@@ -3019,17 +3048,8 @@
   }
   .detail-modal-submit {
     min-height: 42px;
-    font-size: 12px;
+    font-size: 12.5px;
     padding: 6px 10px;
-  }
-}
-
-@media (max-height: 540px) {
-  .detail-modal-visual {
-    max-height: 120px;
-  }
-  .detail-modal-body {
-    padding: 12px 16px;
   }
 }
 
