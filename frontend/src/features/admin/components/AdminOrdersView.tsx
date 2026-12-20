@@ -6,6 +6,7 @@ import {
   type StaffOrder,
 } from '../../../api'
 import { AdminPagination } from './AdminPagination'
+import '../../../styles/admin-sales.css'
 
 type DatePreset = 'all' | 'today' | 'yesterday' | '7d' | 'month' | 'custom'
 type SalesTab = 'transactions' | 'analytics'
