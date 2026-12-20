@@ -8,6 +8,7 @@ import {
 import { AdminPagination } from './AdminPagination'
 
 type DatePreset = 'all' | 'today' | 'yesterday' | '7d' | 'month' | 'custom'
+type SalesTab = 'transactions' | 'analytics'
 
 type AdminOrdersViewProps = {
   initialOrders: StaffOrder[]
@@ -20,12 +21,18 @@ type AdminOrdersViewProps = {
   onError: (msg: string) => void
 }
 
-const paymentMethodLabels: Record<string, string> = {
-  cash: 'Tunai (Cash)',
+const paymentMethodShortLabels: Record<string, string> = {
+  cash: 'Tunai',
   qris: 'QRIS Kasir',
   edc: 'EDC / Debit',
-  midtrans: 'Online (Midtrans)',
-  va: 'Virtual Account',
+  midtrans: 'Online',
+  va: 'Transfer VA',
+}
+
+const paymentStatusReadable: Record<string, string> = {
+  BERHASIL: 'Lunas',
+  MENUNGGU: 'Menunggu Bayar',
+  GAGAL: 'Gagal',
 }
 
 function localDateISO(date: Date): string {
@@ -73,6 +80,9 @@ export function AdminOrdersView({
   onSelectOrder,
   onError,
 }: AdminOrdersViewProps) {
+  const [activeTab, setActiveTab] = useState<SalesTab>('transactions')
+  const [showAdvanced, setShowAdvanced] = useState(false)
+
   const [preset, setPreset] = useState<DatePreset>('all')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
@@ -186,11 +196,11 @@ export function AdminOrdersView({
         o.order_number,
         o.daily_ticket_number || '-',
         new Date(o.created_at).toLocaleString('id-ID'),
-        o.user_id ? 'Walk-in Kasir' : 'Web Pelanggan',
+        o.user_id ? 'Walk-in Kasir' : 'Web / QR Pelanggan',
         o.customer_name,
         o.customer_phone || '-',
-        paymentMethodLabels[o.payment_method] ?? o.payment_method.toUpperCase(),
-        o.payment_status,
+        paymentMethodShortLabels[o.payment_method] ?? o.payment_method.toUpperCase(),
+        paymentStatusReadable[o.payment_status] ?? o.payment_status,
         statusNames[o.order_status] ?? o.order_status,
         itemsText,
         Number(o.subtotal || 0),
@@ -219,6 +229,7 @@ export function AdminOrdersView({
     [orders, page, pageSize],
   )
 
+  const advancedCount = [channel, paymentMethod, orderStatus].filter(Boolean).length
   const hasActiveFilter = Boolean(
     q.trim() || orderStatus || paymentStatus || paymentMethod || channel || dateFrom || dateTo,
   )
@@ -241,350 +252,442 @@ export function AdminOrdersView({
     top_products: [],
   }
 
+  const periodCaption = useMemo(() => {
+    if (preset === 'today') return 'Hari Ini'
+    if (preset === 'yesterday') return 'Kemarin'
+    if (preset === '7d') return '7 Hari Terakhir'
+    if (preset === 'month') return 'Bulan Ini'
+    if (dateFrom || dateTo) return `${dateFrom || 'Awal'} s/d ${dateTo || 'Sekarang'}`
+    return 'Semua Waktu'
+  }, [preset, dateFrom, dateTo])
+
   return (
-    <div className="admin-sales-stack">
-      {/* KPI Summary Cards */}
-      <div className="admin-stat-grid sales">
-        <article className="admin-stat-card accent">
-          <span>TOTAL OMZET LUNAS</span>
+    <div className="sales-page">
+      {/* 1. Balanced KPI Summary Row */}
+      <div className="sales-kpi-grid">
+        <article className="sales-kpi-card hero">
+          <div className="sales-kpi-head">
+            <span>Total Omzet Lunas</span>
+            <em className="sales-period-pill">{periodCaption}</em>
+          </div>
           <strong>{currency(computedSummary.total_revenue)}</strong>
-          <small>{computedSummary.paid_orders} transaksi lunas</small>
+          <small>
+            Dari <b>{computedSummary.paid_orders}</b> transaksi lunas ·{' '}
+            <b>{computedSummary.total_items_sold}</b> item terjual
+          </small>
         </article>
-        <article className="admin-stat-card">
-          <span>ITEM TERJUAL</span>
-          <strong>{computedSummary.total_items_sold}</strong>
-          <small>Cup / porsi dari transaksi lunas</small>
-        </article>
-        <article className="admin-stat-card">
-          <span>RATA-RATA TRANSAKSI</span>
+
+        <article className="sales-kpi-card">
+          <span className="sales-kpi-label">Rata-rata / Transaksi</span>
           <strong>{currency(computedSummary.avg_order_value)}</strong>
-          <small>Nilai belanja per transaksi lunas</small>
+          <small>Belanja rata-rata per order lunas</small>
         </article>
-        <article className="admin-stat-card">
-          <span>TOTAL DISKON</span>
+
+        <article className="sales-kpi-card">
+          <span className="sales-kpi-label">Total Diskon Diberikan</span>
           <strong>{currency(computedSummary.total_discount)}</strong>
-          <small>Promo &amp; penukaran poin</small>
+          <small>Kode promo &amp; penukaran poin</small>
         </article>
-        <article className="admin-stat-card">
-          <span>JUMLAH PESANAN</span>
+
+        <article className="sales-kpi-card">
+          <span className="sales-kpi-label">Total Pesanan Masuk</span>
           <strong>{computedSummary.total_orders}</strong>
           <small>
             {computedSummary.cancelled_orders > 0
-              ? `${computedSummary.cancelled_orders} dibatalkan`
-              : 'Semua sesuai filter'}
+              ? `${computedSummary.cancelled_orders} pesanan dibatalkan`
+              : 'Belum ada pesanan dibatalkan'}
           </small>
         </article>
       </div>
 
-      {/* Filters Panel */}
-      <section className="admin-panel">
-        <div className="admin-sales-filter-bar">
-          <div className="admin-preset-row">
-            <span className="admin-filter-label">Periode:</span>
-            {[
-              { id: 'all' as const, label: 'Semua' },
-              { id: 'today' as const, label: 'Hari Ini' },
-              { id: 'yesterday' as const, label: 'Kemarin' },
-              { id: '7d' as const, label: '7 Hari Terakhir' },
-              { id: 'month' as const, label: 'Bulan Ini' },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`admin-preset-btn ${preset === item.id ? 'active' : ''}`}
-                onClick={() => applyPreset(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-
-            <div className="admin-date-range">
-              <input
-                type="date"
-                aria-label="Dari tanggal"
-                value={dateFrom}
-                onChange={(e) => {
-                  setFetching(true)
-                  setPreset('custom')
-                  setDateFrom(e.target.value)
-                  setPage(1)
-                }}
-              />
-              <span>–</span>
-              <input
-                type="date"
-                aria-label="Sampai tanggal"
-                value={dateTo}
-                onChange={(e) => {
-                  setFetching(true)
-                  setPreset('custom')
-                  setDateTo(e.target.value)
-                  setPage(1)
-                }}
-              />
+      {/* 2. Clean Filter Bar */}
+      <section className="sales-panel sales-filter-panel">
+        <div className="sales-filter-top">
+          <div className="sales-presets">
+            <span className="sales-filter-label">Periode</span>
+            <div className="sales-preset-group" role="group" aria-label="Pilih periode penjualan">
+              {[
+                { id: 'all' as const, label: 'Semua' },
+                { id: 'today' as const, label: 'Hari Ini' },
+                { id: 'yesterday' as const, label: 'Kemarin' },
+                { id: '7d' as const, label: '7 Hari' },
+                { id: 'month' as const, label: 'Bulan Ini' },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={preset === item.id ? 'active' : ''}
+                  onClick={() => applyPreset(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="admin-sales-controls">
-            <label className="admin-search">
-              <span>⌕</span>
-              <input
-                aria-label="Cari pesanan"
-                placeholder="No. pesanan, tiket, atau nama…"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </label>
-
-            <select
-              aria-label="Filter channel pesanan"
-              value={channel}
+          <div className="sales-date-range">
+            <input
+              type="date"
+              aria-label="Dari tanggal"
+              value={dateFrom}
               onChange={(e) => {
                 setFetching(true)
-                setChannel(e.target.value as '' | 'web' | 'walkin')
+                setPreset('custom')
+                setDateFrom(e.target.value)
                 setPage(1)
               }}
-            >
-              <option value="">Semua channel</option>
-              <option value="web">Web / HP Pelanggan</option>
-              <option value="walkin">Walk-in Kasir</option>
-            </select>
-
-            <select
-              aria-label="Filter metode pembayaran"
-              value={paymentMethod}
+            />
+            <span>s/d</span>
+            <input
+              type="date"
+              aria-label="Sampai tanggal"
+              value={dateTo}
               onChange={(e) => {
                 setFetching(true)
-                setPaymentMethod(e.target.value)
+                setPreset('custom')
+                setDateTo(e.target.value)
                 setPage(1)
               }}
-            >
-              <option value="">Semua metode bayar</option>
-              <option value="cash">Tunai (Cash)</option>
-              <option value="qris">QRIS Kasir</option>
-              <option value="edc">EDC / Debit</option>
-              <option value="midtrans">Online (Midtrans)</option>
-            </select>
-
-            <select
-              aria-label="Filter status pembayaran"
-              value={paymentStatus}
-              onChange={(e) => {
-                setFetching(true)
-                setPaymentStatus(e.target.value)
-                setPage(1)
-              }}
-            >
-              <option value="">Semua status bayar</option>
-              <option value="BERHASIL">Lunas (Berhasil)</option>
-              <option value="MENUNGGU">Menunggu Bayar</option>
-              <option value="GAGAL">Gagal</option>
-            </select>
-
-            <select
-              aria-label="Filter status pesanan"
-              value={orderStatus}
-              onChange={(e) => {
-                setFetching(true)
-                setOrderStatus(e.target.value)
-                setPage(1)
-              }}
-            >
-              <option value="">Semua status pesanan</option>
-              <option value="MENUNGGU_PEMBAYARAN">Menunggu pembayaran</option>
-              <option value="PESANAN_DITERIMA">Pesanan diterima</option>
-              <option value="SEDANG_DIBUAT">Sedang dibuat</option>
-              <option value="SIAP_DIAMBIL">Siap diambil</option>
-              <option value="SELESAI">Selesai</option>
-              <option value="DIBATALKAN">Dibatalkan</option>
-            </select>
-
-            {hasActiveFilter && (
-              <button type="button" className="admin-button quiet" onClick={resetAllFilters}>
-                Reset filter
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="admin-button primary"
-              disabled={orders.length === 0}
-              onClick={exportCsv}
-            >
-              ↓ Export CSV
-            </button>
+            />
           </div>
         </div>
+
+        <div className="sales-filter-controls">
+          <label className="sales-search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              aria-label="Cari pesanan"
+              placeholder="Cari kode pesanan, nomor antrean, atau nama pelanggan…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+            {q && (
+              <button
+                type="button"
+                className="sales-search-clear"
+                aria-label="Hapus pencarian"
+                onClick={() => setQ('')}
+              >
+                ×
+              </button>
+            )}
+          </label>
+
+          <select
+            className="sales-select"
+            aria-label="Filter status pembayaran"
+            value={paymentStatus}
+            onChange={(e) => {
+              setFetching(true)
+              setPaymentStatus(e.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">Status Bayar: Semua</option>
+            <option value="BERHASIL">Sudah Lunas</option>
+            <option value="MENUNGGU">Menunggu Bayar</option>
+            <option value="GAGAL">Gagal</option>
+          </select>
+
+          <button
+            type="button"
+            className={`sales-btn outline ${showAdvanced || advancedCount > 0 ? 'highlighted' : ''}`}
+            onClick={() => setShowAdvanced((prev) => !prev)}
+          >
+            <span>Filter Lanjutan{advancedCount > 0 ? ` (${advancedCount})` : ''}</span>
+          </button>
+
+          {hasActiveFilter && (
+            <button type="button" className="sales-btn ghost" onClick={resetAllFilters}>
+              Reset
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="sales-btn primary"
+            disabled={orders.length === 0}
+            onClick={exportCsv}
+          >
+            ↓ Export CSV
+          </button>
+        </div>
+
+        {showAdvanced && (
+          <div className="sales-advanced-row">
+            <label>
+              <span>Channel Pemesanan</span>
+              <select
+                value={channel}
+                onChange={(e) => {
+                  setFetching(true)
+                  setChannel(e.target.value as '' | 'web' | 'walkin')
+                  setPage(1)
+                }}
+              >
+                <option value="">Semua Channel</option>
+                <option value="web">Web / HP Pelanggan</option>
+                <option value="walkin">Walk-in Kasir</option>
+              </select>
+            </label>
+
+            <label>
+              <span>Metode Pembayaran</span>
+              <select
+                value={paymentMethod}
+                onChange={(e) => {
+                  setFetching(true)
+                  setPaymentMethod(e.target.value)
+                  setPage(1)
+                }}
+              >
+                <option value="">Semua Metode</option>
+                <option value="cash">Tunai (Cash)</option>
+                <option value="qris">QRIS Kasir</option>
+                <option value="edc">EDC / Debit</option>
+                <option value="midtrans">Online (Midtrans)</option>
+              </select>
+            </label>
+
+            <label>
+              <span>Status Pesanan</span>
+              <select
+                value={orderStatus}
+                onChange={(e) => {
+                  setFetching(true)
+                  setOrderStatus(e.target.value)
+                  setPage(1)
+                }}
+              >
+                <option value="">Semua Status Pesanan</option>
+                <option value="MENUNGGU_PEMBAYARAN">Menunggu pembayaran</option>
+                <option value="PESANAN_DITERIMA">Pesanan diterima</option>
+                <option value="SEDANG_DIBUAT">Sedang dibuat</option>
+                <option value="SIAP_DIAMBIL">Siap diambil</option>
+                <option value="SELESAI">Selesai</option>
+                <option value="DIBATALKAN">Dibatalkan</option>
+              </select>
+            </label>
+          </div>
+        )}
       </section>
 
-      {/* Payment Breakdown & Top Products */}
-      {computedSummary.paid_orders > 0 && (
-        <div className="admin-analytics-grid">
-          <section className="admin-panel admin-breakdown-card">
-            <div className="admin-panel-head compact">
+      {/* 3. Clear View Tabs: Daftar Transaksi vs Rekap & Menu Terlaris */}
+      <div className="sales-view-bar">
+        <div className="sales-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'transactions'}
+            className={activeTab === 'transactions' ? 'active' : ''}
+            onClick={() => setActiveTab('transactions')}
+          >
+            Daftar Transaksi
+            <span className="sales-tab-count">{orders.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'analytics'}
+            className={activeTab === 'analytics' ? 'active' : ''}
+            onClick={() => setActiveTab('analytics')}
+          >
+            Rekap Metode &amp; Menu Terlaris
+          </button>
+        </div>
+        <span className="sales-meta-hint">
+          {fetching
+            ? 'Memperbarui data…'
+            : `Menampilkan ${orders.length} dari ${computedSummary.total_orders} pesanan · Klik baris untuk detail`}
+        </span>
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === 'transactions' ? (
+        <section className="sales-panel">
+          <div className="sales-table-wrap">
+            <table className="sales-table">
+              <thead>
+                <tr>
+                  <th>KODE &amp; CHANNEL</th>
+                  <th>PELANGGAN</th>
+                  <th>WAKTU</th>
+                  <th>ITEM PESANAN</th>
+                  <th>PEMBAYARAN</th>
+                  <th>STATUS</th>
+                  <th className="align-right">TOTAL</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedOrders.map((o) => {
+                  const items = o.items ?? []
+                  const previewItems = items.slice(0, 2)
+                  const remainingCount = Math.max(0, items.length - 2)
+                  const methodLabel =
+                    paymentMethodShortLabels[o.payment_method] ?? o.payment_method.toUpperCase()
+                  const payLabel = paymentStatusReadable[o.payment_status] ?? o.payment_status
+
+                  return (
+                    <tr
+                      key={o.id}
+                      className="sales-table-row"
+                      onClick={() => onSelectOrder(o)}
+                    >
+                      <td>
+                        <div className="sales-code-cell">
+                          {o.daily_ticket_number && (
+                            <span className="sales-ticket-pill">{o.daily_ticket_number}</span>
+                          )}
+                          <strong>{o.order_number}</strong>
+                        </div>
+                        <span className={`sales-channel-pill ${o.user_id ? 'walkin' : 'web'}`}>
+                          {o.user_id ? 'Walk-in' : 'Web / QR'}
+                        </span>
+                      </td>
+                      <td>
+                        <strong>{o.customer_name}</strong>
+                        {o.customer_phone && (
+                          <small className="sales-subtext">{o.customer_phone}</small>
+                        )}
+                      </td>
+                      <td className="sales-nowrap">{dateTime(o.created_at)}</td>
+                      <td>
+                        <div className="sales-items-preview">
+                          {previewItems.map((item) => (
+                            <span key={item.id} className="sales-item-chip">
+                              {item.quantity}× {item.product_name_snapshot}
+                            </span>
+                          ))}
+                          {remainingCount > 0 && (
+                            <span className="sales-item-more">+{remainingCount} lainnya</span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <span
+                          className={`sales-badge ${
+                            o.payment_status === 'BERHASIL'
+                              ? 'good'
+                              : o.payment_status === 'GAGAL'
+                                ? 'bad'
+                                : 'warning'
+                          }`}
+                        >
+                          {methodLabel} · {payLabel}
+                        </span>
+                      </td>
+                      <td>
+                        <span
+                          className={`sales-badge ${
+                            o.order_status === 'SELESAI'
+                              ? 'good'
+                              : o.order_status === 'SIAP_DIAMBIL'
+                                ? 'warning'
+                                : o.order_status === 'DIBATALKAN'
+                                  ? 'bad'
+                                  : 'neutral'
+                          }`}
+                        >
+                          {statusNames[o.order_status] ?? o.order_status}
+                        </span>
+                      </td>
+                      <td className="align-right sales-nowrap">
+                        <strong className="sales-total-cell">{currency(o.total)}</strong>
+                      </td>
+                    </tr>
+                  )
+                })}
+                {!orders.length && (
+                  <tr>
+                    <td colSpan={7} className="sales-empty-cell">
+                      Tidak ada transaksi yang cocok dengan filter yang dipilih.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <AdminPagination
+            currentPage={page}
+            totalItems={orders.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
+        </section>
+      ) : (
+        <div className="sales-analytics-grid">
+          <section className="sales-panel sales-card-pad">
+            <div className="sales-card-head">
               <div>
-                <h2>Rincian Metode Bayar</h2>
-                <p>Rekap pembayaran lunas sesuai filter aktif.</p>
+                <h2>Rincian per Metode Pembayaran</h2>
+                <p>Akumulasi transaksi lunas untuk periode {periodCaption.toLowerCase()}.</p>
               </div>
+              <b className="sales-card-total">{currency(computedSummary.total_revenue)}</b>
             </div>
-            <div className="admin-breakdown-list">
-              {computedSummary.payment_breakdown.map((entry) => {
-                const pct =
-                  computedSummary.total_revenue > 0
-                    ? Math.round((entry.total / computedSummary.total_revenue) * 100)
-                    : 0
-                return (
-                  <div className="admin-breakdown-item" key={entry.method}>
-                    <div className="admin-breakdown-top">
-                      <strong>{paymentMethodLabels[entry.method] ?? entry.method.toUpperCase()}</strong>
-                      <span>
-                        {entry.count} transaksi · <b>{currency(entry.total)}</b> ({pct}%)
-                      </span>
+            {computedSummary.payment_breakdown.length > 0 ? (
+              <div className="sales-breakdown-list">
+                {computedSummary.payment_breakdown.map((entry) => {
+                  const pct =
+                    computedSummary.total_revenue > 0
+                      ? Math.round((entry.total / computedSummary.total_revenue) * 100)
+                      : 0
+                  return (
+                    <div className="sales-breakdown-item" key={entry.method}>
+                      <div className="sales-breakdown-top">
+                        <div>
+                          <strong>
+                            {paymentMethodShortLabels[entry.method] ?? entry.method.toUpperCase()}
+                          </strong>
+                          <small>{entry.count} transaksi</small>
+                        </div>
+                        <div className="sales-breakdown-val">
+                          <b>{currency(entry.total)}</b>
+                          <small>{pct}%</small>
+                        </div>
+                      </div>
+                      <div className="sales-breakdown-bar">
+                        <span style={{ width: `${Math.max(4, pct)}%` }} />
+                      </div>
                     </div>
-                    <div className="admin-breakdown-bar">
-                      <span style={{ width: `${Math.max(4, pct)}%` }} />
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="sales-empty-box">Belum ada pembayaran lunas pada periode ini.</div>
+            )}
           </section>
 
-          <section className="admin-panel admin-breakdown-card">
-            <div className="admin-panel-head compact">
+          <section className="sales-panel sales-card-pad">
+            <div className="sales-card-head">
               <div>
-                <h2>Menu Terlaris</h2>
-                <p>Produk/paket paling banyak terjual (transaksi lunas).</p>
+                <h2>10 Menu Terlaris</h2>
+                <p>Berdasarkan jumlah cup/porsi terjual (transaksi lunas).</p>
               </div>
+              <b className="sales-card-total">{computedSummary.total_items_sold} item</b>
             </div>
-            <div className="admin-top-products">
-              {computedSummary.top_products.length > 0 ? (
-                computedSummary.top_products.map((prod, idx) => (
-                  <div className="admin-top-product-row" key={`${prod.name}-${idx}`}>
-                    <span className="admin-rank-num">#{idx + 1}</span>
-                    <div className="admin-top-product-name">
+            {computedSummary.top_products.length > 0 ? (
+              <div className="sales-top-products">
+                {computedSummary.top_products.map((prod, idx) => (
+                  <div className="sales-top-row" key={`${prod.name}-${idx}`}>
+                    <span className={`sales-rank ${idx < 3 ? 'top' : ''}`}>#{idx + 1}</span>
+                    <div className="sales-top-name">
                       <strong>{prod.name}</strong>
                       <small>{prod.quantity}× terjual</small>
                     </div>
-                    <b>{currency(prod.revenue)}</b>
+                    <b className="sales-top-rev">{currency(prod.revenue)}</b>
                   </div>
-                ))
-              ) : (
-                <p className="admin-subline">Belum ada item terjual.</p>
-              )}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <div className="sales-empty-box">Belum ada menu terjual pada periode ini.</div>
+            )}
           </section>
         </div>
       )}
-
-      {/* Orders Table */}
-      <section className="admin-panel">
-        <div className="admin-panel-head">
-          <div>
-            <h2>Daftar Pesanan &amp; Penjualan</h2>
-            <p>
-              Menampilkan {orders.length} dari {computedSummary.total_orders} pesanan
-              {fetching ? ' (memperbarui…)' : ''}
-            </p>
-          </div>
-        </div>
-        <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>KODE ANTREAN</th>
-                <th>PELANGGAN</th>
-                <th>WAKTU</th>
-                <th>RINCIAN ITEM</th>
-                <th>PEMBAYARAN</th>
-                <th>STATUS PESANAN</th>
-                <th className="align-right">TOTAL</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedOrders.map((o) => (
-                <tr
-                  key={o.id}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => onSelectOrder(o)}
-                  title="Klik untuk rincian pesanan"
-                >
-                  <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                      {o.daily_ticket_number && (
-                        <span className="admin-ticket-pill">{o.daily_ticket_number}</span>
-                      )}
-                      <strong>{o.order_number}</strong>
-                    </div>
-                    <small className="admin-subline">
-                      {o.user_id ? 'Walk-in Kasir' : 'Web Pelanggan'}
-                    </small>
-                  </td>
-                  <td>
-                    <strong>{o.customer_name}</strong>
-                    {o.customer_phone && <small className="admin-subline">{o.customer_phone}</small>}
-                  </td>
-                  <td>{dateTime(o.created_at)}</td>
-                  <td>
-                    <div className="bundle-component-tags">
-                      {o.items?.map((item) => (
-                        <span key={item.id} className="bundle-tag">
-                          {item.quantity}× {item.product_name_snapshot}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td>
-                    <span
-                      className={`admin-status ${
-                        o.payment_status === 'BERHASIL'
-                          ? 'good'
-                          : o.payment_status === 'GAGAL'
-                            ? 'bad'
-                            : 'warning'
-                      }`}
-                    >
-                      {o.payment_method.toUpperCase()} · {o.payment_status}
-                    </span>
-                  </td>
-                  <td>
-                    <span
-                      className={`admin-status ${
-                        o.order_status === 'SELESAI'
-                          ? 'good'
-                          : o.order_status === 'SIAP_DIAMBIL'
-                            ? 'warning'
-                            : o.order_status === 'DIBATALKAN'
-                              ? 'bad'
-                              : 'neutral'
-                      }`}
-                    >
-                      {statusNames[o.order_status] ?? o.order_status}
-                    </span>
-                  </td>
-                  <td className="align-right">
-                    <strong>{currency(o.total)}</strong>
-                  </td>
-                </tr>
-              ))}
-              {!orders.length && (
-                <tr>
-                  <td colSpan={7} className="admin-empty-cell">
-                    Tidak ada data pesanan yang cocok dengan filter ini.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <AdminPagination
-          currentPage={page}
-          totalItems={orders.length}
-          pageSize={pageSize}
-          onPageChange={setPage}
-          onPageSizeChange={setPageSize}
-        />
-      </section>
     </div>
   )
 }
