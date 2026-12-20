@@ -233,7 +233,7 @@ export function MenuCataloguePage({
             {isViewOnly
               ? 'Temukan ragam minuman dan sajian SA.TUANG. Klik tombol Pesan untuk mulai memesan.'
               : sessionMode === 'member'
-              ? 'Ketuk menu untuk detail & pilihan varian, atau tekan + untuk pesan.'
+              ? 'Ketuk menu untuk lihat detail & pilihan pesanan, atau tekan + untuk memesan.'
               : 'Pesan langsung tanpa akun, atau masuk Member untuk kumpulkan poin.'}
           </p>
         </div>
@@ -566,7 +566,7 @@ export function MenuCataloguePage({
                                     visualIndex: index,
                                   })
                                 }}
-                                aria-label={`Pilih varian ${product.name}`}
+                                aria-label={`Pilih pesanan ${product.name}`}
                               >
                                 +
                               </button>

@@ -563,7 +563,7 @@ export default function AdminApp() {
       const options = grp.options.map((o) => o.trim()).filter(Boolean)
       if (!name && options.length === 0) continue
       if (!name || options.length === 0) {
-        setError('Lengkapi nama grup pilihan dan minimal 1 opsi di setiap grup.')
+        setError('Lengkapi nama pilihan dan isi minimal 1 opsi di setiap kotak.')
         return
       }
       cleanedGroups.push({ name, options })
@@ -2422,8 +2422,8 @@ export default function AdminApp() {
               <div className="admin-option-builder">
                 <div className="admin-option-builder-head">
                   <div>
-                    <strong>Pilihan Varian / Level Menu (Opsional)</strong>
-                    <small>Pelanggan memilih dari opsi ini (misal Sugar Level, Ice Level, Level Pedas).</small>
+                    <strong>Pilihan Pesanan Menu (Opsional)</strong>
+                    <small>Tambahkan pilihan yang bisa dipilih pembeli saat memesan (contoh: Tingkat Gula, Es, atau Pedas).</small>
                   </div>
                   <div className="admin-option-presets">
                     <button
@@ -2439,7 +2439,7 @@ export default function AdminApp() {
                         }))
                       }
                     >
-                      + Grup Pilihan
+                      + Tambah Pilihan
                     </button>
                     <button
                       type="button"
@@ -2448,13 +2448,13 @@ export default function AdminApp() {
                         setProductDraft((prev) => ({
                           ...prev,
                           option_groups: [
-                            { name: 'Sugar Level', options: ['Normal', 'Less Sugar', 'No Sugar'] },
-                            { name: 'Ice Level', options: ['Normal Ice', 'Less Ice', 'No Ice'] },
+                            { name: 'Tingkat Gula', options: ['Normal', 'Sedikit Gula', 'Tanpa Gula'] },
+                            { name: 'Tingkat Es', options: ['Normal', 'Sedikit Es', 'Tanpa Es'] },
                           ],
                         }))
                       }
                     >
-                      Template Minuman
+                      Pakai Contoh Minuman
                     </button>
                     <button
                       type="button"
@@ -2463,12 +2463,12 @@ export default function AdminApp() {
                         setProductDraft((prev) => ({
                           ...prev,
                           option_groups: [
-                            { name: 'Level Pedas', options: ['Tidak Pedas', 'Sedang', 'Pedas'] },
+                            { name: 'Tingkat Pedas', options: ['Tidak Pedas', 'Sedang', 'Pedas'] },
                           ],
                         }))
                       }
                     >
-                      Template Makanan
+                      Pakai Contoh Makanan
                     </button>
                   </div>
                 </div>
@@ -2487,7 +2487,7 @@ export default function AdminApp() {
                               next[groupIdx] = { ...next[groupIdx], name: e.target.value }
                               setProductDraft({ ...productDraft, option_groups: next })
                             }}
-                            placeholder="Nama grup (misal: Level Pedas, Sugar Level)"
+                            placeholder="Nama pilihan (contoh: Tingkat Pedas, Tingkat Gula)"
                           />
                           <button
                             type="button"
@@ -2499,7 +2499,7 @@ export default function AdminApp() {
                               }))
                             }
                           >
-                            Hapus Grup
+                            Hapus
                           </button>
                         </div>
 
@@ -2517,13 +2517,13 @@ export default function AdminApp() {
                                   next[groupIdx] = { ...next[groupIdx], options: opts }
                                   setProductDraft({ ...productDraft, option_groups: next })
                                 }}
-                                placeholder={`Pilihan ${optIdx + 1} (misal: Less Sugar / Pedas)`}
+                                placeholder={`Opsi ${optIdx + 1} (contoh: Sedikit Gula / Pedas)`}
                               />
                               {group.options.length > 1 && (
                                 <button
                                   type="button"
                                   className="admin-icon-button danger"
-                                  aria-label={`Hapus pilihan ${optIdx + 1}`}
+                                  aria-label={`Hapus opsi ${optIdx + 1}`}
                                   onClick={() => {
                                     const next = [...productDraft.option_groups]
                                     next[groupIdx] = {
@@ -2550,7 +2550,7 @@ export default function AdminApp() {
                               setProductDraft({ ...productDraft, option_groups: next })
                             }}
                           >
-                            + Tambah Pilihan
+                            + Tambah Opsi
                           </button>
                         </div>
                       </div>
