@@ -686,7 +686,8 @@
   flex-wrap: wrap;
 }
 .admin-actions {
-  min-width: 136px;
+  min-width: 150px;
+  white-space: nowrap;
 }
 .admin-icon-button {
   min-height: 32px;
@@ -1868,6 +1869,49 @@
   color: #b45309;
   font-weight: 700;
   white-space: nowrap;
+}
+.admin-category-type-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.admin-category-type-switch button {
+  display: grid;
+  gap: 3px;
+  padding: 11px 12px;
+  border: 1px solid #d5d7cf;
+  border-radius: var(--admin-radius-md);
+  background: #fafaf7;
+  text-align: left;
+  cursor: pointer;
+}
+.admin-category-type-switch button strong {
+  font-size: 12px;
+  color: #202421;
+}
+.admin-category-type-switch button small {
+  font-size: 11px;
+  color: #777b73;
+  line-height: 1.35;
+}
+.admin-category-type-switch button.active {
+  border-color: #202421;
+  background: #202421;
+}
+.admin-category-type-switch button.active strong {
+  color: #fff;
+}
+.admin-category-type-switch button.active small {
+  color: #d6d9d1;
+}
+.admin-category-type-switch button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (max-width: 520px) {
+  .admin-category-type-switch {
+    grid-template-columns: 1fr;
+  }
 }
 
 

@@ -683,7 +683,7 @@ export default function AdminApp() {
   /* -------------------------------------------------------------------------- */
   /* Handlers: Category                                                         */
   /* -------------------------------------------------------------------------- */
-  function openCategoryEditor(category: AdminCategory | null = null, asParent = false) {
+  function openCategoryEditor(category: AdminCategory | null = null, asParent = true, presetParentId = '') {
     setError('')
     setNotice('')
     if (category) {
@@ -697,8 +697,13 @@ export default function AdminApp() {
         is_active: category.is_active,
       })
     } else {
-      const defaultParent = categories.find((c) => !c.parent_id)
-      setCategoryDraft(blankCategory(asParent, defaultParent ? String(defaultParent.id) : ''))
+      const targetParentId = presetParentId || String(categories.find((c) => !c.parent_id)?.id ?? '')
+      const targetParent = categories.find((c) => String(c.id) === targetParentId)
+      const draft = blankCategory(asParent, targetParentId)
+      if (!asParent && targetParent) {
+        draft.item_type = targetParent.item_type === 'food' ? 'food' : 'drink'
+      }
+      setCategoryDraft(draft)
     }
     setCategoryEditor(category)
   }
@@ -1282,14 +1287,9 @@ export default function AdminApp() {
             {page === 'products' && <button className="admin-button primary" onClick={() => openProductEditor()}>＋ Tambah produk</button>}
             {page === 'addons' && <button className="admin-button primary" onClick={() => openAddonEditor()}>＋ Tambah extra</button>}
             {page === 'categories' && (
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button className="admin-button primary" onClick={() => openCategoryEditor(null, true)}>
-                  ＋ Tambah Kategori Induk
-                </button>
-                <button className="admin-button" onClick={() => openCategoryEditor(null, false)}>
-                  ＋ Tambah Sub-Kategori
-                </button>
-              </div>
+              <button className="admin-button primary" onClick={() => openCategoryEditor(null, true)}>
+                ＋ Tambah Kategori
+              </button>
             )}
             {page === 'bundles' && <button className="admin-button primary" onClick={() => openBundleEditor()}>＋ Tambah paket</button>}
             {page === 'promotions' && <button className="admin-button primary" onClick={() => openPromotionEditor()}>＋ Tambah promo</button>}
@@ -1668,6 +1668,14 @@ export default function AdminApp() {
                               </td>
                               <td><span className={`admin-status ${parent.is_active ? 'good' : 'muted'}`}>{parent.is_active ? 'Aktif' : 'Nonaktif'}</span></td>
                               <td className="align-right admin-actions">
+                                <button
+                                  className="admin-icon-button"
+                                  aria-label={`Tambah sub-kategori di bawah ${parent.name}`}
+                                  title={`Tambah sub-kategori di bawah ${parent.name}`}
+                                  onClick={() => openCategoryEditor(null, false, String(parent.id))}
+                                >
+                                  ＋ Sub
+                                </button>
                                 <button className="admin-icon-button" aria-label={`Ubah kategori induk ${parent.name}`} onClick={() => openCategoryEditor(parent, true)}>Ubah</button>
                                 <button
                                   className="admin-icon-button danger"
@@ -2761,65 +2769,106 @@ export default function AdminApp() {
               <button className="admin-close" aria-label="Tutup" onClick={() => setCategoryEditor(false)}>×</button>
             </div>
             <form className="admin-form" onSubmit={saveCategory}>
-              <div className="admin-form-row">
-                <label>
-                  Tingkat Kategori
-                  <select
-                    value={categoryDraft.is_parent ? 'parent' : 'sub'}
-                    disabled={categoryEditor !== null && Boolean((categoryEditor as AdminCategory).children_count && (categoryEditor as AdminCategory).children_count! > 0)}
-                    onChange={(e) => {
-                      const isParent = e.target.value === 'parent'
-                      const defaultParent = categories.find((c) => !c.parent_id)
-                      setCategoryDraft({
-                        ...categoryDraft,
-                        is_parent: isParent,
-                        parent_id: isParent ? '' : (categoryDraft.parent_id || (defaultParent ? String(defaultParent.id) : '')),
-                      })
-                    }}
-                  >
-                    <option value="parent">Kategori Induk (Utama)</option>
-                    <option value="sub">Sub-Kategori</option>
-                  </select>
-                </label>
+              {(() => {
+                const hasChildren = Boolean(
+                  categoryEditor &&
+                    (categoryEditor as AdminCategory).children_count &&
+                    (categoryEditor as AdminCategory).children_count! > 0,
+                )
+                const availableParents = categories.filter(
+                  (c) => !c.parent_id && (!categoryEditor || c.id !== categoryEditor.id),
+                )
+                const selectedParent = availableParents.find(
+                  (c) => String(c.id) === categoryDraft.parent_id,
+                )
+                return (
+                  <>
+                    <div className="admin-category-type-switch" role="group" aria-label="Jenis kategori">
+                      <button
+                        type="button"
+                        className={categoryDraft.is_parent ? 'active' : ''}
+                        disabled={hasChildren}
+                        onClick={() =>
+                          setCategoryDraft({
+                            ...categoryDraft,
+                            is_parent: true,
+                            parent_id: '',
+                          })
+                        }
+                      >
+                        <strong>Kategori Utama (Induk)</strong>
+                        <small>Kelompok besar, misal: Minuman, Makanan</small>
+                      </button>
+                      <button
+                        type="button"
+                        className={!categoryDraft.is_parent ? 'active' : ''}
+                        disabled={hasChildren || availableParents.length === 0}
+                        onClick={() => {
+                          const fallbackParent = selectedParent ?? availableParents[0]
+                          setCategoryDraft({
+                            ...categoryDraft,
+                            is_parent: false,
+                            parent_id: fallbackParent ? String(fallbackParent.id) : '',
+                            item_type: fallbackParent?.item_type === 'food' ? 'food' : 'drink',
+                          })
+                        }}
+                      >
+                        <strong>Sub-Kategori</strong>
+                        <small>
+                          {availableParents.length === 0
+                            ? 'Buat kategori utama dulu'
+                            : 'Di bawah induk, misal: Kopi, Non-Kopi'}
+                        </small>
+                      </button>
+                    </div>
 
-                {categoryDraft.is_parent ? (
-                  <label>
-                    Stasiun Persiapan
-                    <select
-                      value={categoryDraft.item_type}
-                      onChange={(e) => setCategoryDraft({ ...categoryDraft, item_type: e.target.value as 'drink' | 'food' })}
-                      required
-                    >
-                      <option value="drink">Minuman (Stasiun Bar)</option>
-                      <option value="food">Makanan (Stasiun Kitchen)</option>
-                    </select>
-                  </label>
-                ) : (
-                  <label>
-                    Pilih Kategori Induk
-                    <select
-                      value={categoryDraft.parent_id}
-                      onChange={(e) => {
-                        const pId = e.target.value
-                        const parent = categories.find((c) => String(c.id) === pId)
-                        setCategoryDraft({
-                          ...categoryDraft,
-                          parent_id: pId,
-                          item_type: parent?.item_type === 'food' ? 'food' : 'drink',
-                        })
-                      }}
-                      required
-                    >
-                      <option value="">-- Pilih Kategori Induk --</option>
-                      {categories.filter((c) => !c.parent_id && (!categoryEditor || c.id !== categoryEditor.id)).map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} ({p.item_type === 'food' ? 'Makanan' : 'Minuman'})
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-              </div>
+                    {categoryDraft.is_parent ? (
+                      <label>
+                        Stasiun Persiapan (Bar / Dapur)
+                        <select
+                          value={categoryDraft.item_type}
+                          onChange={(e) => setCategoryDraft({ ...categoryDraft, item_type: e.target.value as 'drink' | 'food' })}
+                          required
+                        >
+                          <option value="drink">Minuman (Stasiun Bar)</option>
+                          <option value="food">Makanan (Stasiun Kitchen)</option>
+                        </select>
+                        <small className="admin-field-tip">Menentukan kelompok tiket pesanan (KOT) di layar kasir &amp; dapur.</small>
+                      </label>
+                    ) : (
+                      <label>
+                        Masuk di Bawah Kategori Induk
+                        <select
+                          value={categoryDraft.parent_id}
+                          onChange={(e) => {
+                            const pId = e.target.value
+                            const parent = availableParents.find((c) => String(c.id) === pId)
+                            setCategoryDraft({
+                              ...categoryDraft,
+                              parent_id: pId,
+                              item_type: parent?.item_type === 'food' ? 'food' : 'drink',
+                            })
+                          }}
+                          required
+                        >
+                          <option value="">-- Pilih Kategori Induk --</option>
+                          {availableParents.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name} ({p.item_type === 'food' ? 'Makanan' : 'Minuman'})
+                            </option>
+                          ))}
+                        </select>
+                        {selectedParent && (
+                          <small className="admin-field-tip">
+                            Stasiun persiapan otomatis mengikuti induk <b>{selectedParent.name}</b> (
+                            {selectedParent.item_type === 'food' ? 'Makanan / Kitchen' : 'Minuman / Bar'}).
+                          </small>
+                        )}
+                      </label>
+                    )}
+                  </>
+                )
+              })()}
 
               <label>
                 {categoryDraft.is_parent ? 'Nama Kategori Induk' : 'Nama Sub-Kategori'}
