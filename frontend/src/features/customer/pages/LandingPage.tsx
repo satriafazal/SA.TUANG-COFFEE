@@ -116,7 +116,7 @@ export function LandingPage({
       )}
 
       <section id="about" className="landing-about">
-        <div className="section-kicker">01 — FILOSOFI &amp; PROFIL</div>
+        <div className="section-kicker">01 — FILOSOFI KAMI</div>
         <div>
           <h2>
             Dari bahasa Minang,
@@ -124,38 +124,37 @@ export function LandingPage({
             <em>&ldquo;Satu Tuang&rdquo;.</em>
           </h2>
           <p>
-            Didirikan pada Maret 2021 oleh Wahyu Henry Hertanto bersama
-            rekan-rekannya, SA.TUANG Coffee lahir dari kata bahasa Padang/Minang
-            yang berarti &ldquo;Satu Tuang&rdquo;—sebagai wujud komitmen untuk
-            menyajikan kualitas rasa terbaik di setiap tuangan kopi bagi
-            pelanggan.
+            Nama SA.TUANG berasal dari kata bahasa Minang/Padang yang berarti
+            &ldquo;Satu Tuang&rdquo;—sebuah filosofi sederhana tentang ketulusan
+            dan konsistensi untuk menyajikan cita rasa terbaik di setiap
+            tuangan kopi dan hidangan bagi setiap tamu yang singgah.
           </p>
           <p>
-            Mengusung gaya industrial modern dengan dominasi area outdoor
-            beraksen semen ekspos di Banjar Wijaya, Cipondoh, kedai ini tumbuh
-            menjadi ruang singgah anak muda, tempat berkumpul komunitas, hingga
-            lokasi acara live music dan kompetisi manual brew.
+            Hadir di Banjar Wijaya sejak 2021 dengan konsep industrial modern
+            dan dominasi area outdoor beraksen semen ekspos, SA.TUANG menjadi
+            ruang jeda yang nyaman untuk menikmati kopi, bertukar cerita, hingga
+            berkumpul bersama komunitas.
           </p>
           <div className="about-pillars">
             <article className="about-pillar">
-              <span className="pillar-label">BERDIRI MARET 2021</span>
+              <span className="pillar-label">MAKNA &ldquo;SATU TUANG&rdquo;</span>
               <p>
-                Dirintis Wahyu Henry Hertanto &amp; tim di Cipondoh hingga
-                berkembang menjadi kedai andalan warga Tangerang.
+                Terinspirasi dari bahasa Padang/Minang yang melambangkan
+                dedikasi penuh pada setiap tuangan pertama hingga akhir.
               </p>
             </article>
             <article className="about-pillar">
-              <span className="pillar-label">FILOSOFI &ldquo;SATU TUANG&rdquo;</span>
+              <span className="pillar-label">RACIKAN BAR &amp; DAPUR</span>
               <p>
-                Ketulusan meracik signature coffee (BKEN &amp; BRAME), espresso
-                based, non-coffee, hingga sajian dapur hangat.
+                Menghadirkan kopi signature BKEN &amp; BRAME, espresso based,
+                non-coffee, hingga sajian pasta dan rice bowl hangat.
               </p>
             </article>
             <article className="about-pillar">
-              <span className="pillar-label">INDUSTRIAL &amp; KOMUNITAS</span>
+              <span className="pillar-label">INDUSTRIAL &amp; OUTDOOR</span>
               <p>
-                Area outdoor semen ekspos yang luas dan nyaman untuk santai,
-                bekerja, acara ulang tahun, hingga live music.
+                Suasana terbuka beraksen semen ekspos yang luas dan nyaman di
+                Banjar Wijaya untuk santai maupun agenda komunitas.
               </p>
             </article>
           </div>
