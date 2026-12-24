@@ -23,7 +23,6 @@ class MenuController extends Controller
 
         $products = Product::query()
             ->where('is_active', true)
-            ->where('is_available', true)
             ->where(function ($query): void {
                 $query->whereNull('category_id')
                     ->orWhereHas('category', fn ($category) => $category->where('is_active', true));
@@ -36,6 +35,7 @@ class MenuController extends Controller
                     ->orderBy('addons.name')
                     ->select(['addons.id', 'addons.name', 'addons.price', 'addons.is_available']),
             ])
+            ->orderByDesc('is_available')
             ->orderBy('name')
             ->get([
                 'id',

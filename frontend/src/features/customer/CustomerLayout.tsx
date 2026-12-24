@@ -85,6 +85,10 @@ export function CustomerLayout() {
         setPointsToRedeem={c.setPointsToRedeem}
         pointsDiscount={c.pointsDiscount}
         onSwitchToMember={c.openMemberAuthFromCart}
+        unavailableReasons={c.unavailableCartReasons}
+        stockAlertModal={c.stockAlertModal}
+        onCloseStockAlert={() => c.setStockAlertModal(null)}
+        onRemoveUnavailableItems={c.removeUnavailableCartItems}
       />
     </div>
   )
