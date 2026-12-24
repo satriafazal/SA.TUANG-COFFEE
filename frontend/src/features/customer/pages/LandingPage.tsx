@@ -1,6 +1,7 @@
 import type { CustomerBanner, CustomerBundle, Product } from '../../../types'
 import { BannerCarousel } from '../components/BannerCarousel'
 import type { Screen } from '../components/CustomerHeader'
+import satuangCafeHero from '../../../assets/satuang-cafe-hero.webp'
 
 interface LandingPageProps {
   banners: CustomerBanner[]
@@ -75,22 +76,15 @@ export function LandingPage({
           </div>
         </div>
 
-        <div
-          className="landing-art"
-          role="img"
-          aria-label="Ilustrasi kopi SA.TUANG Coffee dalam suasana industrial Banjar Wijaya"
-        >
-          <span className="art-label">
-            SA.TUANG
-            <br />
-            EST. 2021
-          </span>
-          <div className="landing-sun" />
-          <div className="landing-cup">
-            <span>✳</span>
+        <div className="landing-art landing-art-photo">
+          <img
+            src={satuangCafeHero}
+            alt="Suasana area outdoor dan gedung SA.TUANG COFFEE di Banjar Wijaya, Cipondoh"
+          />
+          <div className="landing-art-caption">
+            <span>OUTDOOR &amp; INDUSTRIAL SPACE</span>
+            <strong>BANJAR WIJAYA · CIPONDOH</strong>
           </div>
-          <span className="art-caption">SATU TUANG · INDUSTRIAL OUTDOOR</span>
-          <span className="art-side">BANJAR WIJAYA · CIPONDOH</span>
         </div>
       </div>
 
