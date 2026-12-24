@@ -49,6 +49,7 @@ export function MenuRoute() {
       setCartOpen={c.setCartOpen}
       dispatch={c.dispatch}
       onAddToCart={c.showCartToast}
+      onDetailOpenChange={c.setDetailModalOpen}
     />
   )
 }
