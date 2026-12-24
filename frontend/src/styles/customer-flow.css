@@ -1860,8 +1860,11 @@
     font-size: 12px;
   }
   .customer-header .brand-mark {
-    width: 31px;
-    height: 31px;
+    width: 32px;
+    height: 32px;
+  }
+  .customer-header .satuang-wordmark svg {
+    height: 14px;
   }
   .customer-header .header-order-button {
     font-size: 9px;

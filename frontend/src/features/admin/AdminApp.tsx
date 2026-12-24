@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { SatuangLogoMark, SatuangWordmark } from '../../components/SatuangBrand'
 import {
   createAdminAddon,
   createAdminBanner,
@@ -1161,10 +1162,10 @@ export default function AdminApp() {
       <main className="admin-login-page">
         <section className="admin-login">
           <a className="admin-brand" href="/" aria-label="SA.TUANG COFFEE">
-            <span className="admin-brand-mark">S</span>
+            <SatuangLogoMark className="admin-brand-mark" />
             <span>
-              <strong>SA.TUANG</strong>
-              <small>COFFEE · BANJAR WIJAYA</small>
+              <SatuangWordmark />
+              <small>BANJAR WIJAYA</small>
             </span>
           </a>
           <span className="admin-eyebrow">PANEL ADMINISTRASI</span>
@@ -1211,9 +1212,9 @@ export default function AdminApp() {
     <div className="admin-app">
       <header className="admin-topbar">
         <a className="admin-brand" href="/" aria-label="SA.TUANG COFFEE">
-          <span className="admin-brand-mark">S</span>
+          <SatuangLogoMark className="admin-brand-mark" />
           <span>
-            <strong>SA.TUANG COFFEE</strong>
+            <SatuangWordmark />
             <small>BANJAR WIJAYA</small>
           </span>
         </a>

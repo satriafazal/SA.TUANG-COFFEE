@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { SatuangLogoMark, SatuangWordmark } from '../../components/SatuangBrand'
 import {
   completeCashierOrder,
   confirmCashPayment,
@@ -472,7 +473,7 @@ export default function CashierApp() {
 
   if (!staff) return <main className="cashier-login-page">
     <section className="cashier-login">
-      <a className="cashier-brand" href="/" aria-label="SA.TUANG COFFEE"><span className="cashier-brand-mark">S</span><span><strong>SA.TUANG</strong><small>COFFEE · BANJAR WIJAYA</small></span></a>
+      <a className="cashier-brand" href="/" aria-label="SA.TUANG COFFEE"><SatuangLogoMark className="cashier-brand-mark" /><span><SatuangWordmark /><small>BANJAR WIJAYA</small></span></a>
       <span className="cashier-eyebrow">AKSES OPERASIONAL</span>
       <h1>Masuk Kasir</h1>
       <p className="cashier-login-intro">Gunakan akun staf SA.TUANG COFFEE untuk membuka antrean dan operasional outlet.</p>
@@ -488,7 +489,7 @@ export default function CashierApp() {
 
   return <div className="cashier-app">
     <header className="cashier-topbar">
-      <a className="cashier-brand" href="/kasir"><span className="cashier-brand-mark">S</span><span><strong>SA.TUANG</strong><small>COFFEE · BANJAR WIJAYA</small></span></a>
+      <a className="cashier-brand" href="/kasir"><SatuangLogoMark className="cashier-brand-mark" /><span><SatuangWordmark /><small>BANJAR WIJAYA</small></span></a>
       <nav className="cashier-view-switch" aria-label="Menu utama kasir">
         <button className={view === 'orders' ? 'selected' : ''} onClick={() => { setView('orders'); setNotice(''); setError('') }}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="13" y2="17"/></svg>

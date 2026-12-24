@@ -78,16 +78,30 @@
   min-width: max-content;
 }
 .admin-brand-mark {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
+  padding: 3px;
   display: grid;
   place-items: center;
   border-radius: var(--admin-radius-md);
-  background: #d76d3d;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #18191b;
   color: #fff;
-  font:
-    700 21px/1 Georgia,
-    serif;
+}
+.admin-brand-mark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.admin-brand .satuang-wordmark {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+}
+.admin-brand .satuang-wordmark svg {
+  height: 18px;
+  width: auto;
+  display: block;
 }
 .admin-brand > span:last-child {
   display: grid;
@@ -774,14 +788,14 @@
   margin-bottom: 52px;
 }
 .admin-login .admin-brand .admin-brand-mark {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
+  padding: 3px;
   display: grid;
   place-items: center;
   border-radius: var(--admin-radius-md);
-  background: #d76d3d;
+  background: #18191b;
   color: #fff;
-  font: 700 21px/1 Georgia, serif;
 }
 .admin-login .admin-brand > span:last-child {
   display: grid;

@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { SatuangLogoMark, SatuangWordmark } from '../../../components/SatuangBrand'
 import type { CustomerProfile } from '../../../types'
 
 export type CustomerMode = 'guest' | 'member'
@@ -57,10 +58,10 @@ export function CustomerHeader({
         onClick={handleBrandClick}
         aria-label="SA.TUANG COFFEE beranda"
       >
-        <span className="brand-mark">S</span>
+        <SatuangLogoMark className="brand-mark" />
         <span className="brand-copy">
-          <strong>SA.TUANG</strong>
-          <small>COFFEE · BANJAR WIJAYA</small>
+          <SatuangWordmark />
+          <small>BANJAR WIJAYA</small>
         </span>
       </a>
 
