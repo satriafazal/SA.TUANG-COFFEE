@@ -102,8 +102,10 @@
 }
 .landing-art-photo {
   display: block;
-  aspect-ratio: 4 / 3;
-  min-height: 340px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  height: auto;
   background: #18191b;
 }
 .landing-art-photo img {
@@ -1484,6 +1486,9 @@
   .landing-art {
     min-height: 330px;
   }
+  .landing-art-photo {
+    min-height: 0;
+  }
   .landing-cup {
     transform: scale(0.85);
   }
@@ -1623,11 +1628,12 @@
     font-size: 7px;
   }
   .landing-art {
-    min-height: 240px;
+    min-height: 0;
     margin: 0 5px;
   }
   .landing-art-photo {
-    min-height: 220px;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
   }
   .landing-art-caption {
     padding: 20px 12px 10px;
