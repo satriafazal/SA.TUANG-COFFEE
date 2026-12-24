@@ -81,9 +81,43 @@ function printMarkup(order: StaffOrder) {
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Pesanan ${escapeHtml(order.order_number)}</title><style>*{box-sizing:border-box}body{margin:0;color:#171717;font:12px/1.45 Arial,sans-serif}.paper{width:72mm;margin:0 auto;padding:4mm 2mm}.brand{text-align:center;margin-bottom:12px}.brand b{display:block;font-size:18px;letter-spacing:1px}.brand small{font-size:9px;letter-spacing:1.5px}.ticket-head{text-align:center;border-top:1px dashed #555;border-bottom:1px dashed #555;padding:8px 0;margin:8px 0}.ticket-head strong{display:block;font-size:17px;letter-spacing:.8px}.muted{color:#555;font-size:10px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:8px 0}table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:6px 0;vertical-align:top}td:last-child{text-align:right;white-space:nowrap}td small{display:block;color:#555;font-size:9px}tfoot td{border-top:1px dashed #555}.total td{font-weight:bold;font-size:14px}.thank{text-align:center;border-top:1px dashed #555;margin-top:12px;padding-top:8px;font-size:10px}.kot{page-break-before:always}.kot-item{padding:9px 0;border-bottom:1px solid #bbb;font-size:15px}.kot-item p{font-size:12px;margin:4px 0 0}.kot h2{text-align:center;font-size:18px}.kot h3{font-size:11px;letter-spacing:1px;border-bottom:1px solid #333;padding-bottom:3px}@media print{@page{size:80mm auto;margin:4mm}.paper{width:auto;padding:0}.kot{break-before:page;page-break-before:always}}</style></head><body><section class="paper invoice"><div class="brand"><b>SA.TUANG COFFEE</b><small>BANJAR WIJAYA</small></div><div class="ticket-head"><strong>INVOICE</strong><span>${escapeHtml(order.order_number)}</span></div><div class="meta"><span>Pelanggan</span><b>${escapeHtml(order.customer_name)}</b><span>Waktu</span><b>${created}</b><span>Pembayaran</span><b>${escapeHtml(order.payment_method.toUpperCase())}</b></div><table><tbody>${itemRows}</tbody><tfoot><tr><td>Subtotal</td><td>${escapeHtml(rupiah(order.subtotal))}</td></tr>${discounts > 0 ? `<tr><td>Diskon</td><td>−${escapeHtml(rupiah(discounts))}</td></tr>` : ''}<tr class="total"><td>Total</td><td>${escapeHtml(rupiah(order.total))}</td></tr></tfoot></table><div class="thank">Terima kasih telah berkunjung.</div></section><section class="paper kot"><div class="brand"><b>SA.TUANG COFFEE</b><small>BANJAR WIJAYA</small></div><div class="ticket-head"><h2>KITCHEN ORDER TICKET</h2><strong>${escapeHtml(order.order_number)}</strong><span>${created}</span></div><div class="meta"><span>Pelanggan</span><b>${escapeHtml(order.customer_name)}</b></div>${kotGroups}</section><script>window.addEventListener('afterprint',()=>window.close());window.addEventListener('load',()=>setTimeout(()=>window.print(),300));</script></body></html>`
 }
 
+function printViaHiddenFrame(order: StaffOrder): boolean {
+  if (typeof document === 'undefined') return false
+  const frame = document.createElement('iframe')
+  frame.style.position = 'fixed'
+  frame.style.right = '0'
+  frame.style.bottom = '0'
+  frame.style.width = '0'
+  frame.style.height = '0'
+  frame.style.border = '0'
+  frame.setAttribute('aria-hidden', 'true')
+  document.body.appendChild(frame)
+
+  const doc = frame.contentWindow?.document
+  if (!doc) {
+    frame.remove()
+    return false
+  }
+  doc.open()
+  doc.write(printMarkup(order).replace('window.close()', 'void 0'))
+  doc.close()
+
+  window.setTimeout(() => {
+    try {
+      frame.contentWindow?.focus()
+      frame.contentWindow?.print()
+    } finally {
+      window.setTimeout(() => frame.remove(), 3000)
+    }
+  }, 350)
+  return true
+}
+
 function openPrintWindow(order: StaffOrder) {
   const popup = window.open('', '_blank', 'width=460,height=800')
-  if (!popup) return false
+  if (!popup) {
+    return printViaHiddenFrame(order)
+  }
   popup.document.open()
   popup.document.write(printMarkup(order))
   popup.document.close()
@@ -371,8 +405,8 @@ export default function CashierApp() {
         popup.document.open()
         popup.document.write(printMarkup(result.order))
         popup.document.close()
-      } else {
-        setNotice('Pembayaran berhasil dikonfirmasi. Jika dialog cetak tidak muncul, pilih “Cetak invoice + KOT” pada detail pesanan.')
+      } else if (!printViaHiddenFrame(result.order)) {
+        setNotice('Pembayaran berhasil dikonfirmasi. Jika halaman cetak tidak muncul otomatis, tekan tombol Cetak pada detail pesanan.')
       }
       setSelectedOrderNumber(order.order_number)
       await refreshOrders(true)
@@ -396,8 +430,8 @@ export default function CashierApp() {
         popup.document.open()
         popup.document.write(printMarkup(result.order))
         popup.document.close()
-      } else {
-        setNotice('Pembayaran cashless berhasil dikonfirmasi. Jika dialog cetak tidak muncul, pilih “Cetak invoice + KOT”.')
+      } else if (!printViaHiddenFrame(result.order)) {
+        setNotice('Pembayaran cashless berhasil dikonfirmasi. Jika halaman cetak tidak muncul otomatis, tekan tombol Cetak pada detail pesanan.')
       }
       setSelectedOrderNumber(order.order_number)
       await refreshOrders(true)
@@ -666,7 +700,11 @@ export default function CashierApp() {
               printPopup.document.close()
               setNotice(message)
             } else if (order.payment_status === 'BERHASIL') {
-              setNotice(`${message} Jika dialog cetak tidak muncul, pilih “Cetak invoice + KOT” pada detail pesanan.`)
+              if (!printViaHiddenFrame(order)) {
+                setNotice(`${message} Jika halaman cetak tidak muncul otomatis, tekan tombol Cetak pada detail pesanan.`)
+              } else {
+                setNotice(message)
+              }
             } else {
               setNotice(message)
             }
