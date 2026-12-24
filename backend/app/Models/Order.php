@@ -128,6 +128,23 @@ class Order extends Model
      * Evaluates start/end boundaries of a Jakarta (WIB) calendar day converted to app timezone
      * so PostgreSQL queries work deterministically even under PgBouncer transaction pooling.
      */
+    public static function wibBounds(\Illuminate\Support\Carbon $start, \Illuminate\Support\Carbon $end): array
+    {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            return [
+                $start->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:sP'),
+                $end->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:sP'),
+            ];
+        }
+
+        $appTz = (string) config('app.timezone', 'Asia/Jakarta');
+
+        return [
+            $start->copy()->setTimezone($appTz),
+            $end->copy()->setTimezone($appTz),
+        ];
+    }
+
     public static function wibDayRange(mixed $date = null): array
     {
         $day = $date instanceof \DateTimeInterface
@@ -136,19 +153,7 @@ class Order extends Model
                 ? \Illuminate\Support\Carbon::parse((string) $date, 'Asia/Jakarta')
                 : now('Asia/Jakarta'));
 
-        if (DB::connection()->getDriverName() === 'pgsql') {
-            return [
-                $day->copy()->startOfDay()->format('Y-m-d H:i:sP'),
-                $day->copy()->endOfDay()->format('Y-m-d H:i:sP'),
-            ];
-        }
-
-        $appTz = (string) config('app.timezone', 'Asia/Jakarta');
-
-        return [
-            $day->copy()->startOfDay()->setTimezone($appTz),
-            $day->copy()->endOfDay()->setTimezone($appTz),
-        ];
+        return static::wibBounds($day->copy()->startOfDay(), $day->copy()->endOfDay());
     }
 
     public static function expirePendingOrders(): int

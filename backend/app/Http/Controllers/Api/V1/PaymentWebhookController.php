@@ -137,7 +137,7 @@ class PaymentWebhookController extends Controller
                         'order_status' => 'DIBATALKAN',
                         'cancelled_at' => $now,
                     ]);
-                    $order->refundRedeemedPointsIfCancelled($previousStatus);
+                    $refunded = $order->refundRedeemedPointsIfCancelled($previousStatus);
 
                     if ($payment) {
                         $payment->update([
@@ -146,11 +146,13 @@ class PaymentWebhookController extends Controller
                         ]);
                     }
 
-                    $order->statusHistory()->create([
-                        'from_status' => $previousStatus,
-                        'to_status' => 'DIBATALKAN',
-                        'reason' => "Pembayaran Midtrans {$transactionStatus}.",
-                    ]);
+                    if (!$refunded) {
+                        $order->statusHistory()->create([
+                            'from_status' => $previousStatus,
+                            'to_status' => 'DIBATALKAN',
+                            'reason' => "Pembayaran Midtrans {$transactionStatus}.",
+                        ]);
+                    }
                 }
             }
 

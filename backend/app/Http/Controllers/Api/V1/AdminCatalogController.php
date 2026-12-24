@@ -31,10 +31,11 @@ class AdminCatalogController extends Controller
 {
     public function dashboard(): JsonResponse
     {
-        $todayStart = today()->startOfDay();
-        $todayEnd = today()->endOfDay();
-        $monthStart = now()->startOfMonth();
-        $monthEnd = now()->endOfMonth();
+        [$todayStart, $todayEnd] = Order::wibDayRange();
+        [$monthStart, $monthEnd] = Order::wibBounds(
+            now('Asia/Jakarta')->startOfMonth(),
+            now('Asia/Jakarta')->endOfMonth()
+        );
 
         return response()->json([
             'stats' => [
@@ -968,11 +969,15 @@ class AdminCatalogController extends Controller
         }
 
         if (!empty($filters['date_from'])) {
-            $baseQuery->where('created_at', '>=', Carbon::parse($filters['date_from'])->startOfDay());
+            $from = Carbon::parse($filters['date_from'], 'Asia/Jakarta')->startOfDay();
+            [$fromBound] = Order::wibBounds($from, $from);
+            $baseQuery->where('created_at', '>=', $fromBound);
         }
 
         if (!empty($filters['date_to'])) {
-            $baseQuery->where('created_at', '<=', Carbon::parse($filters['date_to'])->endOfDay());
+            $to = Carbon::parse($filters['date_to'], 'Asia/Jakarta')->endOfDay();
+            [, $toBound] = Order::wibBounds($to, $to);
+            $baseQuery->where('created_at', '<=', $toBound);
         }
 
         $totalOrders = (clone $baseQuery)->count();

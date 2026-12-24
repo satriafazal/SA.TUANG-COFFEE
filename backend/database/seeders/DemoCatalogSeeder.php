@@ -16,6 +16,10 @@ class DemoCatalogSeeder extends Seeder
     /** Seed real scraped SA.TUANG COFFEE menu catalog (GoFood & GrabFood). */
     public function run(): void
     {
+        if (app()->environment('production') && Product::query()->exists()) {
+            return;
+        }
+
         $manifestPath = database_path('seeders/data/scraped_menu.json');
         $sourceImagesDir = database_path('seeders/data/images');
         $targetImagesDir = storage_path('app/public/products');

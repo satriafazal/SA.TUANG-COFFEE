@@ -29,6 +29,15 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Unhandled app crash:', error, errorInfo)
+    const msg = error?.message ?? ''
+    if (
+      (msg.includes('dynamically imported module') || msg.includes('ChunkLoadError')) &&
+      typeof sessionStorage !== 'undefined' &&
+      !sessionStorage.getItem('satuang-chunk-reload')
+    ) {
+      sessionStorage.setItem('satuang-chunk-reload', '1')
+      window.location.reload()
+    }
   }
 
   render() {

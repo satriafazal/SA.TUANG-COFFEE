@@ -171,11 +171,11 @@ class CashierOrderController extends Controller
         }
 
         if (!empty($filters['q'])) {
-            $term = $filters['q'];
+            $pattern = '%'.mb_strtolower(trim((string) $filters['q'])).'%';
             $query->where(fn (Builder $nested) => $nested
-                ->where('order_number', 'ilike', '%'.$term.'%')
-                ->orWhere('daily_ticket_number', 'ilike', '%'.$term.'%')
-                ->orWhere('customer_name', 'ilike', '%'.$term.'%'));
+                ->whereRaw('LOWER(order_number) LIKE ?', [$pattern])
+                ->orWhereRaw('LOWER(COALESCE(daily_ticket_number, \'\')) LIKE ?', [$pattern])
+                ->orWhereRaw('LOWER(customer_name) LIKE ?', [$pattern]));
         }
 
         $orders = $query->with(['items', 'payments'])
@@ -241,10 +241,11 @@ class CashierOrderController extends Controller
         $orders = Order::query()
             ->where('order_status', 'SELESAI')
             ->when($filters['q'] ?? null, function (Builder $query, string $term): void {
+                $pattern = '%'.mb_strtolower(trim($term)).'%';
                 $query->where(fn (Builder $nested) => $nested
-                    ->where('order_number', 'ilike', '%'.$term.'%')
-                    ->orWhere('daily_ticket_number', 'ilike', '%'.$term.'%')
-                    ->orWhere('customer_name', 'ilike', '%'.$term.'%'));
+                    ->whereRaw('LOWER(order_number) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(COALESCE(daily_ticket_number, \'\')) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(customer_name) LIKE ?', [$pattern]));
             })
             ->with(['items', 'payments'])
             ->orderByDesc('completed_at')
@@ -260,10 +261,11 @@ class CashierOrderController extends Controller
         $orders = Order::query()
             ->where('order_status', 'DIBATALKAN')
             ->when($filters['q'] ?? null, function (Builder $query, string $term): void {
+                $pattern = '%'.mb_strtolower(trim($term)).'%';
                 $query->where(fn (Builder $nested) => $nested
-                    ->where('order_number', 'ilike', '%'.$term.'%')
-                    ->orWhere('daily_ticket_number', 'ilike', '%'.$term.'%')
-                    ->orWhere('customer_name', 'ilike', '%'.$term.'%'));
+                    ->whereRaw('LOWER(order_number) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(COALESCE(daily_ticket_number, \'\')) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(customer_name) LIKE ?', [$pattern]));
             })
             ->with(['items', 'payments'])
             ->orderByDesc('cancelled_at')
