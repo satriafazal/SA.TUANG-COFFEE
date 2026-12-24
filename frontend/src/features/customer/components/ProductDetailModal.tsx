@@ -139,7 +139,8 @@ function ProductDetailModalContent({
           ×
         </button>
 
-        <div className={`detail-modal-visual visual-${selected.visualIndex % 6}`}>
+        <div className="detail-modal-scroll">
+          <div className={`detail-modal-visual visual-${selected.visualIndex % 6}`}>
           {isBundle && <span className="card-badge-paket">PAKET</span>}
           {item.image_path ? (
             <img
@@ -302,6 +303,7 @@ function ProductDetailModalContent({
                 ? `Simpan · ${rupiah(totalPrice)}`
                 : `Tambah · ${rupiah(totalPrice)}`}
             </button>
+          </div>
           </div>
         </div>
       </section>
