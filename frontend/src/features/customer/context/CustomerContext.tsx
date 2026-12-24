@@ -440,6 +440,8 @@ interface CustomerContextType {
   lookupOrder: (event: FormEvent<HTMLFormElement>) => Promise<void>
 
   // Recovery
+  recoveryName: string
+  setRecoveryName: (val: string) => void
   recoveryPhone: string
   setRecoveryPhone: (val: string) => void
   recoveryError: string
@@ -610,6 +612,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const [lookupBusy, setLookupBusy] = useState(false)
   const [lookupResult, setLookupResult] = useState<TrackedOrder['order'] | null>(null)
 
+  const [recoveryName, setRecoveryName] = useState(() => localStorage.getItem('satuang-guest-name') || '')
   const [recoveryPhone, setRecoveryPhone] = useState('')
   const [recoveryError, setRecoveryError] = useState('')
   const [recoveryBusy, setRecoveryBusy] = useState(false)
@@ -851,10 +854,13 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 
     const timer = setInterval(() => {
       void fetchOrders(undefined, true)
+      if (localStorage.getItem('satuang-customer-token')) {
+        void refreshMemberProfile()
+      }
     }, 4000)
 
     return () => clearInterval(timer)
-  }, [screen, orders, fetchOrders])
+  }, [screen, orders, fetchOrders, refreshMemberProfile])
 
   const lines = useMemo(() => Object.values(cart), [cart])
   const itemCount = useMemo(() => lines.reduce((sum, line) => sum + line.quantity, 0), [lines])
@@ -1311,7 +1317,12 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     event.preventDefault()
     setRecoveryError('')
     setRecoveredOrders([])
+    const name = recoveryName.trim()
     const phone = recoveryPhone.trim()
+    if (!name) {
+      setRecoveryError('Masukkan nama pada pesanan untuk verifikasi.')
+      return
+    }
     if (!phone) {
       setRecoveryError('Masukkan nomor HP yang digunakan saat memesan.')
       return
@@ -1319,18 +1330,18 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 
     setRecoveryBusy(true)
     try {
-      const res = await recoverOrdersByPhone(phone)
+      const res = await recoverOrdersByPhone(phone, name)
       setRecoveredOrders(res.orders)
     } catch (error) {
       setRecoveryError(
         error instanceof Error
           ? error.message
-          : 'Tidak ditemukan pesanan dengan nomor HP tersebut.',
+          : 'Tidak ditemukan pesanan dengan nama dan nomor HP tersebut.',
       )
     } finally {
       setRecoveryBusy(false)
     }
-  }, [recoveryPhone])
+  }, [recoveryName, recoveryPhone])
 
   const [completingOrderNumber, setCompletingOrderNumber] = useState<string | null>(null)
 
@@ -1457,6 +1468,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       lookupResult,
       setLookupResult,
       lookupOrder,
+      recoveryName,
+      setRecoveryName,
       recoveryPhone,
       setRecoveryPhone,
       recoveryError,
@@ -1548,6 +1561,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       lookupResult,
       setLookupResult,
       lookupOrder,
+      recoveryName,
       recoveryPhone,
       recoveryError,
       recoveryBusy,

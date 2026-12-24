@@ -6,6 +6,8 @@ import type { CustomerMode, Screen } from '../components/CustomerHeader'
 
 interface OrderRecoveryPageProps {
   sessionMode: CustomerMode
+  recoveryName: string
+  setRecoveryName: (val: string) => void
   recoveryPhone: string
   setRecoveryPhone: (val: string) => void
   recoveryError: string
@@ -20,6 +22,8 @@ interface OrderRecoveryPageProps {
 
 export function OrderRecoveryPage({
   sessionMode,
+  recoveryName,
+  setRecoveryName,
   recoveryPhone,
   setRecoveryPhone,
   recoveryError,
@@ -51,6 +55,18 @@ export function OrderRecoveryPage({
         onSubmit={recoverOrder}
       >
         <label>
+          Nama pada pesanan
+          <input
+            type="text"
+            autoComplete="name"
+            required
+            maxLength={160}
+            value={recoveryName}
+            onChange={(event) => setRecoveryName(event.target.value)}
+            placeholder="Nama yang dicantumkan saat checkout"
+          />
+        </label>
+        <label>
           Nomor HP
           <input
             type="tel"
@@ -62,7 +78,7 @@ export function OrderRecoveryPage({
           />
         </label>
         <p className="field-help">
-          Pencarian mencocokkan nomor HP di server pusat (mendukung awalan 08 atau +62).
+          Demi keamanan, pencarian mencocokkan nama pemesan dan nomor HP di server pusat (mendukung awalan 08 atau +62).
         </p>
 
         {recoveryError && (

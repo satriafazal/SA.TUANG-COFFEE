@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Banner;
 use App\Models\Bundle;
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 
@@ -50,9 +51,13 @@ class MenuController extends Controller
                 'is_available',
             ]);
 
-        $now = now();
+        $now = Order::wibTimestamp(now('Asia/Jakarta'));
         $bundles = Bundle::query()
             ->where('is_active', true)
+            ->where(function ($query): void {
+                $query->whereNull('category_id')
+                    ->orWhereHas('category', fn ($category) => $category->where('is_active', true));
+            })
             ->where(function ($query) use ($now): void {
                 $query->whereNull('starts_at')->orWhere('starts_at', '<=', $now);
             })

@@ -519,7 +519,7 @@ class AdminCatalogController extends Controller
             ->with([
                 'category:id,parent_id,name,slug',
                 'products' => function ($query) {
-                    $query->select('products.id', 'products.name', 'products.price', 'products.item_type', 'products.is_available', 'products.is_active');
+                    $query->select('products.id', 'products.name', 'products.price', 'products.item_type', 'products.is_available', 'products.is_active', 'products.deleted_at');
                 },
             ])
             ->orderBy('name')
@@ -539,7 +539,7 @@ class AdminCatalogController extends Controller
             'image_path' => ['nullable', 'string', 'max:255'],
             'is_active' => ['sometimes', 'boolean'],
             'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'ends_at' => ['nullable', 'date', Rule::when($request->filled('starts_at'), 'after_or_equal:starts_at')],
             'components' => ['required', 'array', 'min:1'],
             'components.*.product_id' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')->whereNull('deleted_at')],
             'components.*.quantity' => ['required', 'integer', 'min:1', 'max:100'],
@@ -583,7 +583,7 @@ class AdminCatalogController extends Controller
             'image_path' => ['nullable', 'string', 'max:255'],
             'is_active' => ['sometimes', 'boolean'],
             'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'ends_at' => ['nullable', 'date', Rule::when($request->filled('starts_at'), 'after_or_equal:starts_at')],
             'components' => ['required', 'array', 'min:1'],
             'components.*.product_id' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')->whereNull('deleted_at')],
             'components.*.quantity' => ['required', 'integer', 'min:1', 'max:100'],
@@ -662,7 +662,7 @@ class AdminCatalogController extends Controller
             'max_discount' => ['nullable', 'numeric', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
             'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'ends_at' => ['nullable', 'date', Rule::when($request->filled('starts_at'), 'after_or_equal:starts_at')],
         ]);
 
         $data['code'] = strtoupper(trim($data['code']));
@@ -704,7 +704,7 @@ class AdminCatalogController extends Controller
             'max_discount' => ['nullable', 'numeric', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
             'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'ends_at' => ['nullable', 'date', Rule::when($request->filled('starts_at'), 'after_or_equal:starts_at')],
         ]);
 
         $data['code'] = strtoupper(trim($data['code']));

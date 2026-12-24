@@ -129,7 +129,11 @@ const dateTime = (value: string) => new Intl.DateTimeFormat('id-ID', { timeZone:
 
 function toWibDateTimeLocal(iso?: string | null): string {
   if (!iso) return ''
-  const parsed = new Date(iso)
+  const raw = iso.trim()
+  const normalized = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(raw)
+    ? `${raw.replace(' ', 'T')}Z`
+    : raw
+  const parsed = new Date(normalized)
   if (Number.isNaN(parsed.getTime())) return ''
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Jakarta',
@@ -874,6 +878,12 @@ export default function AdminApp() {
       setError('Wajib melampirkan foto/gambar paket menu.')
       return
     }
+    const bundleStartsAt = fromWibDateTimeLocal(bundleDraft.starts_at)
+    const bundleEndsAt = fromWibDateTimeLocal(bundleDraft.ends_at)
+    if (bundleStartsAt && bundleEndsAt && Date.parse(bundleEndsAt) < Date.parse(bundleStartsAt)) {
+      setError('Waktu selesai paket harus sama atau setelah waktu mulai.')
+      return
+    }
     setBusyId(bundleEditor ? bundleEditor.id : -1)
     setError('')
     setNotice('')
@@ -884,8 +894,8 @@ export default function AdminApp() {
       price: Number(bundleDraft.price),
       image_path: bundleDraft.image_path.trim() || null,
       is_active: bundleDraft.is_active,
-      starts_at: fromWibDateTimeLocal(bundleDraft.starts_at),
-      ends_at: fromWibDateTimeLocal(bundleDraft.ends_at),
+      starts_at: bundleStartsAt,
+      ends_at: bundleEndsAt,
       components: bundleDraft.components,
     }
     try {
@@ -947,6 +957,12 @@ export default function AdminApp() {
 
   async function savePromotion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const promoStartsAt = fromWibDateTimeLocal(promotionDraft.starts_at)
+    const promoEndsAt = fromWibDateTimeLocal(promotionDraft.ends_at)
+    if (promoStartsAt && promoEndsAt && Date.parse(promoEndsAt) < Date.parse(promoStartsAt)) {
+      setError('Waktu selesai promo harus sama atau setelah waktu mulai.')
+      return
+    }
     setBusyId(promotionEditor ? promotionEditor.id : -1)
     setError('')
     setNotice('')
@@ -959,8 +975,8 @@ export default function AdminApp() {
       min_spend: Number(promotionDraft.min_spend) || 0,
       max_discount: promotionDraft.discount_type === 'fixed' ? null : (promotionDraft.max_discount ? Number(promotionDraft.max_discount) : null),
       is_active: promotionDraft.is_active,
-      starts_at: fromWibDateTimeLocal(promotionDraft.starts_at),
-      ends_at: fromWibDateTimeLocal(promotionDraft.ends_at),
+      starts_at: promoStartsAt,
+      ends_at: promoEndsAt,
     }
     try {
       if (promotionEditor) await updateAdminPromotion(promotionEditor.id, input)

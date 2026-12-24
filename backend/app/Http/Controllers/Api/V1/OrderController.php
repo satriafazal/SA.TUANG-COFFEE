@@ -248,6 +248,7 @@ class OrderController extends Controller
         $customerId = $user instanceof Customer ? $user->id : null;
 
         $isOwner = false;
+        $authorizedByNameOnly = false;
         if ($customerId && $order->customer_id === $customerId) {
             $isOwner = true;
         } elseif (!$order->customer_id && $order->guest_device_token && $deviceToken && $order->guest_device_token === $deviceToken) {
@@ -258,6 +259,7 @@ class OrderController extends Controller
             && strcasecmp(trim((string) $order->customer_name), trim((string) $request->input('customer_name'))) === 0
         ) {
             $isOwner = true;
+            $authorizedByNameOnly = true;
         }
 
         if (!$isOwner) {
@@ -267,24 +269,42 @@ class OrderController extends Controller
         $snapService = app(\App\Services\Payments\MidtransSnapService::class);
         $updated = $snapService->syncOrderStatus($order);
 
+        $freshOrder = $order->fresh()->load(['items', 'payments']);
+        if ($authorizedByNameOnly) {
+            $freshOrder->makeHidden(['guest_device_token', 'customer_phone']);
+        }
+
         return response()->json([
-            'order' => $order->fresh()->load(['items', 'payments']),
+            'order' => $freshOrder,
             'message' => $updated ? 'Status pembayaran berhasil diperbarui.' : 'Status pembayaran masih menunggu.',
         ]);
     }
 
     public function recover(Request $request): JsonResponse
     {
+        $request->merge([
+            'customer_name' => trim((string) $request->input('customer_name', '')),
+        ]);
+
         $validated = $request->validate([
             'phone' => ['required', 'string', 'max:32'],
+            'customer_name' => ['required', 'string', 'max:160'],
         ], [
             'phone.required' => 'Masukkan nomor HP yang digunakan saat memesan.',
+            'customer_name.required' => 'Masukkan nama pada pesanan untuk verifikasi.',
         ]);
 
         $normalized = Order::normalizeIndonesianPhone($validated['phone']);
         if (!$normalized || !preg_match('/^08[0-9]{8,12}$/', $normalized)) {
             return response()->json([
                 'message' => 'Format nomor HP tidak valid. Gunakan nomor yang diawali 08 (contoh: 08123456789).',
+            ], 422);
+        }
+
+        $customerName = trim($validated['customer_name']);
+        if ($customerName === '') {
+            return response()->json([
+                'message' => 'Masukkan nama pada pesanan untuk verifikasi.',
             ], 422);
         }
 
@@ -298,6 +318,7 @@ class OrderController extends Controller
         $rawTrimmed = trim($validated['phone']);
         $orders = Order::query()
             ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->whereRaw('LOWER(TRIM(customer_name)) = LOWER(?)', [$customerName])
             ->where(function ($query) use ($normalized, $rawTrimmed): void {
                 $query->where('customer_phone', $normalized)
                     ->orWhere('customer_phone', $rawTrimmed);
@@ -316,7 +337,7 @@ class OrderController extends Controller
 
         if ($orders->isEmpty()) {
             return response()->json([
-                'message' => 'Tidak ditemukan pesanan dalam 7 hari terakhir dengan nomor HP tersebut.',
+                'message' => 'Tidak ditemukan pesanan dalam 7 hari terakhir yang cocok dengan nomor HP dan nama tersebut.',
             ], 404);
         }
 

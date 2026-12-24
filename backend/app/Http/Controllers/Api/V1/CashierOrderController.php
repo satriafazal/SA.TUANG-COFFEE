@@ -56,7 +56,9 @@ class CashierOrderController extends Controller
         $bundles = Bundle::query()
             ->with([
                 'category:id,name,slug',
-                'components.product:id,name,price,item_type,is_available',
+                'components.product' => fn ($query) => $query
+                    ->withTrashed()
+                    ->select(['id', 'name', 'price', 'item_type', 'is_available', 'is_active', 'deleted_at']),
             ])
             ->orderBy('name')
             ->get(['id', 'category_id', 'name', 'slug', 'description', 'price', 'starts_at', 'ends_at', 'is_active', 'image_path']);
@@ -121,7 +123,11 @@ class CashierOrderController extends Controller
                 ->firstOrFail();
             $bundle->update(['is_active' => $data['is_active']]);
 
-            return $bundle->fresh()->load(['components.product:id,name,price,item_type,is_available']);
+            return $bundle->fresh()->load([
+                'components.product' => fn ($query) => $query
+                    ->withTrashed()
+                    ->select(['id', 'name', 'price', 'item_type', 'is_available', 'is_active', 'deleted_at']),
+            ]);
         }, 3);
 
         return response()->json(['bundle' => $bundle]);
@@ -213,9 +219,7 @@ class CashierOrderController extends Controller
             ], 422);
         }
 
-        $data['customer_phone'] = isset($data['customer_phone']) && trim($data['customer_phone']) !== ''
-            ? trim($data['customer_phone'])
-            : null;
+        $data['customer_phone'] = Order::normalizeIndonesianPhone($data['customer_phone'] ?? null);
         $data['payment_method'] = Str::lower($data['payment_method']);
 
         $idempotencyKey = $request->header('Idempotency-Key');
@@ -411,7 +415,7 @@ class CashierOrderController extends Controller
     public function updatePreparationGroupStatus(Request $request, string $orderNumber): JsonResponse
     {
         $data = $request->validate([
-            'item_type' => ['required', 'string', 'max:16'],
+            'item_type' => ['required', 'string', 'in:drink,food,other'],
             'status' => ['required', 'string', 'in:DIPROSES,SIAP'],
         ]);
 

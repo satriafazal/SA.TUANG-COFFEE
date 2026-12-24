@@ -180,6 +180,8 @@ export function RecoveryRoute() {
   return (
     <OrderRecoveryPage
       sessionMode={c.sessionMode}
+      recoveryName={c.recoveryName}
+      setRecoveryName={c.setRecoveryName}
       recoveryPhone={c.recoveryPhone}
       setRecoveryPhone={c.setRecoveryPhone}
       recoveryError={c.recoveryError}

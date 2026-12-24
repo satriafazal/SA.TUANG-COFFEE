@@ -624,31 +624,81 @@ class ProductionHardeningTest extends TestCase
             ->assertJsonPath('order.order_status', 'SELESAI');
     }
 
-    public function test_recover_orders_by_phone_normalizes_indonesian_formats_and_returns_recent_orders(): void
+    public function test_recover_orders_by_phone_requires_matching_name_and_handles_indonesian_formats(): void
     {
-        Order::create([
-            'order_number' => 'ST-261224-REC1',
-            'daily_ticket_number' => '#022',
+        $cashier = User::create([
+            'name' => 'Kasir Rec',
+            'email' => 'kasir.rec@satuang.id',
+            'password' => Hash::make('password123'),
+            'role' => 'cashier',
+            'is_active' => true,
+        ]);
+        $category = Category::create(['name' => 'Kopi', 'slug' => 'kopi-rec', 'is_active' => true]);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Kopi Susu',
+            'slug' => 'kopi-susu-rec',
+            'item_type' => 'drink',
+            'price' => '25000.00',
+            'is_active' => true,
+            'is_available' => true,
+        ]);
+
+        // Walk-in cashier order stores normalized Indonesian phone (+6208... -> 08...)
+        Sanctum::actingAs($cashier, ['*']);
+        $walkinRes = $this->postJson('/api/v1/cashier/orders', [
+            'customer_name' => 'Raka Recovery',
+            'customer_phone' => '+62 0812-3333-9999',
+            'payment_method' => 'cash',
+            'confirm_immediately' => true,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 1],
+            ],
+        ])->assertCreated();
+        $orderNumber = $walkinRes->json('order.order_number');
+        $this->assertSame('081233339999', $walkinRes->json('order.customer_phone'));
+
+        // Public web order for sync-payment PII privacy check
+        $webOrder = Order::create([
+            'order_number' => 'ST-261224-WEBREC',
+            'daily_ticket_number' => '#023',
             'customer_name' => 'Raka Recovery',
             'customer_phone' => '081233339999',
-            'guest_device_token' => 'device-old',
-            'order_status' => 'SEDANG_DIBUAT',
-            'payment_status' => 'BERHASIL',
+            'guest_device_token' => 'secret-device-tok',
+            'order_status' => 'MENUNGGU_PEMBAYARAN',
+            'payment_status' => 'MENUNGGU',
             'payment_method' => 'cash',
             'subtotal' => '25000.00',
             'total' => '25000.00',
         ]);
 
-        $this->getJson('/api/v1/orders/recover?phone=abc')
+        auth()->forgetGuards();
+
+        // Missing customer_name -> 422 (prevents phone enumeration)
+        $this->getJson('/api/v1/orders/recover?phone=081233339999')
             ->assertStatus(422);
 
-        $this->getJson('/api/v1/orders/recover?phone=089999999999')
+        // Wrong customer_name -> 404
+        $this->getJson('/api/v1/orders/recover?phone=081233339999&customer_name=Bukan%20Raka')
             ->assertStatus(404);
 
-        $this->getJson('/api/v1/orders/recover?phone=' . urlencode('+62 812-3333-9999'))
+        // Invalid phone format -> 422
+        $this->getJson('/api/v1/orders/recover?phone=abc&customer_name=Raka%20Recovery')
+            ->assertStatus(422);
+
+        // Valid phone (+62 812...) + matching case-insensitive customer_name -> 200
+        $this->getJson('/api/v1/orders/recover?phone=' . urlencode('+62 812-3333-9999') . '&customer_name=' . urlencode('raka recovery'))
             ->assertOk()
-            ->assertJsonCount(1, 'orders')
-            ->assertJsonPath('orders.0.order_number', 'ST-261224-REC1');
+            ->assertJsonCount(2, 'orders')
+            ->assertJsonFragment(['order_number' => $orderNumber])
+            ->assertJsonFragment(['order_number' => $webOrder->order_number]);
+
+        // Cross-device sync-payment via customer_name hides guest_device_token and customer_phone
+        $syncRes = $this->postJson("/api/v1/orders/{$webOrder->order_number}/sync-payment", [
+            'customer_name' => 'raka recovery',
+        ])->assertOk();
+        $this->assertArrayNotHasKey('guest_device_token', $syncRes->json('order'));
+        $this->assertArrayNotHasKey('customer_phone', $syncRes->json('order'));
     }
 
     public function test_expire_pending_orders_marks_pending_payments_as_expired(): void
@@ -717,5 +767,68 @@ class ProductionHardeningTest extends TestCase
                 ['product_id' => $product->id, 'quantity' => 1],
             ],
         ])->assertStatus(422);
+    }
+
+    public function test_open_start_bundle_with_ends_at_only_and_cashier_bundle_component_visibility(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Date',
+            'email' => 'admin.date@satuang.id',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+        $cashier = User::create([
+            'name' => 'Kasir Vis',
+            'email' => 'kasir.vis@satuang.id',
+            'password' => Hash::make('password123'),
+            'role' => 'cashier',
+            'is_active' => true,
+        ]);
+        $category = Category::create(['name' => 'Kopi', 'slug' => 'kopi-vis', 'is_active' => true]);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'V60',
+            'slug' => 'v60-vis',
+            'item_type' => 'drink',
+            'price' => '28000.00',
+            'is_active' => false,
+            'is_available' => true,
+        ]);
+
+        // Attach via DB directly then soft-delete/deactivate check, or test open-start ends_at with an active product first
+        $activeProd = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Tubruk',
+            'slug' => 'tubruk-vis',
+            'item_type' => 'drink',
+            'price' => '18000.00',
+            'is_active' => true,
+            'is_available' => true,
+        ]);
+
+        Sanctum::actingAs($admin, ['*']);
+        $bundleRes = $this->postJson('/api/v1/admin/bundles', [
+            'name' => 'Paket Tanpa Mulai',
+            'price' => 35000,
+            'starts_at' => null,
+            'ends_at' => now()->addDay()->toIso8601String(),
+            'components' => [
+                ['product_id' => $activeProd->id, 'quantity' => 1],
+            ],
+        ])->assertCreated();
+
+        $activeProd->update(['is_active' => false]);
+        $activeProd->delete();
+
+        $this->getJson('/api/v1/admin/bundles')
+            ->assertOk()
+            ->assertJsonPath('bundles.0.products.0.id', $activeProd->id);
+
+        Sanctum::actingAs($cashier, ['*']);
+        $cashierProductsRes = $this->getJson('/api/v1/cashier/products')->assertOk();
+        $this->assertFalse($cashierProductsRes->json('bundles.0.components.0.product.is_active'));
+        $this->assertNotNull($cashierProductsRes->json('bundles.0.components.0.product.deleted_at'));
+        $this->assertIsInt($bundleRes->json('bundle.id'));
     }
 }
