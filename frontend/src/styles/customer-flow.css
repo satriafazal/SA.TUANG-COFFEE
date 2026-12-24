@@ -207,6 +207,32 @@
   font-size: 11px;
   color: #818079;
 }
+.about-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 26px;
+}
+.about-pillar {
+  background: #f5f2eb;
+  border: 1.5px solid var(--ink);
+  padding: 16px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.pillar-label {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.about-pillar p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #55544e;
+  margin: 0;
+}
 .landing-menu {
   padding: 60px clamp(20px, 6vw, 92px);
   background: var(--ink);
@@ -329,6 +355,11 @@
   gap: 18px;
   flex-wrap: wrap;
   margin-top: 22px;
+}
+.location-hours {
+  font-size: 12px;
+  color: #4f4e49;
+  margin-top: -4px;
 }
 .text-link {
   font-size: 11px;
@@ -1595,6 +1626,11 @@
   .landing-about p,
   .landing-location p {
     font-size: 12px;
+  }
+  .about-pillars {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 18px;
   }
   .landing-menu {
     padding: 38px 17px;

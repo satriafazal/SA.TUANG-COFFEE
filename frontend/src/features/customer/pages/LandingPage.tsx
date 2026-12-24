@@ -12,6 +12,12 @@ interface LandingPageProps {
   moveTo: (screen: Screen) => void
 }
 
+const SIGNATURE_SLUGS = [
+  'sa-tuang-bken',
+  'spaghetti-creamy-chicken-mushroom',
+  'sa-tuang-brame',
+]
+
 export function LandingPage({
   banners,
   menu,
@@ -21,21 +27,32 @@ export function LandingPage({
   startOrdering,
   moveTo,
 }: LandingPageProps) {
+  const featuredMenu = (() => {
+    const picked = SIGNATURE_SLUGS
+      .map((slug) => menu.find((item) => item.slug === slug))
+      .filter((item): item is Product => Boolean(item))
+    if (picked.length === 3) return picked
+    const usedIds = new Set(picked.map((item) => item.id))
+    return [...picked, ...menu.filter((item) => !usedIds.has(item.id))].slice(0, 3)
+  })()
+
   return (
     <section className="landing-page">
       <div className="landing-hero">
         <div className="landing-copy">
           <span className="eyebrow">
-            <i /> BANJAR WIJAYA · TANGERANG
+            <i /> BANJAR WIJAYA · CIPONDOH, TANGERANG · EST. 2021
           </span>
           <h1>
             Satu tuang,
             <br />
-            <em>satu jeda.</em>
+            <em>satu cerita.</em>
           </h1>
           <p>
-            Ruang singgah untuk menikmati kopi, makanan, dan waktu bersama.
-            Temukan suasana SA.TUANG COFFEE Banjar Wijaya.
+            Kedai kopi berkonsep industrial outdoor di Banjar Wijaya sejak
+            Maret 2021. Berasal dari bahasa Minang yang berarti &ldquo;Satu
+            Tuang&rdquo;—menghadirkan dedikasi di setiap racikan kopi dan
+            sajian hangat.
           </p>
           <div className="landing-actions">
             <button className="button button-accent" onClick={startOrdering}>
@@ -53,26 +70,27 @@ export function LandingPage({
           </div>
           <div className="landing-meta">
             <span>SA.TUANG COFFEE</span>
-            <span>INDUSTRIAL · OUTDOOR · EVERYDAY</span>
+            <span>INDUSTRIAL · OUTDOOR · SEMEN EKSPOS</span>
+            <span>BUKA SETIAP HARI · 10.00 – 22.00 WIB</span>
           </div>
         </div>
 
         <div
           className="landing-art"
           role="img"
-          aria-label="Ilustrasi kopi dalam suasana industrial"
+          aria-label="Ilustrasi kopi SA.TUANG Coffee dalam suasana industrial Banjar Wijaya"
         >
           <span className="art-label">
-            ONE
+            SA.TUANG
             <br />
-            POUR
+            EST. 2021
           </span>
           <div className="landing-sun" />
           <div className="landing-cup">
             <span>✳</span>
           </div>
-          <span className="art-caption">BREWED FOR A LITTLE PAUSE</span>
-          <span className="art-side">BANJAR WIJAYA · TANGERANG</span>
+          <span className="art-caption">SATU TUANG · INDUSTRIAL OUTDOOR</span>
+          <span className="art-side">BANJAR WIJAYA · CIPONDOH</span>
         </div>
       </div>
 
@@ -98,33 +116,62 @@ export function LandingPage({
       )}
 
       <section id="about" className="landing-about">
-        <div className="section-kicker">01 — TENTANG KAMI</div>
+        <div className="section-kicker">01 — FILOSOFI &amp; PROFIL</div>
         <div>
           <h2>
-            Ruang untuk
+            Dari bahasa Minang,
             <br />
-            <em>berhenti sebentar.</em>
+            <em>&ldquo;Satu Tuang&rdquo;.</em>
           </h2>
           <p>
-            SA.TUANG menghadirkan kopi dan sajian untuk menemani jeda—dengan suasana
-            industrial dan area terbuka di Banjar Wijaya. Datang untuk secangkir
-            kopi, tinggal untuk kebersamaan.
+            Didirikan pada Maret 2021 oleh Wahyu Henry Hertanto bersama
+            rekan-rekannya, SA.TUANG Coffee lahir dari kata bahasa Padang/Minang
+            yang berarti &ldquo;Satu Tuang&rdquo;—sebagai wujud komitmen untuk
+            menyajikan kualitas rasa terbaik di setiap tuangan kopi bagi
+            pelanggan.
           </p>
-          <p className="small-copy">
-            “Sa.Tuang” dimaknai sebagai “One Pour”—satu tuang yang membuka ruang
-            untuk menikmati momen.
+          <p>
+            Mengusung gaya industrial modern dengan dominasi area outdoor
+            beraksen semen ekspos di Banjar Wijaya, Cipondoh, kedai ini tumbuh
+            menjadi ruang singgah anak muda, tempat berkumpul komunitas, hingga
+            lokasi acara live music dan kompetisi manual brew.
           </p>
+          <div className="about-pillars">
+            <article className="about-pillar">
+              <span className="pillar-label">BERDIRI MARET 2021</span>
+              <p>
+                Dirintis Wahyu Henry Hertanto &amp; tim di Cipondoh hingga
+                berkembang menjadi kedai andalan warga Tangerang.
+              </p>
+            </article>
+            <article className="about-pillar">
+              <span className="pillar-label">FILOSOFI &ldquo;SATU TUANG&rdquo;</span>
+              <p>
+                Ketulusan meracik signature coffee (BKEN &amp; BRAME), espresso
+                based, non-coffee, hingga sajian dapur hangat.
+              </p>
+            </article>
+            <article className="about-pillar">
+              <span className="pillar-label">INDUSTRIAL &amp; KOMUNITAS</span>
+              <p>
+                Area outdoor semen ekspos yang luas dan nyaman untuk santai,
+                bekerja, acara ulang tahun, hingga live music.
+              </p>
+            </article>
+          </div>
         </div>
       </section>
 
       <section id="menu-preview" className="landing-menu">
         <div className="landing-menu-head">
           <div>
-            <span className="eyebrow light">DARI BAR KAMI</span>
+            <span className="eyebrow light">DARI BAR &amp; DAPUR KAMI</span>
             <h2>
-              Kenali menu pilihan<span className="accent-dot">.</span>
+              Kenali menu andalan<span className="accent-dot">.</span>
             </h2>
-            <p>Jelajahi sajian sebelum memulai pemesanan.</p>
+            <p>
+              Signature Coffee, Coffee Based, Non Coffee, hingga Pasta &amp; Rice Bowl favorit pelanggan.
+            </p>
           </div>
           <button
             className="button button-outline-light"
@@ -140,7 +187,7 @@ export function LandingPage({
           <div className="notice error">Menu belum dapat dimuat. {loadError}</div>
         ) : (
           <div className="landing-menu-grid">
-            {menu.slice(0, 3).map((product, index) => (
+            {featuredMenu.map((product, index) => (
               <article
                 className="preview-card"
                 key={product.id}
@@ -178,7 +225,7 @@ export function LandingPage({
                 <div className="preview-info">
                   <small>{product.category?.name ?? 'Menu'}</small>
                   <h3>{product.name}</h3>
-                  <p>{product.description || 'Sajian dari SA.TUANG COFFEE.'}</p>
+                  <p>{product.description || 'Sajian andalan dari SA.TUANG COFFEE.'}</p>
                 </div>
               </article>
             ))}
@@ -188,17 +235,25 @@ export function LandingPage({
 
       <section id="location" className="landing-location">
         <div>
-          <span className="eyebrow">KUNJUNGI KAMI</span>
+          <span className="eyebrow">KUNJUNGI KEDAI KAMI</span>
           <h2>
             SA.TUANG COFFEE
             <br />
             <em>Banjar Wijaya</em>
           </h2>
-          <p>Jl. Wijaya Kusuma, Banjar Wijaya, Cipondoh, Kota Tangerang</p>
+          <p>
+            Perumahan Banjar Wijaya, Blok A30 Kav. 03, Jl. Wijaya Kusuma
+            RT.005/RW.010, Poris Plawad Indah, Kec. Cipondoh, Kota Tangerang,
+            Banten 15141.
+          </p>
+          <p className="location-hours">
+            Buka setiap hari pukul <strong>10.00 – 22.00 WIB</strong> · Tersedia
+            langsung di kedai, GrabFood, &amp; GoFood.
+          </p>
           <div className="location-actions">
             <a
               className="button button-dark"
-              href="https://maps.google.com/?q=SA.TUANG+COFFEE+Banjar+Wijaya"
+              href="https://www.google.com/maps/search/?api=1&query=-6.188973689016278,106.65835496038197"
               target="_blank"
               rel="noreferrer"
             >
@@ -215,22 +270,26 @@ export function LandingPage({
           </div>
         </div>
         <div className="location-note">
-          <span>SA.TUANG</span>
+          <span>SA.TUANG COFFEE · EST. 2021</span>
           <strong>
             Banjar Wijaya
             <br />
-            Tangerang
+            Cipondoh, Tangerang
           </strong>
-          <small>Ruang kopi, jeda, dan cerita.</small>
+          <small>
+            Setiap hari · 10.00 – 22.00 WIB
+            <br />
+            GrabFood ★ 4.8 (165+) · GoFood ★ 4.4 (112+)
+          </small>
         </div>
       </section>
 
       <section className="landing-last-cta">
-        <span className="eyebrow light">SIAP MENIKMATI JEDA?</span>
+        <span className="eyebrow light">SIAP MENIKMATI SATU TUANG?</span>
         <h2>
-          Pilih cara memesan
+          Pesan langsung dari meja
           <br />
-          yang paling nyaman.
+          atau bawa pulang.
         </h2>
         <button className="button button-accent" onClick={startOrdering}>
           Pesan Sekarang <span>↗</span>
