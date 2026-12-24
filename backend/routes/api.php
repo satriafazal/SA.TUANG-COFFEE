@@ -15,13 +15,13 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function (): void {
     Route::get('/menu', [MenuController::class, 'index'])->name('api.v1.menu.index');
     Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:30,1')->name('api.v1.orders.store');
-    Route::get('/orders/my-orders', [OrderController::class, 'myOrders'])->name('api.v1.orders.my-orders');
+    Route::get('/orders/my-orders', [OrderController::class, 'myOrders'])->middleware('throttle:60,1')->name('api.v1.orders.my-orders');
     Route::post('/promotions/validate', [OrderController::class, 'validatePromo'])->middleware('throttle:30,1')->name('api.v1.promotions.validate');
     Route::get('/loyalty/settings', [LoyaltyController::class, 'settings'])->name('api.v1.loyalty.settings');
     Route::get('/orders/{orderNumber}/status', [TrackOrderController::class, 'show'])->middleware('throttle:60,1')->name('api.v1.orders.status');
     Route::post('/orders/{orderNumber}/complete', [OrderController::class, 'complete'])->middleware('throttle:30,1')->name('api.v1.orders.complete');
     Route::post('/orders/{orderNumber}/sync-payment', [OrderController::class, 'syncPayment'])->middleware('throttle:30,1')->name('api.v1.orders.sync-payment');
-    Route::post('/payments/midtrans-webhook', [PaymentWebhookController::class, 'handle'])->name('api.v1.payments.midtrans-webhook');
+    Route::post('/payments/midtrans-webhook', [PaymentWebhookController::class, 'handle'])->middleware('throttle:120,1')->name('api.v1.payments.midtrans-webhook');
 
     Route::post('/members/register', [MemberAuthController::class, 'register'])->middleware('throttle:15,1')->name('api.v1.members.register');
     Route::post('/members/login', [MemberAuthController::class, 'login'])->middleware('throttle:20,1')->name('api.v1.members.login');

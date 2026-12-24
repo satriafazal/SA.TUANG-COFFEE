@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CustomerBundle, Product, ProductAddon } from '../../../types'
 import { rupiah } from '../../../utils/formatters'
+import { resolveMediaUrl } from '../../../utils/media'
 
 export type SelectedMenuItem =
   | { kind: 'product'; product: Product; visualIndex: number }
@@ -144,7 +145,7 @@ function ProductDetailModalContent({
           {isBundle && <span className="card-badge-paket">PAKET</span>}
           {item.image_path ? (
             <img
-              src={item.image_path}
+              src={resolveMediaUrl(item.image_path)}
               alt={item.name}
               onError={(e) => {
                 ;(e.currentTarget as HTMLImageElement).style.display = 'none'

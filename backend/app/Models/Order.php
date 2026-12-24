@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Order extends Model
 {
@@ -94,7 +95,7 @@ class Order extends Model
         return null;
     }
 
-    public function refundRedeemedPointsIfCancelled(): bool
+    public function refundRedeemedPointsIfCancelled(?string $previousStatus = null): bool
     {
         if ($this->points_redeemed > 0 && $this->customer_id) {
             $snapshot = $this->pricing_snapshot ?? [];
@@ -111,7 +112,7 @@ class Order extends Model
                 $this->update(['pricing_snapshot' => $snapshot]);
 
                 $this->statusHistory()->create([
-                    'from_status' => $this->order_status,
+                    'from_status' => $previousStatus ?? 'MENUNGGU_PEMBAYARAN',
                     'to_status' => 'DIBATALKAN',
                     'reason' => "Pengembalian {$this->points_redeemed} poin loyalitas karena pesanan dibatalkan/kedaluwarsa.",
                 ]);
@@ -125,21 +126,47 @@ class Order extends Model
 
     public static function expirePendingOrders(): int
     {
-        $expired = static::query()
+        $expiredIds = static::query()
             ->where('order_status', 'MENUNGGU_PEMBAYARAN')
             ->where('payment_status', 'MENUNGGU')
             ->whereNotNull('expires_at')
             ->where('expires_at', '<', now())
-            ->get();
+            ->pluck('id');
 
         $count = 0;
-        foreach ($expired as $order) {
-            $order->update([
-                'order_status' => 'DIBATALKAN',
-                'cancelled_at' => now(),
-            ]);
-            $order->refundRedeemedPointsIfCancelled();
-            $count++;
+        foreach ($expiredIds as $orderId) {
+            $cancelled = DB::transaction(function () use ($orderId): bool {
+                $order = static::query()->whereKey($orderId)->lockForUpdate()->first();
+                if (
+                    !$order
+                    || $order->order_status !== 'MENUNGGU_PEMBAYARAN'
+                    || $order->payment_status !== 'MENUNGGU'
+                ) {
+                    return false;
+                }
+
+                $previousStatus = $order->order_status;
+                $order->update([
+                    'order_status' => 'DIBATALKAN',
+                    'payment_status' => 'GAGAL',
+                    'cancelled_at' => now(),
+                ]);
+
+                $refunded = $order->refundRedeemedPointsIfCancelled($previousStatus);
+                if (!$refunded) {
+                    $order->statusHistory()->create([
+                        'from_status' => $previousStatus,
+                        'to_status' => 'DIBATALKAN',
+                        'reason' => 'Pesanan dibatalkan otomatis karena melewati batas waktu pembayaran.',
+                    ]);
+                }
+
+                return true;
+            }, 3);
+
+            if ($cancelled) {
+                $count++;
+            }
         }
 
         return $count;

@@ -15,10 +15,13 @@ class CashierUserSeeder extends Seeder
         $email = mb_strtolower(trim((string) (config('services.cashier_seed.email') ?: 'kasir@satuang.test')));
         $password = config('services.cashier_seed.password') ?: 'kasir123';
 
-        $existing = User::query()->where('email', $email)->first();
+        $existing = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
         if ($existing) {
             if ($existing->role !== 'cashier') {
                 throw new RuntimeException('Email staf sudah digunakan oleh akun lain; seeder tidak mengubah akun yang ada.');
+            }
+            if (app()->environment('production')) {
+                return;
             }
 
             $existing->update([

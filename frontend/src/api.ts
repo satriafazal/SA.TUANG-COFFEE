@@ -1,6 +1,20 @@
 import type { OrderReceipt, Product, ProductAddon, ProductOptionGroup, Category, TrackedOrder, CustomerBundle, CustomerProfile, CustomerOrderRecord } from './types'
 
-const API_ROOT = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
+const API_ROOT = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1')
+  .trim()
+  .replace(/\/+$/, '')
+
+function notifyAuthExpired(scope: 'staff' | 'customer') {
+  if (scope === 'staff') {
+    localStorage.removeItem('satuang-token')
+    localStorage.removeItem('satuang-staff')
+  } else {
+    localStorage.removeItem('satuang-customer-token')
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('satuang:auth-expired', { detail: { scope } }))
+  }
+}
 
 function sanitizeErrorMessage(rawMessage: unknown, fallback: string): string {
   if (!rawMessage || typeof rawMessage !== 'string') return fallback
@@ -24,7 +38,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     path.startsWith('/admin') ||
     path.startsWith('/cashier') ||
     path.startsWith('/auth')
-  const token = isStaffPath ? staffToken : customerToken
+  const isPublicPromoPath = path === '/promotions/validate'
+  const token = isStaffPath ? staffToken : isPublicPromoPath ? null : customerToken
   const response = await fetch(`${API_ROOT}${path}`, {
     ...options,
     headers: {
@@ -36,6 +51,14 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   })
   const body = await response.json().catch(() => ({}))
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      token &&
+      !path.includes('/login') &&
+      !path.includes('/register')
+    ) {
+      notifyAuthExpired(isStaffPath ? 'staff' : 'customer')
+    }
     const firstError = Object.values(body.errors ?? {}).flat()[0]
     const raw = firstError?.toString() ?? body.message
     throw new Error(sanitizeErrorMessage(raw, 'Terjadi kesalahan. Coba lagi.'))
@@ -639,6 +662,9 @@ export async function uploadAdminImage(file: File): Promise<{ path: string; url:
 
   const body = await response.json().catch(() => ({}))
   if (!response.ok) {
+    if (response.status === 401 && token) {
+      notifyAuthExpired('staff')
+    }
     const firstError = Object.values(body.errors ?? {}).flat()[0]
     const raw = firstError?.toString() ?? body.message
     throw new Error(sanitizeErrorMessage(raw, 'Gagal mengunggah gambar.'))

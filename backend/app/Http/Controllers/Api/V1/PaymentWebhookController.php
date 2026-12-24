@@ -20,7 +20,14 @@ class PaymentWebhookController extends Controller
         $serverKey = (string) config('services.midtrans.server_key', '');
         $signatureKey = (string) $request->input('signature_key');
 
-        // Verify SHA512 signature if server key is configured
+        // Fail closed if server key is not configured outside local/testing
+        if ($serverKey === '' && !app()->environment(['local', 'testing'])) {
+            Log::error('Midtrans Webhook rejected: MIDTRANS_SERVER_KEY is empty in non-local environment.');
+
+            return response()->json(['message' => 'Konfigurasi webhook pembayaran belum aktif.'], 503);
+        }
+
+        // Verify SHA512 signature whenever server key is configured
         if ($serverKey !== '') {
             $expectedSignature = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
             if (!hash_equals($expectedSignature, $signatureKey)) {
@@ -31,11 +38,6 @@ class PaymentWebhookController extends Controller
 
                 return response()->json(['message' => 'Signature key tidak valid.'], 403);
             }
-        }
-
-        $order = Order::with('payments')->where('order_number', $orderId)->first();
-        if (!$order) {
-            return response()->json(['message' => 'Pesanan tidak ditemukan.'], 404);
         }
 
         $transactionStatus = (string) $request->input('transaction_status');
@@ -55,13 +57,29 @@ class PaymentWebhookController extends Controller
             $isFailed = true;
         }
 
-        DB::transaction(function () use ($order, $isPaid, $isFailed, $transactionStatus, $paymentType, $request) {
+        $result = DB::transaction(function () use ($orderId, $grossAmount, $isPaid, $isFailed, $transactionStatus, $paymentType, $request) {
+            $order = Order::with('payments')->where('order_number', $orderId)->lockForUpdate()->first();
+            if (!$order) {
+                return ['status' => 404, 'payload' => ['message' => 'Pesanan tidak ditemukan.']];
+            }
+
+            if ($grossAmount !== '' && (int) round((float) $grossAmount) !== (int) round((float) $order->total)) {
+                Log::warning('Midtrans Webhook: Amount mismatch', [
+                    'order_id' => $orderId,
+                    'expected' => (float) $order->total,
+                    'received' => $grossAmount,
+                ]);
+
+                return ['status' => 422, 'payload' => ['message' => 'Nominal pembayaran tidak cocok dengan total pesanan.']];
+            }
+
             $now = now();
             $payment = $order->payments()->where('provider', 'midtrans')->latest()->first()
                 ?: $order->payments()->first();
 
             if ($isPaid) {
                 if ($order->payment_status !== 'BERHASIL') {
+                    $previousStatus = $order->order_status;
                     $order->update([
                         'payment_status' => 'BERHASIL',
                         'order_status' => 'PESANAN_DITERIMA',
@@ -77,7 +95,7 @@ class PaymentWebhookController extends Controller
                         ]);
                     }
 
-                    if ($order->customer_id && ($customer = Customer::find($order->customer_id))) {
+                    if ($order->customer_id && ($customer = Customer::query()->whereKey($order->customer_id)->lockForUpdate()->first())) {
                         $earnedPoints = app(\App\Services\Loyalty\LoyaltyService::class)->calculateEarnedPoints((float) $order->total);
                         if ($earnedPoints > 0) {
                             $customer->increment('points_balance', $earnedPoints);
@@ -85,7 +103,7 @@ class PaymentWebhookController extends Controller
                     }
 
                     $order->statusHistory()->create([
-                        'from_status' => 'MENUNGGU_PEMBAYARAN',
+                        'from_status' => $previousStatus,
                         'to_status' => 'PESANAN_DITERIMA',
                         'reason' => "Pembayaran online Midtrans berhasil ({$paymentType}).",
                     ]);
@@ -97,12 +115,13 @@ class PaymentWebhookController extends Controller
                 }
             } elseif ($isFailed) {
                 if ($order->order_status !== 'DIBATALKAN') {
+                    $previousStatus = $order->order_status;
                     $order->update([
                         'payment_status' => 'GAGAL',
                         'order_status' => 'DIBATALKAN',
                         'cancelled_at' => $now,
                     ]);
-                    $order->refundRedeemedPointsIfCancelled();
+                    $order->refundRedeemedPointsIfCancelled($previousStatus);
 
                     if ($payment) {
                         $payment->update([
@@ -112,19 +131,26 @@ class PaymentWebhookController extends Controller
                     }
 
                     $order->statusHistory()->create([
-                        'from_status' => $order->order_status,
+                        'from_status' => $previousStatus,
                         'to_status' => 'DIBATALKAN',
                         'reason' => "Pembayaran Midtrans {$transactionStatus}.",
                     ]);
                 }
             }
-        });
 
-        return response()->json([
-            'message' => 'Notifikasi Midtrans berhasil diproses.',
-            'order_status' => $order->fresh()->order_status,
-            'payment_status' => $order->fresh()->payment_status,
-        ]);
+            $fresh = $order->fresh();
+
+            return [
+                'status' => 200,
+                'payload' => [
+                    'message' => 'Notifikasi Midtrans berhasil diproses.',
+                    'order_status' => $fresh?->order_status,
+                    'payment_status' => $fresh?->payment_status,
+                ],
+            ];
+        }, 3);
+
+        return response()->json($result['payload'], $result['status']);
     }
 }
 

@@ -13,6 +13,12 @@ class MemberAuthController extends Controller
 {
     public function register(Request $request): JsonResponse
     {
+        $request->merge([
+            'name' => trim((string) $request->input('name', '')),
+            'email' => strtolower(trim((string) $request->input('email', ''))),
+            'phone' => trim((string) $request->input('phone', '')),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'email' => ['required', 'string', 'email', 'max:180', 'unique:customers,email'],
@@ -68,7 +74,7 @@ class MemberAuthController extends Controller
         $identifier = trim($data['identifier']);
         /** @var Customer|null $customer */
         $customer = Customer::query()
-            ->where('email', strtolower($identifier))
+            ->whereRaw('LOWER(email) = ?', [strtolower($identifier)])
             ->orWhere('phone', $identifier)
             ->first();
 

@@ -1,0 +1,44 @@
+# fly.toml app configuration file for SA.TUANG COFFEE Backend
+# Ganti nilai `app` sebelum `fly launch` / `fly deploy` sesuai nama app Fly.io Anda.
+
+app = "satuang-coffee-api"
+primary_region = "sin"
+
+[build]
+  dockerfile = "backend/Dockerfile"
+
+[deploy]
+  release_command = "php artisan migrate --force"
+
+[env]
+  PORT = "8080"
+  APP_ENV = "production"
+  APP_DEBUG = "false"
+  APP_TIMEZONE = "Asia/Jakarta"
+  DB_CONNECTION = "pgsql"
+  DB_SSLMODE = "require"
+  DB_TIMEZONE = "Asia/Jakarta"
+  LOG_CHANNEL = "stderr"
+  SESSION_DRIVER = "database"
+  CACHE_STORE = "database"
+  SANCTUM_EXPIRATION = "1440"
+
+# Catatan Storage Persisten (disarankan sebelum upload gambar baru dari Admin):
+# Jalankan: `fly volumes create satuang_storage --region sin --size 1`
+# Lalu aktifkan blok di bawah:
+# [[mounts]]
+#   source = "satuang_storage"
+#   destination = "/var/www/html/storage/app/public"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

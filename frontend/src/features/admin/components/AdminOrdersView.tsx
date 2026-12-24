@@ -37,10 +37,12 @@ const paymentStatusReadable: Record<string, string> = {
 }
 
 function localDateISO(date: Date): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
 }
 
 function presetDates(preset: Exclude<DatePreset, 'custom'>): { from: string; to: string } {
@@ -196,7 +198,7 @@ export function AdminOrdersView({
       return [
         o.order_number,
         o.daily_ticket_number || '-',
-        new Date(o.created_at).toLocaleString('id-ID'),
+        new Date(o.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }),
         o.user_id ? 'Walk-in Kasir' : 'Web / QR Pelanggan',
         o.customer_name,
         o.customer_phone || '-',

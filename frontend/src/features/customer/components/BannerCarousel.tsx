@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CustomerBanner } from '../../../types'
+import { resolveMediaUrl } from '../../../utils/media'
 
 function resolveBannerImage(banner: CustomerBanner): string | null {
   if (banner.image_path && banner.image_path.trim().length > 0) {
@@ -118,7 +119,7 @@ export function BannerCarousel({
                 >
                   {image ? (
                     <img
-                      src={image}
+                      src={resolveMediaUrl(image)}
                       alt={banner.title}
                       className="banner-card-img"
                       loading={index < 3 ? 'eager' : 'lazy'}

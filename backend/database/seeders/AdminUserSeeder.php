@@ -14,8 +14,11 @@ class AdminUserSeeder extends Seeder
         $email = mb_strtolower(trim((string) (config('services.admin_seed.email') ?: 'admin@satuang.test')));
         $password = config('services.admin_seed.password') ?: 'admin123';
 
-        $existing = User::query()->where('email', $email)->first();
+        $existing = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
         if ($existing) {
+            if (app()->environment('production')) {
+                return;
+            }
             $existing->update([
                 'name' => $name,
                 'password' => Hash::make($password),

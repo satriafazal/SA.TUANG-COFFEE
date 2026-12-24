@@ -1,5 +1,6 @@
 import type { CustomerBanner, CustomerBundle, Product } from '../../../types'
 import { BannerCarousel } from '../components/BannerCarousel'
+import { resolveMediaUrl } from '../../../utils/media'
 import type { Screen } from '../components/CustomerHeader'
 import satuangCafeHero from '../../../assets/satuang-cafe-hero.webp'
 
@@ -190,7 +191,7 @@ export function LandingPage({
                 <div className={`preview-visual visual-${index % 6}`}>
                   {product.image_path ? (
                     <img
-                      src={product.image_path}
+                      src={resolveMediaUrl(product.image_path)}
                       alt={product.name}
                       onError={(e) => {
                         ;(e.currentTarget as HTMLImageElement).style.display =

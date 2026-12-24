@@ -372,9 +372,30 @@ class AdminCatalogController extends Controller
         }
 
         if (!app()->environment('testing')) {
-            $ip = gethostbyname($host);
-            if (filter_var($ip, FILTER_VALIDATE_IP)) {
-                $isPublic = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+            $resolvedIps = [];
+            $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+            if (is_array($records)) {
+                foreach ($records as $record) {
+                    if (!empty($record['ip'])) {
+                        $resolvedIps[] = $record['ip'];
+                    } elseif (!empty($record['ipv6'])) {
+                        $resolvedIps[] = $record['ipv6'];
+                    }
+                }
+            }
+            if ($resolvedIps === []) {
+                $ipv4 = gethostbyname($host);
+                if ($ipv4 !== $host && filter_var($ipv4, FILTER_VALIDATE_IP)) {
+                    $resolvedIps[] = $ipv4;
+                }
+            }
+            if ($resolvedIps === []) {
+                return response()->json([
+                    'message' => 'Host URL tidak dapat diresolusi.',
+                ], 422);
+            }
+            foreach ($resolvedIps as $resolvedIp) {
+                $isPublic = filter_var($resolvedIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
                 if (!$isPublic) {
                     return response()->json([
                         'message' => 'Alamat URL mengarah ke jaringan privat/lokal yang tidak diizinkan.',
@@ -385,11 +406,18 @@ class AdminCatalogController extends Controller
 
         try {
             $response = Http::timeout(15)
+                ->withOptions(['allow_redirects' => false])
                 ->withHeaders([
                     'User-Agent' => 'Mozilla/5.0 (compatible; SATUANG-Catalog-Importer/1.0)',
                     'Accept' => 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
                 ])
                 ->get($url);
+
+            if ($response->status() >= 300 && $response->status() < 400) {
+                return response()->json([
+                    'message' => 'URL redirect tidak diizinkan demi keamanan server.',
+                ], 422);
+            }
 
             if (!$response->successful()) {
                 return response()->json([
@@ -433,6 +461,12 @@ class AdminCatalogController extends Controller
             if (strlen($body) > 10 * 1024 * 1024) {
                 return response()->json([
                     'message' => 'Ukuran gambar dari URL melebihi batas 10MB.',
+                ], 422);
+            }
+
+            if (!app()->environment('testing') && $extension !== 'avif' && @getimagesizefromstring($body) === false) {
+                return response()->json([
+                    'message' => 'File dari URL bukan gambar biner yang valid.',
                 ], 422);
             }
 
@@ -762,6 +796,10 @@ class AdminCatalogController extends Controller
 
     public function storeStaff(Request $request): JsonResponse
     {
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email', ''))),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'email' => ['required', 'email', 'max:180', 'unique:users,email'],
@@ -791,6 +829,10 @@ class AdminCatalogController extends Controller
 
     public function updateStaff(Request $request, int $userId): JsonResponse
     {
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email', ''))),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'email' => ['required', 'email', 'max:180', Rule::unique('users', 'email')->ignore($userId)],

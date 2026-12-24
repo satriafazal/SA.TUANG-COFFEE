@@ -10,6 +10,10 @@ class CustomerSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production')) {
+            return;
+        }
+
         $name = 'Member Demo SA.TUANG';
         $email = 'member@satuang.test';
         $phone = '080000000001';

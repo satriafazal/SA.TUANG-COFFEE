@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { CustomerMode } from '../components/CustomerHeader'
 import type { Category, CustomerBundle, Product } from '../../../types'
 import { rupiah } from '../../../utils/formatters'
+import { resolveMediaUrl } from '../../../utils/media'
 import type { CartAction, CartLine } from '../components/CartDrawer'
 import { ProductDetailModal, type SelectedMenuItem } from '../components/ProductDetailModal'
 
@@ -379,7 +380,7 @@ export function MenuCataloguePage({
                           {!isAvailable && <span className="card-badge-soldout">HABIS</span>}
                           {bundle.image_path ? (
                             <img
-                              src={bundle.image_path}
+                              src={resolveMediaUrl(bundle.image_path)}
                               alt={bundle.name}
                               onError={(e) => {
                                 ;(e.currentTarget as HTMLImageElement).style.display = 'none'
@@ -510,7 +511,7 @@ export function MenuCataloguePage({
                           )}
                           {product.image_path ? (
                             <img
-                              src={product.image_path}
+                              src={resolveMediaUrl(product.image_path)}
                               alt={product.name}
                               onError={(e) => {
                                 ;(e.currentTarget as HTMLImageElement).style.display = 'none'
