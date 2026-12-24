@@ -1,11 +1,19 @@
 {
   "source_files": [
-    "SA.TUANG Coffee, Cipondoh - GoFood.html",
-    "SATUANG COFFEE HQ - Cipondoh ⭐ 4.8.html"
+    "SATUANG COFFEE HQ - Cipondoh ⭐ 4.8.html",
+    "SA.TUANG Coffee, Cipondoh - GoFood.html"
   ],
+  "image_priority": "GrabFood (tanpa watermark), fallback GoFood khusus item yang tidak ada di GrabFood",
   "total_items": 62,
   "total_products": 58,
   "total_bundles": 4,
+  "grabfood_images": 58,
+  "gofood_fallback_images": [
+    "Mojito",
+    "Okinawa Breeze",
+    "Pink Cloud",
+    "Bundling Rice Bowl + Tea"
+  ],
   "items": [
     {
       "no": 1,
@@ -41,8 +49,8 @@
       "option_preset": "drink",
       "image_file": "images/signature-coffee/cremosa.webp",
       "storage_image": "/storage/products/cremosa.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -62,8 +70,8 @@
       "option_preset": "drink",
       "image_file": "images/signature-coffee/kopmil.webp",
       "storage_image": "/storage/products/kopmil.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -103,8 +111,8 @@
       "option_preset": "drink",
       "image_file": "images/signature-coffee/pistare-latte.webp",
       "storage_image": "/storage/products/pistare-latte.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -124,8 +132,8 @@
       "option_preset": "drink",
       "image_file": "images/signature-coffee/sa-tuang-bken.webp",
       "storage_image": "/storage/products/sa-tuang-bken.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -145,8 +153,8 @@
       "option_preset": null,
       "image_file": "images/signature-coffee/sa-tuang-bken-1-liter.webp",
       "storage_image": "/storage/products/sa-tuang-bken-1-liter.webp",
-      "image_dimensions": "1080x1080",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -166,8 +174,8 @@
       "option_preset": "drink",
       "image_file": "images/signature-coffee/sa-tuang-brame.webp",
       "storage_image": "/storage/products/sa-tuang-brame.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -187,8 +195,8 @@
       "option_preset": null,
       "image_file": "images/signature-coffee/sa-tuang-brame-1-liter.webp",
       "storage_image": "/storage/products/sa-tuang-brame-1-liter.webp",
-      "image_dimensions": "1080x1080",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -208,8 +216,8 @@
       "option_preset": "drink",
       "image_file": "images/signature-coffee/serasa-bir.webp",
       "storage_image": "/storage/products/serasa-bir.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -249,8 +257,8 @@
       "option_preset": "drink",
       "image_file": "images/coffee-based/americano.webp",
       "storage_image": "/storage/products/americano.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -270,8 +278,8 @@
       "option_preset": "drink",
       "image_file": "images/coffee-based/butterscoth-latte.webp",
       "storage_image": "/storage/products/butterscoth-latte.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -291,8 +299,8 @@
       "option_preset": "drink",
       "image_file": "images/coffee-based/cafe-latte.webp",
       "storage_image": "/storage/products/cafe-latte.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -312,8 +320,8 @@
       "option_preset": "drink",
       "image_file": "images/coffee-based/cappucino.webp",
       "storage_image": "/storage/products/cappucino.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -333,8 +341,8 @@
       "option_preset": "drink",
       "image_file": "images/coffee-based/hazelnut-latte.webp",
       "storage_image": "/storage/products/hazelnut-latte.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -354,8 +362,8 @@
       "option_preset": "drink",
       "image_file": "images/coffee-based/mochaccino.webp",
       "storage_image": "/storage/products/mochaccino.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -375,8 +383,8 @@
       "option_preset": "drink",
       "image_file": "images/coffee-based/tiramisu-latte.webp",
       "storage_image": "/storage/products/tiramisu-latte.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -396,8 +404,8 @@
       "option_preset": "drink",
       "image_file": "images/coffee-based/vanilla-latte.webp",
       "storage_image": "/storage/products/vanilla-latte.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -417,8 +425,8 @@
       "option_preset": "drink",
       "image_file": "images/non-coffee/alpenliebe.webp",
       "storage_image": "/storage/products/alpenliebe.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -438,8 +446,8 @@
       "option_preset": "drink",
       "image_file": "images/non-coffee/berrykurt.webp",
       "storage_image": "/storage/products/berrykurt.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -459,8 +467,8 @@
       "option_preset": "drink",
       "image_file": "images/non-coffee/choco-hazelnut.webp",
       "storage_image": "/storage/products/choco-hazelnut.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -500,8 +508,8 @@
       "option_preset": "drink",
       "image_file": "images/non-coffee/chocoloco.webp",
       "storage_image": "/storage/products/chocoloco.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -521,8 +529,8 @@
       "option_preset": "drink",
       "image_file": "images/non-coffee/lycheekurt.webp",
       "storage_image": "/storage/products/lycheekurt.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -542,8 +550,8 @@
       "option_preset": "drink",
       "image_file": "images/non-coffee/matcha.webp",
       "storage_image": "/storage/products/matcha.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -563,8 +571,8 @@
       "option_preset": "drink",
       "image_file": "images/non-coffee/matcha-pistachio.webp",
       "storage_image": "/storage/products/matcha-pistachio.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -585,7 +593,7 @@
       "image_file": "images/non-coffee/mojito.webp",
       "storage_image": "/storage/products/mojito.webp",
       "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_source": "GoFood (Fallback - tidak ada di GrabFood)",
       "sources": [
         "GoFood"
       ]
@@ -605,7 +613,7 @@
       "image_file": "images/non-coffee/okinawa-breeze.webp",
       "storage_image": "/storage/products/okinawa-breeze.webp",
       "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_source": "GoFood (Fallback - tidak ada di GrabFood)",
       "sources": [
         "GoFood"
       ]
@@ -625,7 +633,7 @@
       "image_file": "images/non-coffee/pink-cloud.webp",
       "storage_image": "/storage/products/pink-cloud.webp",
       "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_source": "GoFood (Fallback - tidak ada di GrabFood)",
       "sources": [
         "GoFood"
       ]
@@ -644,8 +652,8 @@
       "option_preset": "drink",
       "image_file": "images/non-coffee/red-velvet.webp",
       "storage_image": "/storage/products/red-velvet.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -665,8 +673,8 @@
       "option_preset": "drink",
       "image_file": "images/tea-based/lemon-tea.webp",
       "storage_image": "/storage/products/lemon-tea.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -686,8 +694,8 @@
       "option_preset": "drink",
       "image_file": "images/tea-based/lychee-tea.webp",
       "storage_image": "/storage/products/lychee-tea.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -707,8 +715,8 @@
       "option_preset": "drink",
       "image_file": "images/tea-based/strawberry-tea.webp",
       "storage_image": "/storage/products/strawberry-tea.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -728,8 +736,8 @@
       "option_preset": null,
       "image_file": "images/rice-bowl/chicken-butter-milk.webp",
       "storage_image": "/storage/products/chicken-butter-milk.webp",
-      "image_dimensions": "400x400",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -770,8 +778,8 @@
       "option_preset": "spicy",
       "image_file": "images/rice-bowl/chicken-cabai-garam.webp",
       "storage_image": "/storage/products/chicken-cabai-garam.webp",
-      "image_dimensions": "1250x1250",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -791,8 +799,8 @@
       "option_preset": null,
       "image_file": "images/rice-bowl/chicken-katsu.webp",
       "storage_image": "/storage/products/chicken-katsu.webp",
-      "image_dimensions": "825x825",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -812,8 +820,8 @@
       "option_preset": null,
       "image_file": "images/rice-bowl/chicken-katsu-mushroom-sauce.webp",
       "storage_image": "/storage/products/chicken-katsu-mushroom-sauce.webp",
-      "image_dimensions": "825x825",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -833,8 +841,8 @@
       "option_preset": null,
       "image_file": "images/rice-bowl/chicken-salted-egg.webp",
       "storage_image": "/storage/products/chicken-salted-egg.webp",
-      "image_dimensions": "825x825",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -854,8 +862,8 @@
       "option_preset": "spicy",
       "image_file": "images/rice-bowl/chicken-sambal-matah.webp",
       "storage_image": "/storage/products/chicken-sambal-matah.webp",
-      "image_dimensions": "750x750",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -875,8 +883,8 @@
       "option_preset": null,
       "image_file": "images/rice-bowl/chicken-steak-mushroom-sauce.webp",
       "storage_image": "/storage/products/chicken-steak-mushroom-sauce.webp",
-      "image_dimensions": "504x504",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -896,8 +904,8 @@
       "option_preset": "spicy",
       "image_file": "images/rice-bowl/nasi-goreng-kampung.webp",
       "storage_image": "/storage/products/nasi-goreng-kampung.webp",
-      "image_dimensions": "504x504",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -937,8 +945,8 @@
       "option_preset": "spicy",
       "image_file": "images/pasta-series/spaghetti-aglio-olio.webp",
       "storage_image": "/storage/products/spaghetti-aglio-olio.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -958,8 +966,8 @@
       "option_preset": null,
       "image_file": "images/pasta-series/spaghetti-bolognese.webp",
       "storage_image": "/storage/products/spaghetti-bolognese.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -979,8 +987,8 @@
       "option_preset": null,
       "image_file": "images/pasta-series/spaghetti-carbonara.webp",
       "storage_image": "/storage/products/spaghetti-carbonara.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -1000,8 +1008,8 @@
       "option_preset": null,
       "image_file": "images/pasta-series/spaghetti-creamy-chicken-mushroom.webp",
       "storage_image": "/storage/products/spaghetti-creamy-chicken-mushroom.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -1041,8 +1049,8 @@
       "option_preset": null,
       "image_file": "images/bread-pastry/sourdough-bread-almond.webp",
       "storage_image": "/storage/products/sourdough-bread-almond.webp",
-      "image_dimensions": "834x834",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -1122,8 +1130,8 @@
       "option_preset": "spicy",
       "image_file": "images/snacks/cireng-goreng.webp",
       "storage_image": "/storage/products/cireng-goreng.webp",
-      "image_dimensions": "750x750",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -1143,8 +1151,8 @@
       "option_preset": null,
       "image_file": "images/snacks/dimsum-goreng.webp",
       "storage_image": "/storage/products/dimsum-goreng.webp",
-      "image_dimensions": "750x750",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -1164,8 +1172,8 @@
       "option_preset": null,
       "image_file": "images/snacks/french-fries.webp",
       "storage_image": "/storage/products/french-fries.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -1205,8 +1213,8 @@
       "option_preset": "spicy",
       "image_file": "images/snacks/tahu-cabai-garam.webp",
       "storage_image": "/storage/products/tahu-cabai-garam.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -1226,8 +1234,8 @@
       "option_preset": null,
       "image_file": "images/all-day-offer/3-sa-tuang-bken.webp",
       "storage_image": "/storage/products/3-sa-tuang-bken.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -1253,8 +1261,8 @@
       "option_preset": null,
       "image_file": "images/all-day-offer/5-sa-tuang-bken.webp",
       "storage_image": "/storage/products/5-sa-tuang-bken.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -1280,8 +1288,8 @@
       "option_preset": null,
       "image_file": "images/all-day-offer/bundling-1-bken-1-toast.webp",
       "storage_image": "/storage/products/bundling-1-bken-1-toast.webp",
-      "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
       "sources": [
         "GoFood",
         "GrabFood"
@@ -1312,7 +1320,7 @@
       "image_file": "images/all-day-offer/bundling-rice-bowl-tea.webp",
       "storage_image": "/storage/products/bundling-rice-bowl-tea.webp",
       "image_dimensions": "500x500",
-      "image_source": "GoFood",
+      "image_source": "GoFood (Fallback - tidak ada di GrabFood)",
       "sources": [
         "GoFood"
       ],
