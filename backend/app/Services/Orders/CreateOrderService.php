@@ -511,7 +511,7 @@ class CreateOrderService
     private function newOrderNumber(): string
     {
         do {
-            $number = 'ST-'.now()->format('ymd').'-'.Str::upper(Str::random(6));
+            $number = 'ST-'.now('Asia/Jakarta')->format('ymd').'-'.Str::upper(Str::random(6));
         } while (Order::where('order_number', $number)->exists());
 
         return $number;

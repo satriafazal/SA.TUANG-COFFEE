@@ -195,6 +195,7 @@ class OrderController extends Controller
             $order = Order::where('order_number', $orderNumber)->lockForUpdate()->firstOrFail();
 
             $isOwner = false;
+            $authorizedByNameOnly = false;
             if ($customerId && $order->customer_id === $customerId) {
                 $isOwner = true;
             } elseif (!$order->customer_id && $deviceToken && $order->guest_device_token === $deviceToken) {
@@ -205,6 +206,7 @@ class OrderController extends Controller
                 && strcasecmp(trim((string) $order->customer_name), trim((string) $request->input('customer_name'))) === 0
             ) {
                 $isOwner = true;
+                $authorizedByNameOnly = true;
             }
 
             if (!$isOwner) {
@@ -227,7 +229,12 @@ class OrderController extends Controller
                 'reason' => 'Pelanggan telah mengambil pesanan.',
             ]);
 
-            return $order->load(['items', 'payments']);
+            $loaded = $order->load(['items', 'payments']);
+            if ($authorizedByNameOnly) {
+                $loaded->makeHidden(['guest_device_token', 'customer_phone']);
+            }
+
+            return $loaded;
         }, 3);
 
         return response()->json([
