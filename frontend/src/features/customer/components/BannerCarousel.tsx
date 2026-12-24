@@ -124,22 +124,27 @@ export function BannerCarousel({
                       className="banner-card-img"
                       loading={index < 3 ? 'eager' : 'lazy'}
                       onError={(e) => {
-                        ;(e.currentTarget as HTMLImageElement).style.display = 'none'
+                        const img = e.currentTarget as HTMLImageElement
+                        img.style.display = 'none'
+                        const fallback = img.nextElementSibling as HTMLElement | null
+                        if (fallback) fallback.style.display = 'flex'
                       }}
                     />
-                  ) : (
-                    <div className="banner-card-pattern">
-                      <span className="banner-card-pattern-icon" aria-hidden="true">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
-                          <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
-                          <line x1="6" y1="1" x2="6" y2="4" />
-                          <line x1="10" y1="1" x2="10" y2="4" />
-                          <line x1="14" y1="1" x2="14" y2="4" />
-                        </svg>
-                      </span>
-                    </div>
-                  )}
+                  ) : null}
+                  <div
+                    className="banner-card-pattern"
+                    style={{ display: image ? 'none' : 'flex' }}
+                  >
+                    <span className="banner-card-pattern-icon" aria-hidden="true">
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                        <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                        <line x1="6" y1="1" x2="6" y2="4" />
+                        <line x1="10" y1="1" x2="10" y2="4" />
+                        <line x1="14" y1="1" x2="14" y2="4" />
+                      </svg>
+                    </span>
+                  </div>
 
                   <div className="banner-card-scrim" />
 

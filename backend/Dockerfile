@@ -27,7 +27,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Enable Apache rewrite & headers (headers allow CORS on /storage/* for canvas image cropper)
-RUN a2enmod rewrite headers
+RUN a2enmod rewrite headers \
+    && printf "upload_max_filesize = 12M\npost_max_size = 16M\nmemory_limit = 256M\nmax_execution_time = 60\n" > /usr/local/etc/php/conf.d/uploads.ini
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \

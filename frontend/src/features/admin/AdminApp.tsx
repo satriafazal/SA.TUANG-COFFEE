@@ -21,7 +21,6 @@ import {
   getAdminCategories,
   getAdminDashboard,
   getAdminLoyaltySettings,
-  getAdminOrders,
   getAdminProducts,
   getAdminPromotions,
   getAdminStaff,
@@ -49,7 +48,6 @@ import {
   type AdminCategoryInput,
   type AdminDashboard,
   type AdminItemType,
-  type AdminOrderSummary,
   type AdminProduct,
   type AdminProductInput,
   type AdminPromotion,
@@ -145,6 +143,14 @@ const blankBanner = (): BannerDraft => ({ title: '', subtitle: '', image_path: '
 const blankStaff = (): StaffDraft => ({ name: '', email: '', password: '', role: 'cashier', is_active: true })
 const blankLoyalty = (): LoyaltyDraft => ({ is_active: true, earning_threshold: '10000', point_value_rupiah: '500', min_redemption_points: '5', max_discount_percentage: '50' })
 
+function formatAuditJson(raw: string): string {
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2)
+  } catch {
+    return raw
+  }
+}
+
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Permintaan belum dapat diproses. Silakan coba lagi.'
 }
@@ -157,6 +163,10 @@ export default function AdminApp() {
   const [loginBusy, setLoginBusy] = useState(false)
   const [loginError, setLoginError] = useState('')
   const [page, setPage] = useState<AdminPage>('dashboard')
+  const pageRef = useRef<AdminPage>(page)
+  useEffect(() => {
+    pageRef.current = page
+  }, [page])
 
   // Datasets
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null)
@@ -168,7 +178,6 @@ export default function AdminApp() {
   const [banners, setBanners] = useState<AdminBanner[]>([])
   const [staffList, setStaffList] = useState<AdminStaffUser[]>([])
   const [orders, setOrders] = useState<StaffOrder[]>([])
-  const [ordersSummary, setOrdersSummary] = useState<AdminOrderSummary | undefined>(undefined)
   const [ordersRefreshSignal, setOrdersRefreshSignal] = useState(0)
   const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([])
 
@@ -286,10 +295,10 @@ export default function AdminApp() {
         })
       }
 
-      // Fetch on-demand or background based on page
-      if (page === 'orders') {
+      // Fetch on-demand or background based on active tab
+      if (pageRef.current === 'orders') {
         setOrdersRefreshSignal((prev) => prev + 1)
-      } else if (page === 'audit-logs') {
+      } else if (pageRef.current === 'audit-logs') {
         const nextLogs = await getAdminAuditLogs()
         setAuditLogs(nextLogs.audit_logs)
       }
@@ -298,7 +307,7 @@ export default function AdminApp() {
     } finally {
       setLoading(false)
     }
-  }, [page])
+  }, [])
 
   useEffect(() => {
     const handleAuthExpired = (event: Event) => {
@@ -347,18 +356,24 @@ export default function AdminApp() {
     setError('')
     setNotice('')
     setSearch('')
-    if (nextPage === 'addons') getAdminAddons().then((res) => setAddons(res.addons)).catch(() => {})
-    if (nextPage === 'bundles') getAdminBundles().then((res) => setBundles(res.bundles)).catch(() => {})
-    if (nextPage === 'promotions') getAdminPromotions().then((res) => setPromotions(res.promotions)).catch(() => {})
-    if (nextPage === 'banners') getAdminBanners().then((res) => setBanners(res.banners)).catch(() => {})
-    if (nextPage === 'staff') getAdminStaff().then((res) => setStaffList(res.staff)).catch(() => {})
-    if (nextPage === 'orders') {
-      getAdminOrders().then((res) => {
-        setOrders(res.orders)
-        setOrdersSummary(res.summary)
-      }).catch(() => {})
+    if (nextPage === 'addons') {
+      getAdminAddons().then((res) => setAddons(res.addons)).catch((err) => setError(errorText(err)))
     }
-    if (nextPage === 'audit-logs') getAdminAuditLogs().then((res) => setAuditLogs(res.audit_logs)).catch(() => {})
+    if (nextPage === 'bundles') {
+      getAdminBundles().then((res) => setBundles(res.bundles)).catch((err) => setError(errorText(err)))
+    }
+    if (nextPage === 'promotions') {
+      getAdminPromotions().then((res) => setPromotions(res.promotions)).catch((err) => setError(errorText(err)))
+    }
+    if (nextPage === 'banners') {
+      getAdminBanners().then((res) => setBanners(res.banners)).catch((err) => setError(errorText(err)))
+    }
+    if (nextPage === 'staff') {
+      getAdminStaff().then((res) => setStaffList(res.staff)).catch((err) => setError(errorText(err)))
+    }
+    if (nextPage === 'audit-logs') {
+      getAdminAuditLogs().then((res) => setAuditLogs(res.audit_logs)).catch((err) => setError(errorText(err)))
+    }
     if (nextPage === 'loyalty') {
       getAdminLoyaltySettings()
         .then((res) => {
@@ -370,7 +385,7 @@ export default function AdminApp() {
             max_discount_percentage: String(res.settings.max_discount_percentage),
           })
         })
-        .catch(() => {})
+        .catch((err) => setError(errorText(err)))
     }
   }, [])
 
@@ -512,9 +527,9 @@ export default function AdminApp() {
   }
 
   async function processUploadFile(file: File) {
-    const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|jfif|heic|avif)$/i.test(file.name)
+    const isImage = /\.(jpe?g|png|webp|gif|bmp|jfif|avif)$/i.test(file.name) || (file.type.startsWith('image/') && file.type !== 'image/heic' && file.type !== 'image/heif')
     if (!isImage) {
-      setUploadError('Pilih file gambar yang valid (JPG, PNG, WEBP, GIF).')
+      setUploadError('Format file belum didukung. Pilih gambar JPG, PNG, WEBP, atau GIF.')
       return
     }
     if (file.size > 10 * 1024 * 1024) {
@@ -1830,6 +1845,9 @@ export default function AdminApp() {
                                   boxShadow: '1.5px 1.5px 0 #0c0d0e',
                                   flexShrink: 0,
                                 }}
+                                onError={(e) => {
+                                  ;(e.currentTarget as HTMLImageElement).style.display = 'none'
+                                }}
                               />
                             ) : null}
                             <div>
@@ -2245,7 +2263,6 @@ export default function AdminApp() {
           {page === 'orders' && (
             <AdminOrdersView
               initialOrders={orders}
-              initialSummary={ordersSummary}
               refreshSignal={ordersRefreshSignal}
               currency={currency}
               dateTime={dateTime}
@@ -3176,56 +3193,6 @@ export default function AdminApp() {
               </div>
 
               {/* Status Aktif */}
-              <div className="admin-option-builder">
-                <div className="admin-option-builder-head">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <div>
-                      <strong>Extra / Topping untuk Menu Ini (Opsional)</strong>
-                      <small>Centang tambahan berbayar yang boleh dipilih pembeli pada menu ini.</small>
-                    </div>
-                    <button
-                      type="button"
-                      className="admin-button quiet"
-                      onClick={() => {
-                        setProductEditor(false)
-                        navigateTo('addons')
-                      }}
-                    >
-                      Kelola Extra / Topping
-                    </button>
-                  </div>
-                </div>
-                {addons.filter((a) => a.is_active).length > 0 ? (
-                  <div className="admin-addon-checklist">
-                    {addons
-                      .filter((a) => a.is_active)
-                      .map((addon) => {
-                        const checked = productDraft.addon_ids.includes(addon.id)
-                        return (
-                          <label key={addon.id} className={`admin-addon-check ${checked ? 'checked' : ''}`}>
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={(e) => {
-                                const nextIds = e.target.checked
-                                  ? [...productDraft.addon_ids, addon.id]
-                                  : productDraft.addon_ids.filter((id) => id !== addon.id)
-                                setProductDraft({ ...productDraft, addon_ids: nextIds })
-                              }}
-                            />
-                            <span>{addon.name}</span>
-                            <small>+ {currency(addon.price)}{!addon.is_available ? ' (Habis)' : ''}</small>
-                          </label>
-                        )
-                      })}
-                  </div>
-                ) : (
-                  <p style={{ margin: 0, fontSize: '11px', color: '#6b7068' }}>
-                    Belum ada master extra / topping. Klik "Kelola Extra / Topping" untuk menambahkan (contoh: Extra Shot, Oat Milk, Telur).
-                  </p>
-                )}
-              </div>
-
               <div className="admin-check-grid">
                 <label className="admin-checkbox-single">
                   <input
@@ -3635,14 +3602,14 @@ export default function AdminApp() {
               {selectedAuditLog.before_snapshot && (
                 <div>
                   <h4 style={{ margin: '12px 0 4px', fontSize: '11px' }}>Snapshot Sebelum (Before)</h4>
-                  <pre className="audit-snapshot-box">{JSON.stringify(JSON.parse(selectedAuditLog.before_snapshot), null, 2)}</pre>
+                  <pre className="audit-snapshot-box">{formatAuditJson(selectedAuditLog.before_snapshot)}</pre>
                 </div>
               )}
 
               {selectedAuditLog.after_snapshot && (
                 <div>
                   <h4 style={{ margin: '12px 0 4px', fontSize: '11px' }}>Snapshot Sesudah (After)</h4>
-                  <pre className="audit-snapshot-box">{JSON.stringify(JSON.parse(selectedAuditLog.after_snapshot), null, 2)}</pre>
+                  <pre className="audit-snapshot-box">{formatAuditJson(selectedAuditLog.after_snapshot)}</pre>
                 </div>
               )}
 

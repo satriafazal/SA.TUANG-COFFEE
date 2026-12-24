@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { useCustomer } from './context/CustomerContext'
 import { CustomerAuthPage } from './pages/CustomerAuthPage'
@@ -75,6 +75,7 @@ export function LoginRoute() {
       setAuthError={c.setAuthError}
       authNotice={c.authNotice}
       setAuthNotice={c.setAuthNotice}
+      authBusy={c.authBusy}
       submitLogin={c.submitLogin}
       submitRegister={c.submitRegister}
       passwordResetNotice={c.passwordResetNotice}
@@ -105,6 +106,7 @@ export function RegisterRoute() {
       setAuthError={c.setAuthError}
       authNotice={c.authNotice}
       setAuthNotice={c.setAuthNotice}
+      authBusy={c.authBusy}
       submitLogin={c.submitLogin}
       submitRegister={c.submitRegister}
       passwordResetNotice={c.passwordResetNotice}
@@ -119,6 +121,7 @@ export function OrdersRoute() {
     <SavedOrdersPage
       isMember={c.isMember}
       sessionMode={c.sessionMode}
+      deviceToken={c.deviceToken}
       currentOrders={c.orders}
       ordersError={c.ordersError}
       notice={c.authNotice}
@@ -137,14 +140,19 @@ export function OrdersRoute() {
 export function TrackingRoute() {
   const c = useCustomer()
   const [searchParams] = useSearchParams()
+  const lastSearchRef = useRef<string>('')
 
   useEffect(() => {
+    const rawSearch = searchParams.toString()
+    if (!rawSearch || rawSearch === lastSearchRef.current) return
+    lastSearchRef.current = rawSearch
+
     const orderParam = searchParams.get('order')
     const nameParam = searchParams.get('name')
-    if (orderParam && !c.lookupOrderNumber) {
+    if (orderParam) {
       c.setLookupOrderNumber(orderParam)
     }
-    if (nameParam && !c.lookupName) {
+    if (nameParam) {
       c.setLookupName(nameParam)
     }
   }, [searchParams, c])

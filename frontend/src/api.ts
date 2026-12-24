@@ -118,7 +118,28 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     throw new Error(friendlyNetworkErrorMessage())
   }
 
-  const body = await response.json().catch(() => ({}))
+  const contentType = (response.headers.get('content-type') ?? '').toLowerCase()
+  const isJsonResponse = contentType.includes('application/json') || contentType.includes('+json')
+  const rawText = await response.text().catch(() => '')
+
+  let body: Record<string, unknown> = {}
+  if (rawText) {
+    try {
+      body = JSON.parse(rawText) as Record<string, unknown>
+    } catch {
+      if (response.ok && !isJsonResponse) {
+        throw new Error(
+          'Layanan aplikasi belum terhubung dengan benar. Silakan muat ulang halaman atau hubungi admin toko.',
+        )
+      }
+      body = {}
+    }
+  } else if (response.ok && !isJsonResponse && response.status !== 204) {
+    throw new Error(
+      'Layanan aplikasi belum terhubung dengan benar. Silakan muat ulang halaman atau hubungi admin toko.',
+    )
+  }
+
   if (!response.ok) {
     if (
       response.status === 401 &&
@@ -128,8 +149,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     ) {
       notifyAuthExpired(isStaffPath ? 'staff' : 'customer')
     }
-    const firstError = Object.values(body.errors ?? {}).flat()[0]
-    const raw = firstError?.toString() ?? body.message
+    const errorsObj = (body.errors && typeof body.errors === 'object' ? body.errors : {}) as Record<string, unknown>
+    const firstError = Object.values(errorsObj).flat()[0]
+    const raw = firstError?.toString() ?? (typeof body.message === 'string' ? body.message : undefined)
     const fallback = friendlyHttpFallback(response.status, 'Terjadi kesalahan. Silakan coba lagi.')
     throw new Error(sanitizeErrorMessage(raw, fallback))
   }
@@ -254,9 +276,16 @@ export function completeCustomerOrder(orderNumber: string, deviceToken?: string,
   })
 }
 
-export function syncPaymentStatus(orderNumber: string) {
+export function syncPaymentStatus(orderNumber: string, deviceToken?: string, customerName?: string) {
   return request<{ order: CustomerOrderRecord; message: string }>(`/orders/${encodeURIComponent(orderNumber)}/sync-payment`, {
     method: 'POST',
+    headers: {
+      ...(deviceToken ? { 'X-Device-Token': deviceToken } : {}),
+    },
+    body: JSON.stringify({
+      ...(deviceToken ? { device_token: deviceToken } : {}),
+      ...(customerName ? { customer_name: customerName } : {}),
+    }),
   })
 }
 

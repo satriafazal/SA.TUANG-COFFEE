@@ -148,7 +148,7 @@ class OrderController extends Controller
             }, function ($query) use ($deviceToken) {
                 $query->whereNull('customer_id')
                     ->where('guest_device_token', $deviceToken)
-                    ->whereDate('created_at', today());
+                    ->whereBetween('created_at', Order::wibDayRange());
             })
             ->where('payment_status', 'MENUNGGU')
             ->whereIn('payment_method', ['midtrans', 'qris', 'va'])
@@ -168,7 +168,7 @@ class OrderController extends Controller
             }, function ($query) use ($deviceToken) {
                 $query->whereNull('customer_id')
                     ->where('guest_device_token', $deviceToken)
-                    ->whereDate('created_at', today());
+                    ->whereBetween('created_at', Order::wibDayRange());
             })
             ->with(['items', 'payments'])
             ->latest()
@@ -231,11 +231,34 @@ class OrderController extends Controller
         ]);
     }
 
-    public function syncPayment(string $orderNumber): JsonResponse
+    public function syncPayment(Request $request, string $orderNumber): JsonResponse
     {
         $order = Order::with(['items', 'payments'])->where('order_number', $orderNumber)->first();
         if (!$order) {
             return response()->json(['message' => 'Pesanan tidak ditemukan.'], 404);
+        }
+
+        $deviceToken = $request->input('device_token') ?: $request->header('X-Device-Token');
+        $user = auth('sanctum')->user();
+        $customerId = $user instanceof Customer ? $user->id : null;
+
+        $isOwner = false;
+        if ($customerId && $order->customer_id === $customerId) {
+            $isOwner = true;
+        } elseif (!$order->customer_id && $order->guest_device_token && $deviceToken && $order->guest_device_token === $deviceToken) {
+            $isOwner = true;
+        } elseif (
+            !$order->user_id
+            && !$order->customer_id
+            && !$order->guest_device_token
+            && $request->filled('customer_name')
+            && strcasecmp(trim((string) $order->customer_name), trim((string) $request->input('customer_name'))) === 0
+        ) {
+            $isOwner = true;
+        }
+
+        if (!$isOwner) {
+            throw new AccessDeniedHttpException('Anda tidak memiliki izin untuk memeriksa status pembayaran pesanan ini.');
         }
 
         $snapService = app(\App\Services\Payments\MidtransSnapService::class);
@@ -243,7 +266,7 @@ class OrderController extends Controller
 
         return response()->json([
             'order' => $order->fresh()->load(['items', 'payments']),
-            'message' => $updated ? 'Status pembayaran berhasil diperbarui dari Midtrans.' : 'Status pembayaran masih menunggu.',
+            'message' => $updated ? 'Status pembayaran berhasil diperbarui.' : 'Status pembayaran masih menunggu.',
         ]);
     }
 }

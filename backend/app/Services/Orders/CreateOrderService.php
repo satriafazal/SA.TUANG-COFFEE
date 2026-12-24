@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Promotion;
 use App\Services\Loyalty\LoyaltyService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -38,48 +39,60 @@ class CreateOrderService
             ]);
         }
 
-        if (!empty($data['customer_id'])) {
+        if (!empty($data['customer_id']) || !empty($data['guest_device_token'])) {
             Order::expirePendingOrders();
-
-            $activePending = Order::query()
-                ->where('customer_id', $data['customer_id'])
-                ->where('order_status', 'MENUNGGU_PEMBAYARAN')
-                ->where('payment_status', 'MENUNGGU')
-                ->whereDate('created_at', today())
-                ->where(function ($q) {
-                    $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
-                })
-                ->first();
-
-            if ($activePending) {
-                $ticketLabel = $activePending->daily_ticket_number ?? $activePending->order_number;
-                throw ValidationException::withMessages([
-                    'items' => "Anda masih memiliki pesanan {$ticketLabel} yang belum dibayar di kasir. Silakan bayar pesanan tersebut atau tunggu hingga hangus untuk membuat pesanan baru.",
-                ]);
-            }
-        } elseif (!empty($data['guest_device_token'])) {
-            Order::expirePendingOrders();
-
-            $activePending = Order::query()
-                ->whereNull('customer_id')
-                ->where('guest_device_token', $data['guest_device_token'])
-                ->where('order_status', 'MENUNGGU_PEMBAYARAN')
-                ->where('payment_status', 'MENUNGGU')
-                ->whereDate('created_at', today())
-                ->where(function ($q) {
-                    $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
-                })
-                ->first();
-
-            if ($activePending) {
-                $ticketLabel = $activePending->daily_ticket_number ?? $activePending->order_number;
-                throw ValidationException::withMessages([
-                    'items' => "Anda masih memiliki pesanan {$ticketLabel} yang belum dibayar di kasir. Silakan bayar pesanan tersebut atau tunggu hingga hangus untuk membuat pesanan baru.",
-                ]);
-            }
         }
 
-        return DB::transaction(function () use ($data, $idempotencyKey, $cashierStaffId, $confirmImmediately): Order {
+        try {
+            $result = DB::transaction(function () use ($data, $idempotencyKey, $cashierStaffId, $confirmImmediately): array {
+                if ($idempotencyKey !== null && ($existing = Order::with(['items', 'payments'])->where('idempotency_key', $idempotencyKey)->first())) {
+                    return ['order' => $existing, 'needs_snap' => false, 'reused' => true];
+                }
+
+                if (!empty($data['customer_id'])) {
+                    Customer::query()->whereKey($data['customer_id'])->lockForUpdate()->first();
+
+                    $activePending = Order::query()
+                        ->where('customer_id', $data['customer_id'])
+                        ->where('order_status', 'MENUNGGU_PEMBAYARAN')
+                        ->where('payment_status', 'MENUNGGU')
+                        ->whereBetween('created_at', Order::wibDayRange())
+                        ->where(function ($q) {
+                            $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                        })
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($activePending) {
+                        $ticketLabel = $activePending->daily_ticket_number ?? $activePending->order_number;
+                        throw ValidationException::withMessages([
+                            'items' => "Anda masih memiliki pesanan {$ticketLabel} yang belum dibayar. Silakan selesaikan pembayaran atau tunggu hingga kedaluwarsa.",
+                        ]);
+                    }
+                } elseif (!empty($data['guest_device_token'])) {
+                    if (DB::connection()->getDriverName() === 'pgsql') {
+                        DB::statement("SELECT pg_advisory_xact_lock(hashtext('guest_pending_' || ?))", [$data['guest_device_token']]);
+                    }
+
+                    $activePending = Order::query()
+                        ->whereNull('customer_id')
+                        ->where('guest_device_token', $data['guest_device_token'])
+                        ->where('order_status', 'MENUNGGU_PEMBAYARAN')
+                        ->where('payment_status', 'MENUNGGU')
+                        ->whereBetween('created_at', Order::wibDayRange())
+                        ->where(function ($q) {
+                            $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                        })
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($activePending) {
+                        $ticketLabel = $activePending->daily_ticket_number ?? $activePending->order_number;
+                        throw ValidationException::withMessages([
+                            'items' => "Anda masih memiliki pesanan {$ticketLabel} yang belum dibayar. Silakan selesaikan pembayaran atau tunggu hingga kedaluwarsa.",
+                        ]);
+                    }
+                }
             $itemsList = collect($data['items']);
             $productIds = $itemsList->pluck('product_id')->filter()->unique();
             $bundleIds = $itemsList->pluck('bundle_id')->filter()->unique();
@@ -374,6 +387,11 @@ class CreateOrderService
 
             $now = now();
             $isOnline = $cashierStaffId === null && in_array($data['payment_method'], ['midtrans', 'qris', 'va'], true);
+            $isZeroTotalOnline = $isOnline && $totalCents <= 0;
+            $effectiveConfirm = $confirmImmediately || $isZeroTotalOnline;
+            $initialOrderStatus = $confirmImmediately
+                ? 'SEDANG_DIBUAT'
+                : ($isZeroTotalOnline ? 'PESANAN_DITERIMA' : 'MENUNGGU_PEMBAYARAN');
 
             $order = Order::create([
                 'order_number' => $this->newOrderNumber(),
@@ -383,8 +401,8 @@ class CreateOrderService
                 'guest_device_token' => $data['guest_device_token'] ?? null,
                 'customer_name' => $data['customer_name'],
                 'customer_phone' => $data['customer_phone'] ?? null,
-                'order_status' => $confirmImmediately ? 'SEDANG_DIBUAT' : 'MENUNGGU_PEMBAYARAN',
-                'payment_status' => $confirmImmediately ? 'BERHASIL' : 'MENUNGGU',
+                'order_status' => $initialOrderStatus,
+                'payment_status' => $effectiveConfirm ? 'BERHASIL' : 'MENUNGGU',
                 'payment_method' => $data['payment_method'],
                 'subtotal' => $subtotal,
                 'discount_total' => $discountTotal,
@@ -393,8 +411,8 @@ class CreateOrderService
                 'points_redeemed' => $pointsRedeemed,
                 'pricing_snapshot' => $pricingSnapshot,
                 'idempotency_key' => $idempotencyKey,
-                'confirmed_at' => $confirmImmediately ? $now : null,
-                'expires_at' => $confirmImmediately ? null : ($isOnline ? $now->copy()->addMinutes(15) : $now->copy()->addMinutes(10)),
+                'confirmed_at' => $effectiveConfirm ? $now : null,
+                'expires_at' => $effectiveConfirm ? null : ($isOnline ? $now->copy()->addMinutes(15) : $now->copy()->addMinutes(10)),
             ]);
 
             foreach ($preparedItems as $item) {
@@ -411,25 +429,18 @@ class CreateOrderService
                 ]);
             }
 
-            $snapData = null;
-            if ($isOnline) {
-                $order->load('items');
-                $snapService = app(\App\Services\Payments\MidtransSnapService::class);
-                $snapData = $snapService->createSnapTransaction($order);
-            }
-
             $order->payments()->create([
                 'method' => $data['payment_method'],
-                'status' => $confirmImmediately ? 'BERHASIL' : 'MENUNGGU',
+                'status' => $effectiveConfirm ? 'BERHASIL' : 'MENUNGGU',
                 'amount' => $total,
                 'provider' => $isOnline ? 'midtrans' : ($cashierStaffId !== null && $data['payment_method'] !== 'cash' ? 'cashier_pos' : null),
-                'provider_reference' => $snapData['token'] ?? null,
-                'provider_metadata' => $snapData,
+                'provider_reference' => null,
+                'provider_metadata' => null,
                 'verified_by' => $confirmImmediately ? $cashierStaffId : null,
-                'verified_at' => $confirmImmediately ? $now : null,
+                'verified_at' => $effectiveConfirm ? $now : null,
             ]);
 
-            if ($confirmImmediately) {
+            if ($effectiveConfirm) {
                 $order->printJobs()->createMany([
                     ['document_type' => 'invoice', 'destination' => 'cashier', 'status' => 'MENUNGGU'],
                     ['document_type' => 'kot', 'destination' => 'kitchen_bar', 'status' => 'MENUNGGU'],
@@ -437,6 +448,7 @@ class CreateOrderService
             }
 
             $historyReason = match (true) {
+                $isZeroTotalOnline => 'Pesanan online bernilai Rp 0 otomatis lunas tanpa gateway pembayaran.',
                 $confirmImmediately => 'Pesanan walk-in diinput oleh kasir dan langsung dibayar.',
                 $cashierStaffId !== null => 'Pesanan walk-in dicatat oleh kasir. Menunggu pembayaran tunai.',
                 $isOnline => 'Pesanan dibuat. Menunggu pembayaran online.',
@@ -445,13 +457,55 @@ class CreateOrderService
 
             $order->statusHistory()->create([
                 'from_status' => null,
-                'to_status' => $confirmImmediately ? 'SEDANG_DIBUAT' : 'MENUNGGU_PEMBAYARAN',
+                'to_status' => $initialOrderStatus,
                 'actor_id' => $cashierStaffId,
                 'reason' => $historyReason,
             ]);
 
-            return $order->load(['items', 'payments']);
-        }, 3);
+            return [
+                'order' => $order->load(['items', 'payments']),
+                'needs_snap' => $isOnline && !$isZeroTotalOnline,
+                'reused' => false,
+            ];
+            }, 3);
+        } catch (UniqueConstraintViolationException $e) {
+            if ($idempotencyKey !== null && ($existing = Order::with(['items', 'payments'])->where('idempotency_key', $idempotencyKey)->first())) {
+                return $existing;
+            }
+            throw $e;
+        }
+
+        /** @var Order $order */
+        $order = $result['order'];
+        if (!empty($result['needs_snap'])) {
+            try {
+                $snapService = app(\App\Services\Payments\MidtransSnapService::class);
+                $snapData = $snapService->createSnapTransaction($order);
+
+                $payment = $order->payments()->where('provider', 'midtrans')->latest()->first();
+                if ($payment) {
+                    $payment->update([
+                        'provider_reference' => $snapData['token'] ?? null,
+                        'provider_metadata' => $snapData,
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                DB::transaction(function () use ($order): void {
+                    $locked = Order::query()->whereKey($order->id)->lockForUpdate()->first();
+                    if ($locked) {
+                        if ($locked->points_redeemed > 0 && $locked->customer_id) {
+                            $cust = Customer::query()->whereKey($locked->customer_id)->lockForUpdate()->first();
+                            $cust?->increment('points_balance', $locked->points_redeemed);
+                        }
+                        $locked->delete();
+                    }
+                }, 3);
+
+                throw $e;
+            }
+        }
+
+        return $order->fresh()->load(['items', 'payments']);
     }
 
     private function newOrderNumber(): string
@@ -465,12 +519,13 @@ class CreateOrderService
 
     private function newDailyTicketNumber(): string
     {
+        $jakartaToday = now('Asia/Jakarta')->toDateString();
         if (DB::connection()->getDriverName() === 'pgsql') {
-            DB::statement("SELECT pg_advisory_xact_lock(hashtext('daily_ticket_' || ?))", [today()->toDateString()]);
+            DB::statement("SELECT pg_advisory_xact_lock(hashtext('daily_ticket_' || ?))", [$jakartaToday]);
         }
 
         $maxNumber = Order::query()
-            ->whereDate('created_at', today())
+            ->whereBetween('created_at', Order::wibDayRange())
             ->whereNotNull('daily_ticket_number')
             ->pluck('daily_ticket_number')
             ->reduce(function (int $max, ?string $ticket): int {

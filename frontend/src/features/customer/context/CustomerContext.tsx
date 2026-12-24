@@ -350,6 +350,7 @@ interface CustomerContextType {
   setAuthError: (val: string) => void
   authNotice: string
   setAuthNotice: (val: string) => void
+  authBusy: boolean
   submitLogin: (event: FormEvent<HTMLFormElement>) => Promise<void>
   submitRegister: (event: FormEvent<HTMLFormElement>) => Promise<void>
   passwordResetNotice: () => void
@@ -617,7 +618,9 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const [authConfirm, setAuthConfirm] = useState('')
   const [authError, setAuthError] = useState('')
   const [authNotice, setAuthNotice] = useState('')
+  const [authBusy, setAuthBusy] = useState(false)
   const idempotencyKey = useRef(generateUUID())
+  const submittingRef = useRef(false)
 
   const isMember = Boolean(member)
   const activeOrderingSession = true
@@ -625,41 +628,61 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const hasEntered = true
   const returnToCartAfterAuthRef = useRef(false)
 
-  const fetchOrders = useCallback(async (tokenArg?: unknown) => {
+  const fetchOrders = useCallback(async (tokenArg?: unknown, silent = false) => {
     const validToken = typeof tokenArg === 'string' && tokenArg.trim() !== ''
       ? tokenArg.trim()
       : deviceToken
 
     const isMemberLoggedIn = Boolean(localStorage.getItem('satuang-customer-token'))
 
-    setIsRefreshingOrders(true)
+    if (!silent) {
+      setIsRefreshingOrders(true)
+    }
     setOrdersError('')
     try {
       const res = await getMyOrders(isMemberLoggedIn ? undefined : validToken)
       setOrders(res.orders)
     } catch (err) {
-      setOrdersError(
-        err instanceof Error
-          ? err.message
-          : 'Daftar pesanan belum dapat dimuat. Periksa koneksi internet Anda lalu coba lagi.',
-      )
+      if (!silent) {
+        setOrdersError(
+          err instanceof Error
+            ? err.message
+            : 'Daftar pesanan belum dapat dimuat. Periksa koneksi internet Anda lalu coba lagi.',
+        )
+      }
     } finally {
-      setIsRefreshingOrders(false)
+      if (!silent) {
+        setIsRefreshingOrders(false)
+      }
     }
   }, [deviceToken])
 
-  // Auto-reset when date rolls over past midnight (00:00)
+  const refreshMemberProfile = useCallback(async () => {
+    if (!localStorage.getItem('satuang-customer-token')) return
+    try {
+      const res = await getMemberMe()
+      setMember(res.customer)
+    } catch {
+      // Abaikan jika token sedang diperbarui oleh auth handler
+    }
+  }, [])
+
+  // Auto-reset when date rolls over past midnight (00:00 WIB)
   useEffect(() => {
     function checkMidnightRollover() {
       const today = getTodayDateString()
       if (lastActiveDateRef.current !== today) {
         lastActiveDateRef.current = today
+        const hasMemberToken = Boolean(localStorage.getItem('satuang-customer-token'))
         const newToken = getOrCreateDeviceToken()
         setDeviceToken(newToken)
-        dispatch({ type: 'clear' })
-        setGuestName('')
-        setIsOrderingSession(Boolean(localStorage.getItem('satuang-customer-token')))
-        fetchOrders(newToken)
+        if (!hasMemberToken) {
+          dispatch({ type: 'clear' })
+          setGuestName('')
+          setCheckoutName('')
+        }
+        setIsOrderingSession(hasMemberToken)
+        void fetchOrders(newToken)
       }
     }
 
@@ -766,27 +789,39 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   }, [cartOpen, screen])
 
   const triggerSnapPayment = useCallback((snapToken: string, snapRedirectUrl?: string | null) => {
+    const redirectToFallback = () => {
+      if (snapRedirectUrl) {
+        window.location.assign(snapRedirectUrl)
+        return true
+      }
+      return false
+    }
+
     const runPay = () => {
       const win = window as Window & { snap?: { pay?: (token: string, opts: Record<string, unknown>) => void } }
       if (typeof win.snap?.pay === 'function') {
-        win.snap.pay(snapToken, {
-          onSuccess: async () => {
-            setAuthNotice('Pembayaran berhasil diterima! Pesanan sedang disiapkan.')
-            await fetchOrders()
-          },
-          onPending: async () => {
-            setAuthNotice('Menunggu verifikasi pembayaran. Silakan selesaikan transaksi Anda.')
-            await fetchOrders()
-          },
-          onError: async () => {
-            setAuthNotice('Pembayaran gagal diproses atau kedaluwarsa.')
-            await fetchOrders()
-          },
-          onClose: async () => {
-            await fetchOrders()
-          },
-        })
-        return true
+        try {
+          win.snap.pay(snapToken, {
+            onSuccess: async () => {
+              setAuthNotice('Pembayaran berhasil diterima! Pesanan sedang disiapkan.')
+              await Promise.all([fetchOrders(), refreshMemberProfile()])
+            },
+            onPending: async () => {
+              setAuthNotice('Menunggu verifikasi pembayaran. Silakan selesaikan transaksi Anda.')
+              await fetchOrders()
+            },
+            onError: async () => {
+              setAuthNotice('Pembayaran belum berhasil diproses atau kedaluwarsa.')
+              await fetchOrders()
+            },
+            onClose: async () => {
+              await Promise.all([fetchOrders(), refreshMemberProfile()])
+            },
+          })
+          return true
+        } catch {
+          return redirectToFallback()
+        }
       }
       return false
     }
@@ -795,27 +830,25 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 
     void ensureSnapLoaded().then((loaded) => {
       if (loaded && runPay()) return
-      if (snapRedirectUrl) {
-        window.location.assign(snapRedirectUrl)
-        return
-      }
-      setAuthNotice('Jendela pembayaran siap. Silakan klik tombol Bayar Sekarang pada tab pesanan.')
+      if (redirectToFallback()) return
+      setAuthNotice('Jendela pembayaran online belum dapat dibuka otomatis. Tekan tombol Bayar Online di bawah.')
     })
-  }, [fetchOrders])
+  }, [fetchOrders, refreshMemberProfile])
 
-  // Polling for active pending online orders
+  // Polling hanya saat halaman Pesanan terbuka agar tombol tidak berkedip di halaman lain
   useEffect(() => {
+    if (screen !== 'orders') return
     const hasPendingOnline = orders.some(
       (o) => o.payment_status === 'MENUNGGU' && (o.payment_method === 'midtrans' || o.payment_method === 'qris' || o.payment_method === 'va')
     )
     if (!hasPendingOnline) return
 
     const timer = setInterval(() => {
-      fetchOrders()
+      void fetchOrders(undefined, true)
     }, 4000)
 
     return () => clearInterval(timer)
-  }, [orders, fetchOrders])
+  }, [screen, orders, fetchOrders])
 
   const lines = useMemo(() => Object.values(cart), [cart])
   const itemCount = useMemo(() => lines.reduce((sum, line) => sum + line.quantity, 0), [lines])
@@ -885,19 +918,24 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const handleToggleUsePoints = useCallback((enable: boolean) => {
     if (enable) {
       handleRemovePromo()
-      setUsePoints(true)
       const minPts = loyaltySettings?.min_redemption_points ?? 5
       const available = member?.points_balance ?? 0
-      if (available >= minPts) {
-        setPointsToRedeem(minPts)
-      } else {
-        setPointsToRedeem(available)
+      const capBySubtotal = loyaltySettings?.point_value_rupiah
+        ? Math.floor(((loyaltySettings.max_discount_percentage / 100) * subtotal) / loyaltySettings.point_value_rupiah)
+        : available
+      const maxRedeemable = Math.min(available, capBySubtotal)
+      if (maxRedeemable < minPts) {
+        setUsePoints(false)
+        setPointsToRedeem(0)
+        return
       }
+      setUsePoints(true)
+      setPointsToRedeem(minPts)
     } else {
       setUsePoints(false)
       setPointsToRedeem(0)
     }
-  }, [handleRemovePromo, loyaltySettings, member])
+  }, [handleRemovePromo, loyaltySettings, member, subtotal])
 
   const pointsDiscount = useMemo(() => {
     if (!usePoints || !loyaltySettings || !loyaltySettings.is_active || pointsToRedeem <= 0 || !member) {
@@ -1017,6 +1055,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       return setAuthError('Konfirmasi kata sandi belum cocok.')
     }
 
+    if (authBusy) return
+    setAuthBusy(true)
     try {
       const res = await registerMember({
         name,
@@ -1043,17 +1083,21 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Pendaftaran Member gagal.')
+    } finally {
+      setAuthBusy(false)
     }
-  }, [authName, authEmail, authPhone, authPassword, authConfirm, fetchOrders, moveTo, navigate, setCartOpen])
+  }, [authBusy, authName, authEmail, authPhone, authPassword, authConfirm, fetchOrders, moveTo, navigate, setCartOpen])
 
   const submitLogin = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (authBusy) return
     setAuthError('')
     const identifier = authEmail.trim()
     if (!identifier || !authPassword) {
       return setAuthError('Masukkan email/nomor HP dan kata sandi.')
     }
 
+    setAuthBusy(true)
     try {
       const res = await loginMember({
         identifier,
@@ -1075,8 +1119,10 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Email/No. HP atau kata sandi tidak cocok.')
+    } finally {
+      setAuthBusy(false)
     }
-  }, [authEmail, authPassword, fetchOrders, moveTo, navigate, setCartOpen])
+  }, [authBusy, authEmail, authPassword, fetchOrders, moveTo, navigate, setCartOpen])
 
   const passwordResetNotice = useCallback(() => {
     setAuthNotice('Untuk reset kata sandi, silakan hubungi kasir atau barista di outlet SA.TUANG.')
@@ -1084,6 +1130,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 
   const submitOrder = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (submittingRef.current) return
+    submittingRef.current = true
     setCheckoutError('')
     setSubmitting(true)
 
@@ -1131,17 +1179,26 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       }
       setCheckoutPhone('')
       setCartOpen(false)
-      await fetchOrders()
+      await Promise.all([fetchOrders(), refreshMemberProfile()])
       moveTo('orders')
 
-      if (paymentMethod === 'midtrans' && res.order.snap_token) {
-        triggerSnapPayment(res.order.snap_token, res.order.snap_redirect_url)
+      if (paymentMethod === 'midtrans') {
+        if (res.order.payment_status === 'BERHASIL') {
+          setAuthNotice('Pesanan Anda berhasil dikonfirmasi dan segera disiapkan!')
+        } else if (res.order.snap_token) {
+          triggerSnapPayment(res.order.snap_token, res.order.snap_redirect_url)
+        } else if (res.order.snap_redirect_url) {
+          window.location.assign(res.order.snap_redirect_url)
+        } else {
+          setAuthNotice('Pembayaran online belum berhasil dimuat otomatis. Tekan tombol Perbarui status pada pesanan Anda.')
+        }
       }
     } catch (error) {
       setCheckoutError(
         error instanceof Error ? error.message : 'Pesanan belum dapat dibuat.',
       )
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }, [
@@ -1158,14 +1215,21 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     handleRemovePromo,
     setCartOpen,
     fetchOrders,
+    refreshMemberProfile,
     moveTo,
     triggerSnapPayment,
   ])
 
   const copyOrderNumber = useCallback((num: string) => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(num).catch(() => {})
-      setAuthNotice(`Kode antrean ${num} berhasil disalin ke clipboard.`)
+      navigator.clipboard
+        .writeText(num)
+        .then(() => {
+          setAuthNotice(`Kode pesanan ${num} berhasil disalin.`)
+        })
+        .catch(() => {
+          setAuthNotice('Tidak dapat menyalin otomatis. Salin kode pesanan secara manual.')
+        })
     }
   }, [])
 
@@ -1213,7 +1277,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     try {
       const res = await completeCustomerOrder(orderNumber, deviceToken, customerName)
       setAuthNotice(res.message || 'Pesanan berhasil diselesaikan. Terima kasih!')
-      await fetchOrders()
+      await Promise.all([fetchOrders(), refreshMemberProfile()])
       setLookupResult((prev) => {
         if (prev && prev.order_number === orderNumber) {
           return { ...prev, order_status: 'SELESAI' }
@@ -1225,7 +1289,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     } finally {
       setCompletingOrderNumber(null)
     }
-  }, [deviceToken, fetchOrders])
+  }, [deviceToken, fetchOrders, refreshMemberProfile])
 
   const value = useMemo(
     () => ({
@@ -1261,6 +1325,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       setAuthError,
       authNotice,
       setAuthNotice,
+      authBusy,
       submitLogin,
       submitRegister,
       passwordResetNotice,
@@ -1361,6 +1426,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       authConfirm,
       authError,
       authNotice,
+      authBusy,
       submitLogin,
       submitRegister,
       passwordResetNotice,

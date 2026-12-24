@@ -17,6 +17,7 @@ interface CustomerAuthPageProps {
   setAuthError: (val: string) => void
   authNotice: string
   setAuthNotice: (val: string) => void
+  authBusy?: boolean
   submitLogin: (event: FormEvent<HTMLFormElement>) => void
   submitRegister: (event: FormEvent<HTMLFormElement>) => void
   passwordResetNotice: () => void
@@ -39,6 +40,7 @@ export function CustomerAuthPage({
   setAuthError,
   authNotice,
   setAuthNotice,
+  authBusy = false,
   submitLogin,
   submitRegister,
   passwordResetNotice,
@@ -158,8 +160,12 @@ export function CustomerAuthPage({
           </p>
         )}
 
-        <button className="button button-accent full" type="submit">
-          {screen === 'login' ? 'Masuk ke akun' : 'Daftar Member'}
+        <button className="button button-accent full" type="submit" disabled={authBusy}>
+          {authBusy
+            ? 'Memproses…'
+            : screen === 'login'
+            ? 'Masuk ke akun'
+            : 'Daftar Member'}
         </button>
 
         {screen === 'login' && (

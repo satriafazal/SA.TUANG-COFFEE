@@ -378,25 +378,29 @@ export function MenuCataloguePage({
                         <div className={`product-visual visual-${(index + 3) % 6}`}>
                           <span className="card-badge-paket">PAKET</span>
                           {!isAvailable && <span className="card-badge-soldout">HABIS</span>}
-                          {bundle.image_path ? (
-                            <img
-                              src={resolveMediaUrl(bundle.image_path)}
-                              alt={bundle.name}
-                              onError={(e) => {
-                                ;(e.currentTarget as HTMLImageElement).style.display = 'none'
-                              }}
-                            />
-                          ) : (
-                            <div className="product-visual-icon" aria-hidden="true">
-                              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                                <polyline points="20 12 20 22 4 22 4 12" />
-                                <rect x="2" y="7" width="20" height="5" />
-                                <line x1="12" y1="22" x2="12" y2="7" />
-                                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
-                                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
-                              </svg>
-                            </div>
-                          )}
+                          <img
+                            src={resolveMediaUrl(bundle.image_path)}
+                            alt={bundle.name}
+                            onError={(e) => {
+                              const img = e.currentTarget as HTMLImageElement
+                              img.style.display = 'none'
+                              const icon = img.nextElementSibling as HTMLElement | null
+                              if (icon) icon.style.display = 'flex'
+                            }}
+                          />
+                          <div
+                            className="product-visual-icon"
+                            aria-hidden="true"
+                            style={{ display: bundle.image_path ? 'none' : 'flex' }}
+                          >
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 12 20 22 4 22 4 12" />
+                              <rect x="2" y="7" width="20" height="5" />
+                              <line x1="12" y1="22" x2="12" y2="7" />
+                              <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+                              <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+                            </svg>
+                          </div>
                         </div>
                         <div className="product-info">
                           <h3>{bundle.name}</h3>
@@ -514,29 +518,35 @@ export function MenuCataloguePage({
                               src={resolveMediaUrl(product.image_path)}
                               alt={product.name}
                               onError={(e) => {
-                                ;(e.currentTarget as HTMLImageElement).style.display = 'none'
+                                const img = e.currentTarget as HTMLImageElement
+                                img.style.display = 'none'
+                                const icon = img.nextElementSibling as HTMLElement | null
+                                if (icon) icon.style.display = 'flex'
                               }}
                             />
-                          ) : (
-                            <div className="product-visual-icon" aria-hidden="true">
-                              {product.item_type === 'food' ? (
-                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M18 8v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8" />
-                                  <path d="M4 8h16" />
-                                  <path d="M12 4v4" />
-                                  <path d="M8 4h8" />
-                                </svg>
-                              ) : (
-                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
-                                  <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
-                                  <line x1="6" y1="1" x2="6" y2="4" />
-                                  <line x1="10" y1="1" x2="10" y2="4" />
-                                  <line x1="14" y1="1" x2="14" y2="4" />
-                                </svg>
-                              )}
-                            </div>
-                          )}
+                          ) : null}
+                          <div
+                            className="product-visual-icon"
+                            aria-hidden="true"
+                            style={{ display: product.image_path ? 'none' : 'flex' }}
+                          >
+                            {product.item_type === 'food' ? (
+                              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M18 8v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8" />
+                                <path d="M4 8h16" />
+                                <path d="M12 4v4" />
+                                <path d="M8 4h8" />
+                              </svg>
+                            ) : (
+                              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                                <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                                <line x1="6" y1="1" x2="6" y2="4" />
+                                <line x1="10" y1="1" x2="10" y2="4" />
+                                <line x1="14" y1="1" x2="14" y2="4" />
+                              </svg>
+                            )}
+                          </div>
                         </div>
                         <div className="product-info">
                           <h3>{product.name}</h3>

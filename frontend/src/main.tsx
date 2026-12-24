@@ -35,8 +35,10 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
     if (this.state.hasError) {
       return (
         <div style={{ padding: '2rem', fontFamily: 'system-ui, sans-serif', maxWidth: '600px', margin: '2rem auto', textAlign: 'center' }}>
-          <h2>Terjadi Kesalahan Aplikasi</h2>
-          <p style={{ color: '#c0392b' }}>{this.state.error?.message || 'Gagal memuat aplikasi.'}</p>
+          <h2>Halaman Mengalami Kendala</h2>
+          <p style={{ color: '#6b4c3b', lineHeight: 1.5 }}>
+            Maaf, tampilan belum berhasil dimuat sepenuhnya. Silakan muat ulang halaman untuk melanjutkan.
+          </p>
           <button
             onClick={() => window.location.reload()}
             style={{

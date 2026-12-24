@@ -326,7 +326,9 @@ class MidtransPaymentApiTest extends TestCase
             ], 200),
         ]);
 
-        $res = $this->postJson('/api/v1/orders/ST-261103-SYNC02/sync-payment');
+        $res = $this->postJson('/api/v1/orders/ST-261103-SYNC02/sync-payment', [
+            'customer_name' => 'Endpoint Sync User',
+        ]);
 
         $res->assertOk()
             ->assertJsonPath('order.order_status', 'PESANAN_DITERIMA')

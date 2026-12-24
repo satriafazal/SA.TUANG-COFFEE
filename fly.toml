@@ -15,17 +15,23 @@ primary_region = "sin"
   APP_ENV = "production"
   APP_DEBUG = "false"
   APP_TIMEZONE = "Asia/Jakarta"
+  APP_URL = "https://satuang-coffee-api.fly.dev"
+  LOG_CHANNEL = "stderr"
+  LOG_LEVEL = "warning"
   DB_CONNECTION = "pgsql"
   DB_SSLMODE = "require"
   DB_TIMEZONE = "Asia/Jakarta"
-  LOG_CHANNEL = "stderr"
+  DB_EMULATE_PREPARES = "true"
   SESSION_DRIVER = "database"
   CACHE_STORE = "database"
   SANCTUM_EXPIRATION = "1440"
+  # Setel via `fly secrets set`:
+  # APP_KEY, DB_URL (Neon PostgreSQL), MIDTRANS_SERVER_KEY, MIDTRANS_CLIENT_KEY,
+  # MIDTRANS_IS_PRODUCTION, CORS_ALLOWED_ORIGINS (URL Vercel Anda),
+  # ADMIN_SEED_PASSWORD, CASHIER_SEED_PASSWORD
 
-# Catatan Storage Persisten (disarankan sebelum upload gambar baru dari Admin):
-# Jalankan: `fly volumes create satuang_storage --region sin --size 1`
-# Lalu aktifkan blok di bawah:
+# Penting untuk ketahanan upload foto Admin saat redeploy:
+# Jalankan `fly volumes create satuang_storage --region sin --size 1`, lalu aktifkan:
 # [[mounts]]
 #   source = "satuang_storage"
 #   destination = "/var/www/html/storage/app/public"
@@ -37,6 +43,13 @@ primary_region = "sin"
   auto_start_machines = true
   min_machines_running = 0
   processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    path = "/up"
+    timeout = "5s"
 
 [[vm]]
   memory = "512mb"

@@ -107,7 +107,7 @@ export function OrderTrackingPage({
                 <span className="eyebrow" style={{ margin: 0 }}>NO. ANTREAN</span>
                 {lookupResult.daily_ticket_number && (
                   <span className="order-ticket-badge">
-                    <span className="ticket-label">TICKET</span>
+                    <span className="ticket-label">ANTRIAN</span>
                     <span className="ticket-num">{lookupResult.daily_ticket_number}</span>
                   </span>
                 )}
