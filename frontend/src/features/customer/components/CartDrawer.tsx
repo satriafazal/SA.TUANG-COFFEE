@@ -25,12 +25,19 @@ export type CartLine = {
   bundle?: CustomerBundle
 }
 
+export type StockAlertModalState = {
+  title: string
+  message: string
+  unavailableKeys: string[]
+}
+
 export type CartAction =
   | { type: 'add'; product: Product; quantity?: number; selected_options?: Record<string, string>; addons?: ProductAddon[] }
   | { type: 'add_bundle'; bundle: CustomerBundle }
   | { type: 'upsert'; product?: Product; bundle?: CustomerBundle; quantity: number; selected_options?: Record<string, string>; addons?: ProductAddon[] }
   | { type: 'quantity'; key: string; quantity: number }
   | { type: 'note'; key: string; note: string }
+  | { type: 'remove_keys'; keys: string[] }
   | { type: 'clear' }
 
 interface CartDrawerProps {
@@ -73,6 +80,10 @@ interface CartDrawerProps {
   pointsToRedeem?: number
   setPointsToRedeem?: (val: number) => void
   pointsDiscount?: number
+  unavailableReasons?: Record<string, string>
+  stockAlertModal?: StockAlertModalState | null
+  onCloseStockAlert?: () => void
+  onRemoveUnavailableItems?: () => void
 }
 
 export function CartDrawer({
@@ -110,6 +121,10 @@ export function CartDrawer({
   pointsToRedeem = 0,
   setPointsToRedeem,
   pointsDiscount = 0,
+  unavailableReasons = {},
+  stockAlertModal = null,
+  onCloseStockAlert,
+  onRemoveUnavailableItems,
 }: CartDrawerProps) {
   if (!isOpen) return null
 
@@ -176,8 +191,10 @@ export function CartDrawer({
         ) : (
           <>
             <div className="cart-lines">
-              {lines.map((line) => (
-                <div className="cart-line" key={line.key}>
+              {lines.map((line) => {
+                const unavailableReason = unavailableReasons[line.key]
+                return (
+                <div className={`cart-line ${unavailableReason ? 'unavailable' : ''}`} key={line.key}>
                   <div className="cart-line-icon">
                     {line.image_path ? (
                       <img
@@ -231,6 +248,24 @@ export function CartDrawer({
                       </small>
                     )}
                     <span>{rupiah(line.price)}</span>
+                    {unavailableReason && (
+                      <>
+                        <span className="cart-line-soldout-tag">{unavailableReason}</span>
+                        <button
+                          type="button"
+                          className="cart-line-remove-btn"
+                          onClick={() =>
+                            dispatch({
+                              type: 'quantity',
+                              key: line.key,
+                              quantity: 0,
+                            })
+                          }
+                        >
+                          Hapus dari keranjang
+                        </button>
+                      </>
+                    )}
                   </div>
                   <div className="quantity-control">
                     <button
@@ -247,6 +282,7 @@ export function CartDrawer({
                     </button>
                     <span>{line.quantity}</span>
                     <button
+                      disabled={Boolean(unavailableReason)}
                       onClick={() =>
                         dispatch({
                           type: 'quantity',
@@ -260,7 +296,8 @@ export function CartDrawer({
                     </button>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
 
             <div className="cart-voucher-box">
@@ -616,6 +653,56 @@ export function CartDrawer({
           </>
         )}
       </aside>
+
+      {stockAlertModal && (
+        <div
+          className="stock-alert-overlay"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) onCloseStockAlert?.()
+          }}
+        >
+          <section
+            className="stock-alert-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="stock-alert-title"
+          >
+            <span className="stock-alert-badge">STOK HABIS</span>
+            <h3 id="stock-alert-title">{stockAlertModal.title}</h3>
+            <p>{stockAlertModal.message}</p>
+            <div className="stock-alert-actions">
+              {stockAlertModal.unavailableKeys.length > 0 && (
+                <button
+                  type="button"
+                  className="button button-accent"
+                  onClick={() => onRemoveUnavailableItems?.()}
+                >
+                  Hapus Menu Habis
+                </button>
+              )}
+              <button
+                type="button"
+                className="button button-outline"
+                onClick={() => {
+                  onCloseStockAlert?.()
+                  if (onGoToMenu) onGoToMenu()
+                  else onClose()
+                }}
+              >
+                Lihat Menu Lain
+              </button>
+              <button
+                type="button"
+                className="button button-dark"
+                onClick={() => onCloseStockAlert?.()}
+              >
+                Tutup
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }

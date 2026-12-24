@@ -47,7 +47,7 @@ import {
 } from '../../../utils/deviceToken'
 import { generateUUID } from '../../../utils/uuid'
 import { ensureSnapLoaded } from '../../../utils/midtrans'
-import type { CartAction, CartLine } from '../components/CartDrawer'
+import type { CartAction, CartLine, StockAlertModalState } from '../components/CartDrawer'
 import type { CustomerMode, Screen } from '../components/CustomerHeader'
 import type { CartToastItem } from '../components/CartToastCard'
 
@@ -311,6 +311,13 @@ function cartReducer(state: Record<string, CartLine>, action: CartAction): Recor
     if (!state[action.key]) return state
     return { ...state, [action.key]: { ...state[action.key], note: action.note } }
   }
+  if (action.type === 'remove_keys') {
+    const next = { ...state }
+    for (const k of action.keys) {
+      delete next[k]
+    }
+    return next
+  }
   return state
 }
 
@@ -393,6 +400,10 @@ interface CustomerContextType {
   setCheckoutPhone: (val: string) => void
   checkoutError: string
   setCheckoutError: (val: string) => void
+  unavailableCartReasons: Record<string, string>
+  stockAlertModal: StockAlertModalState | null
+  setStockAlertModal: (val: StockAlertModalState | null) => void
+  removeUnavailableCartItems: () => void
   submitting: boolean
   paymentMethod: 'cash' | 'midtrans'
   setPaymentMethod: (val: 'cash' | 'midtrans') => void
@@ -545,6 +556,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   })
   const [checkoutPhone, setCheckoutPhone] = useState('')
   const [checkoutError, setCheckoutError] = useState('')
+  const [stockAlertModal, setStockAlertModal] = useState<StockAlertModalState | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'midtrans'>('cash')
 
@@ -918,6 +930,44 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   }, [screen, lookupResult, lookupName])
 
   const lines = useMemo(() => Object.values(cart), [cart])
+
+  const unavailableCartReasons = useMemo(() => {
+    const map: Record<string, string> = {}
+    if (loading) return map
+    for (const line of lines) {
+      if (line.bundle_id) {
+        const liveBundle = bundles.find((b) => b.id === line.bundle_id)
+        const ok =
+          liveBundle &&
+          liveBundle.is_active &&
+          (!liveBundle.components ||
+            liveBundle.components.every(
+              (c) =>
+                Boolean(c.product) &&
+                c.product!.is_active !== false &&
+                c.product!.is_available !== false &&
+                !c.product!.deleted_at,
+            ))
+        if (!ok) {
+          map[line.key] = 'Stok Paket Habis'
+        }
+      } else if (line.product_id) {
+        const liveProduct = menu.find((p) => p.id === line.product_id)
+        if (!liveProduct || !liveProduct.is_available) {
+          map[line.key] = 'Stok Habis'
+        } else if (line.addon_ids && line.addon_ids.length > 0 && liveProduct.addons) {
+          const soldoutAddon = liveProduct.addons.find(
+            (a) => line.addon_ids!.includes(a.id) && !a.is_available,
+          )
+          if (soldoutAddon) {
+            map[line.key] = `Tambahan "${soldoutAddon.name}" habis`
+          }
+        }
+      }
+    }
+    return map
+  }, [lines, menu, bundles, loading])
+
   const itemCount = useMemo(() => lines.reduce((sum, line) => sum + line.quantity, 0), [lines])
   const subtotal = useMemo(
     () => lines.reduce((sum, line) => sum + Number(line.price) * line.quantity, 0),
@@ -1051,18 +1101,20 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     }
   }, [cart])
 
+  const refreshMenu = useCallback(async () => {
+    const data = await getMenu()
+    setMenu(data.products)
+    setBundles(data.bundles ?? [])
+    setCategories(data.categories)
+    setBanners(data.banners ?? [])
+    return data
+  }, [])
+
   useEffect(() => {
     let active = true
     setLoading(true)
     setLoadError('')
-    getMenu()
-      .then((data) => {
-        if (!active) return
-        setMenu(data.products)
-        setBundles(data.bundles ?? [])
-        setCategories(data.categories)
-        setBanners(data.banners ?? [])
-      })
+    refreshMenu()
       .catch((error) => {
         if (!active) return
         setLoadError(
@@ -1075,7 +1127,31 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false
     }
-  }, [])
+  }, [refreshMenu])
+
+  // Sinkronisasi realtime status menu (tersedia / stok habis) saat berada di menu, beranda, atau keranjang terbuka
+  useEffect(() => {
+    if (screen !== 'order-menu' && screen !== 'landing' && !cartOpen) return
+    const syncMenuQuietly = () => {
+      void refreshMenu().catch(() => {})
+    }
+    if (cartOpen) {
+      syncMenuQuietly()
+    }
+    const timer = setInterval(syncMenuQuietly, 5000)
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncMenuQuietly()
+      }
+    }
+    window.addEventListener('focus', syncMenuQuietly)
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', syncMenuQuietly)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [screen, cartOpen, refreshMenu])
 
   const filtered = useMemo(() => {
     return menu.filter((item) => {
@@ -1227,9 +1303,35 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     setAuthNotice('Untuk reset kata sandi, silakan hubungi kasir atau barista di outlet SA.TUANG.')
   }, [])
 
+  const removeUnavailableCartItems = useCallback(() => {
+    const keys =
+      stockAlertModal?.unavailableKeys.length
+        ? stockAlertModal.unavailableKeys
+        : Object.keys(unavailableCartReasons)
+    if (keys.length > 0) {
+      dispatch({ type: 'remove_keys', keys })
+    }
+    setCheckoutError('')
+    setStockAlertModal(null)
+  }, [stockAlertModal, unavailableCartReasons])
+
   const submitOrder = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (submittingRef.current) return
+
+    const unavailableEntries = lines.filter((line) => Boolean(unavailableCartReasons[line.key]))
+    if (unavailableEntries.length > 0) {
+      const names = unavailableEntries.map((line) => `${line.name} (${unavailableCartReasons[line.key]})`).join(', ')
+      const msg = `Menu berikut stoknya sudah habis dan tidak bisa dipesan: ${names}. Hapus item tersebut dari keranjang untuk melanjutkan.`
+      setCheckoutError(msg)
+      setStockAlertModal({
+        title: 'Menu di keranjang sudah habis',
+        message: msg,
+        unavailableKeys: unavailableEntries.map((l) => l.key),
+      })
+      return
+    }
+
     const resolvedName = member ? member.name.trim() : checkoutName.trim()
     if (!resolvedName) {
       setCheckoutError('Nama pemesan wajib diisi.')
@@ -1309,9 +1411,46 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch (error) {
-      setCheckoutError(
-        error instanceof Error ? error.message : 'Pesanan belum dapat dibuat.',
-      )
+      const errMsg = error instanceof Error ? error.message : 'Pesanan belum dapat dibuat.'
+      setCheckoutError(errMsg)
+      if (/habis|tidak tersedia|stok|nonaktif/i.test(errMsg)) {
+        const fresh = await refreshMenu().catch(() => null)
+        const freshProds = fresh?.products ?? menu
+        const freshBundles = fresh?.bundles ?? bundles
+        const staleKeys = lines
+          .filter((l) => {
+            if (l.bundle_id) {
+              const b = freshBundles.find((x) => x.id === l.bundle_id)
+              return (
+                !b ||
+                !b.is_active ||
+                Boolean(
+                  b.components?.some(
+                    (c) =>
+                      !c.product ||
+                      c.product.is_active === false ||
+                      !c.product.is_available ||
+                      c.product.deleted_at,
+                  ),
+                )
+              )
+            }
+            if (l.product_id) {
+              const p = freshProds.find((x) => x.id === l.product_id)
+              if (!p || !p.is_available) return true
+              if (l.addon_ids?.length && p.addons) {
+                return p.addons.some((a) => l.addon_ids!.includes(a.id) && !a.is_available)
+              }
+            }
+            return false
+          })
+          .map((l) => l.key)
+        setStockAlertModal({
+          title: 'Maaf, stok menu baru saja habis',
+          message: errMsg,
+          unavailableKeys: staleKeys,
+        })
+      }
     } finally {
       submittingRef.current = false
       setSubmitting(false)
@@ -1327,6 +1466,10 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     effectiveUsePoints,
     effectivePointsToRedeem,
     lines,
+    menu,
+    bundles,
+    unavailableCartReasons,
+    refreshMenu,
     handleRemovePromo,
     setCartOpen,
     fetchOrders,
@@ -1488,6 +1631,10 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       setCheckoutPhone,
       checkoutError,
       setCheckoutError,
+      unavailableCartReasons,
+      stockAlertModal,
+      setStockAlertModal,
+      removeUnavailableCartItems,
       submitting,
       paymentMethod,
       setPaymentMethod,
@@ -1587,6 +1734,9 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       checkoutName,
       checkoutPhone,
       checkoutError,
+      unavailableCartReasons,
+      stockAlertModal,
+      removeUnavailableCartItems,
       submitting,
       paymentMethod,
       submitOrder,

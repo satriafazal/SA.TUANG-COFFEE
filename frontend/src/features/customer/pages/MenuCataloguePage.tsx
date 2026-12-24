@@ -129,27 +129,12 @@ export function MenuCataloguePage({
   }, [parentCategories, rawProducts, bundles])
 
   const displayedBundles = useMemo(() => {
-    if (activeParentId !== 'all' && activeParentId !== 'bundles') {
-      return bundles.filter((b) => {
+    const filteredBundles = bundles.filter((bundle) => {
+      if (activeParentId !== 'all' && activeParentId !== 'bundles') {
         const matchesCategory =
-          b.category_id === activeParentId || b.category?.parent_id === activeParentId
+          bundle.category_id === activeParentId || bundle.category?.parent_id === activeParentId
         if (!matchesCategory) return false
-        if (subCategory !== 'semua') {
-          const itemCatSlug = (b.category?.slug ?? '').toLowerCase()
-          if (itemCatSlug !== subCategory.toLowerCase()) return false
-        }
-        if (query.trim()) {
-          const compNames = b.components?.map((c) => c.product?.name ?? '').join(' ') ?? ''
-          const match = `${b.name} ${b.description ?? ''} ${compNames}`
-            .toLowerCase()
-            .includes(query.trim().toLowerCase())
-          if (!match) return false
-        }
-        return true
-      })
-    }
-
-    return bundles.filter((bundle) => {
+      }
       if (subCategory !== 'semua') {
         const itemCatSlug = (bundle.category?.slug ?? '').toLowerCase()
         if (itemCatSlug !== subCategory.toLowerCase()) return false
@@ -163,12 +148,37 @@ export function MenuCataloguePage({
       }
       return true
     })
+
+    return [...filteredBundles].sort((a, b) => {
+      const availA =
+        a.is_active &&
+        (!a.components ||
+          a.components.every(
+            (c) =>
+              Boolean(c.product) &&
+              c.product!.is_active !== false &&
+              c.product!.is_available !== false &&
+              !c.product!.deleted_at,
+          ))
+      const availB =
+        b.is_active &&
+        (!b.components ||
+          b.components.every(
+            (c) =>
+              Boolean(c.product) &&
+              c.product!.is_active !== false &&
+              c.product!.is_available !== false &&
+              !c.product!.deleted_at,
+          ))
+      if (availA !== availB) return availA ? -1 : 1
+      return a.name.localeCompare(b.name, 'id')
+    })
   }, [bundles, activeParentId, subCategory, query])
 
   const displayedProducts = useMemo(() => {
     if (activeParentId === 'bundles') return []
 
-    return rawProducts.filter((product) => {
+    const filteredProds = rawProducts.filter((product) => {
       if (activeParentId !== 'all') {
         const parent = parentCategories.find((p) => p.id === activeParentId)
         const matchesParent =
@@ -188,6 +198,11 @@ export function MenuCataloguePage({
         if (!match) return false
       }
       return true
+    })
+
+    return [...filteredProds].sort((a, b) => {
+      if (a.is_available !== b.is_available) return a.is_available ? -1 : 1
+      return a.name.localeCompare(b.name, 'id')
     })
   }, [rawProducts, activeParentId, parentCategories, subCategory, query])
 
@@ -235,18 +250,28 @@ export function MenuCataloguePage({
     )
   }
 
+  const liveSelectedItem = useMemo<SelectedMenuItem | null>(() => {
+    if (!selectedItem) return null
+    if (selectedItem.kind === 'bundle') {
+      const freshBundle = bundles.find((b) => b.id === selectedItem.bundle.id)
+      return freshBundle ? { ...selectedItem, bundle: freshBundle } : selectedItem
+    }
+    const freshProduct = rawProducts.find((p) => p.id === selectedItem.product.id)
+    return freshProduct ? { ...selectedItem, product: freshProduct } : selectedItem
+  }, [selectedItem, rawProducts, bundles])
+
   const selectedCartLine =
-    selectedItem?.kind === 'bundle'
-      ? cart[`b-${selectedItem.bundle.id}`]
-      : selectedItem?.kind === 'product' &&
-          !(selectedItem.product.option_groups && selectedItem.product.option_groups.length > 0) &&
-          !(selectedItem.product.addons && selectedItem.product.addons.length > 0)
-      ? cart[`p-${selectedItem.product.id}`]
+    liveSelectedItem?.kind === 'bundle'
+      ? cart[`b-${liveSelectedItem.bundle.id}`]
+      : liveSelectedItem?.kind === 'product' &&
+          !(liveSelectedItem.product.option_groups && liveSelectedItem.product.option_groups.length > 0) &&
+          !(liveSelectedItem.product.addons && liveSelectedItem.product.addons.length > 0)
+      ? cart[`p-${liveSelectedItem.product.id}`]
       : undefined
-  const selectedAvailable = selectedItem
-    ? selectedItem.kind === 'bundle'
-      ? isBundleAvailable(selectedItem.bundle)
-      : selectedItem.product.is_available
+  const selectedAvailable = liveSelectedItem
+    ? liveSelectedItem.kind === 'bundle'
+      ? isBundleAvailable(liveSelectedItem.bundle)
+      : liveSelectedItem.product.is_available
     : true
 
   return (
@@ -409,7 +434,7 @@ export function MenuCataloguePage({
                       >
                         <div className={`product-visual visual-${(index + 3) % 6}`}>
                           <span className="card-badge-paket">PAKET</span>
-                          {!isAvailable && <span className="card-badge-soldout">HABIS</span>}
+                          {!isAvailable && <span className="card-badge-soldout">STOK HABIS</span>}
                           {bundle.image_path ? (
                             <img
                               src={resolveMediaUrl(bundle.image_path)}
@@ -450,11 +475,11 @@ export function MenuCataloguePage({
                                   onStartOrder?.()
                                 }}
                               >
-                                {isAvailable ? 'Pesan ↗' : 'Habis'}
+                                {isAvailable ? 'Pesan ↗' : 'Stok Habis'}
                               </button>
                             ) : !isAvailable ? (
                               <button type="button" className="add-button" disabled>
-                                Habis
+                                Stok Habis
                               </button>
                             ) : qty > 0 ? (
                               <div
@@ -545,7 +570,7 @@ export function MenuCataloguePage({
                             <span className="card-qty-badge">{totalQty}×</span>
                           )}
                           {!product.is_available && (
-                            <span className="card-badge-soldout">HABIS</span>
+                            <span className="card-badge-soldout">STOK HABIS</span>
                           )}
                           {product.image_path ? (
                             <img
@@ -596,11 +621,11 @@ export function MenuCataloguePage({
                                   onStartOrder?.()
                                 }}
                               >
-                                {product.is_available ? 'Pesan ↗' : 'Habis'}
+                                {product.is_available ? 'Pesan ↗' : 'Stok Habis'}
                               </button>
                             ) : !product.is_available ? (
                               <button type="button" className="add-button" disabled>
-                                Habis
+                                Stok Habis
                               </button>
                             ) : hasCustomization ? (
                               <button
@@ -685,28 +710,28 @@ export function MenuCataloguePage({
       </section>
 
       <ProductDetailModal
-        selected={selectedItem}
+        selected={liveSelectedItem}
         existingQuantity={selectedCartLine?.quantity ?? 0}
         isAvailable={selectedAvailable}
         onClose={closeItemDetail}
         onConfirm={(qty, selectedOptions, selectedAddons) => {
-          if (!selectedItem) return
-          if (selectedItem.kind === 'bundle') {
+          if (!liveSelectedItem || !selectedAvailable) return
+          if (liveSelectedItem.kind === 'bundle') {
             dispatch({
               type: 'upsert',
-              bundle: selectedItem.bundle,
+              bundle: liveSelectedItem.bundle,
               quantity: qty,
             })
             onAddToCart?.({
-              name: selectedItem.bundle.name,
-              price: Number(selectedItem.bundle.price),
-              image_path: selectedItem.bundle.image_path,
+              name: liveSelectedItem.bundle.name,
+              price: Number(liveSelectedItem.bundle.price),
+              image_path: liveSelectedItem.bundle.image_path,
             })
           } else if (
             (selectedOptions && Object.keys(selectedOptions).length > 0) ||
             (selectedAddons && selectedAddons.length > 0) ||
-            (selectedItem.product.option_groups && selectedItem.product.option_groups.length > 0) ||
-            (selectedItem.product.addons && selectedItem.product.addons.length > 0)
+            (liveSelectedItem.product.option_groups && liveSelectedItem.product.option_groups.length > 0) ||
+            (liveSelectedItem.product.addons && liveSelectedItem.product.addons.length > 0)
           ) {
             const extraSum = (selectedAddons ?? []).reduce(
               (sum, a) => sum + (Number(a.price) || 0),
@@ -714,26 +739,26 @@ export function MenuCataloguePage({
             )
             dispatch({
               type: 'add',
-              product: selectedItem.product,
+              product: liveSelectedItem.product,
               quantity: qty,
               selected_options: selectedOptions,
               addons: selectedAddons,
             })
             onAddToCart?.({
-              name: selectedItem.product.name,
-              price: Number(selectedItem.product.price) + extraSum,
-              image_path: selectedItem.product.image_path,
+              name: liveSelectedItem.product.name,
+              price: Number(liveSelectedItem.product.price) + extraSum,
+              image_path: liveSelectedItem.product.image_path,
             })
           } else {
             dispatch({
               type: 'upsert',
-              product: selectedItem.product,
+              product: liveSelectedItem.product,
               quantity: qty,
             })
             onAddToCart?.({
-              name: selectedItem.product.name,
-              price: Number(selectedItem.product.price),
-              image_path: selectedItem.product.image_path,
+              name: liveSelectedItem.product.name,
+              price: Number(liveSelectedItem.product.price),
+              image_path: liveSelectedItem.product.image_path,
             })
           }
           closeItemDetail()

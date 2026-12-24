@@ -46,7 +46,10 @@ class CashierProductAvailabilityApiTest extends TestCase
             ->assertJsonPath('product.is_available', false);
 
         $this->assertDatabaseHas('products', ['id' => $productId, 'is_available' => false]);
-        $this->getJson('/api/v1/menu')->assertJsonMissing(['id' => $productId]);
+        $this->getJson('/api/v1/menu')
+            ->assertOk()
+            ->assertJsonPath('products.0.id', $productId)
+            ->assertJsonPath('products.0.is_available', false);
     }
 
     public function test_product_availability_endpoints_require_cashier_role_and_blocks_admin(): void
