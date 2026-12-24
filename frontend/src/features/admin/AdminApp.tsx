@@ -84,6 +84,8 @@ type BundleDraft = {
   price: string
   image_path: string
   is_active: boolean
+  starts_at: string
+  ends_at: string
   components: Array<{ product_id: number; quantity: number }>
 }
 type PromotionDraft = {
@@ -123,7 +125,31 @@ type LoyaltyDraft = {
 
 const storedToken = typeof window !== 'undefined' && Boolean(window.localStorage.getItem('satuang-token'))
 const currency = (value: string | number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value) || 0)
-const dateTime = (value: string) => new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(value))
+const dateTime = (value: string) => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(value))
+
+function toWibDateTimeLocal(iso?: string | null): string {
+  if (!iso) return ''
+  const parsed = new Date(iso)
+  if (Number.isNaN(parsed.getTime())) return ''
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(parsed)
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '00'
+  const hour = get('hour') === '24' ? '00' : get('hour')
+  return `${get('year')}-${get('month')}-${get('day')}T${hour}:${get('minute')}`
+}
+
+function fromWibDateTimeLocal(localVal?: string | null): string | null {
+  const trimmed = (localVal ?? '').trim()
+  if (!trimmed) return null
+  return `${trimmed.slice(0, 16)}:00+07:00`
+}
 const statusNames: Record<string, string> = {
   MENUNGGU_PEMBAYARAN: 'Menunggu pembayaran',
   PESANAN_DITERIMA: 'Pesanan diterima',
@@ -137,7 +163,7 @@ const itemNames: Record<AdminItemType, string> = { food: 'Makanan', drink: 'Minu
 const blankProduct = (): ProductDraft => ({ category_id: '', name: '', description: '', item_type: 'drink', price: '', image_path: '', allow_notes: false, option_groups: [], addon_ids: [], is_available: true, is_active: true })
 const blankAddon = (): AddonDraft => ({ name: '', price: '', is_available: true, is_active: true })
 const blankCategory = (asParent = false, defaultParentId = ''): CategoryDraft => ({ is_parent: asParent, parent_id: defaultParentId, name: '', item_type: 'drink', description: '', sort_order: 0, is_active: true })
-const blankBundle = (): BundleDraft => ({ category_id: '', name: '', description: '', price: '', image_path: '', is_active: true, components: [] })
+const blankBundle = (): BundleDraft => ({ category_id: '', name: '', description: '', price: '', image_path: '', is_active: true, starts_at: '', ends_at: '', components: [] })
 const blankPromotion = (): PromotionDraft => ({ code: '', name: '', description: '', discount_type: 'percent', discount_value: '10', min_spend: '0', max_discount: '', is_active: true, starts_at: '', ends_at: '' })
 const blankBanner = (): BannerDraft => ({ title: '', subtitle: '', image_path: '', link_url: '', sort_order: '0', is_active: true })
 const blankStaff = (): StaffDraft => ({ name: '', email: '', password: '', role: 'cashier', is_active: true })
@@ -823,6 +849,8 @@ export default function AdminApp() {
         price: String(Number(bundle.price)),
         image_path: bundle.image_path ?? '',
         is_active: bundle.is_active,
+        starts_at: toWibDateTimeLocal(bundle.starts_at),
+        ends_at: toWibDateTimeLocal(bundle.ends_at),
         components: bundle.products.map((p) => ({ product_id: p.id, quantity: p.pivot?.quantity ?? 1 })),
       })
     } else {
@@ -835,6 +863,11 @@ export default function AdminApp() {
     event.preventDefault()
     if (bundleDraft.components.length === 0) {
       setError('Paket harus memiliki minimal 1 komponen menu.')
+      return
+    }
+    const uniqueCompIds = new Set(bundleDraft.components.map((c) => c.product_id))
+    if (uniqueCompIds.size !== bundleDraft.components.length) {
+      setError('Menu komponen tidak boleh dipilih ganda dalam satu paket. Atur jumlah porsinya saja.')
       return
     }
     if (!bundleDraft.image_path.trim()) {
@@ -851,8 +884,8 @@ export default function AdminApp() {
       price: Number(bundleDraft.price),
       image_path: bundleDraft.image_path.trim() || null,
       is_active: bundleDraft.is_active,
-      starts_at: null,
-      ends_at: null,
+      starts_at: fromWibDateTimeLocal(bundleDraft.starts_at),
+      ends_at: fromWibDateTimeLocal(bundleDraft.ends_at),
       components: bundleDraft.components,
     }
     try {
@@ -904,8 +937,8 @@ export default function AdminApp() {
             min_spend: String(Number(promo.min_spend)),
             max_discount: promo.max_discount ? String(Number(promo.max_discount)) : '',
             is_active: promo.is_active,
-            starts_at: promo.starts_at ? promo.starts_at.slice(0, 16) : '',
-            ends_at: promo.ends_at ? promo.ends_at.slice(0, 16) : '',
+            starts_at: toWibDateTimeLocal(promo.starts_at),
+            ends_at: toWibDateTimeLocal(promo.ends_at),
           }
         : blankPromotion(),
     )
@@ -926,8 +959,8 @@ export default function AdminApp() {
       min_spend: Number(promotionDraft.min_spend) || 0,
       max_discount: promotionDraft.discount_type === 'fixed' ? null : (promotionDraft.max_discount ? Number(promotionDraft.max_discount) : null),
       is_active: promotionDraft.is_active,
-      starts_at: promotionDraft.starts_at ? new Date(promotionDraft.starts_at).toISOString() : null,
-      ends_at: promotionDraft.ends_at ? new Date(promotionDraft.ends_at).toISOString() : null,
+      starts_at: fromWibDateTimeLocal(promotionDraft.starts_at),
+      ends_at: fromWibDateTimeLocal(promotionDraft.ends_at),
     }
     try {
       if (promotionEditor) await updateAdminPromotion(promotionEditor.id, input)
@@ -3192,6 +3225,26 @@ export default function AdminApp() {
                 )}
               </div>
 
+              {/* Jadwal Aktif Paket (Opsional, WIB) */}
+              <div className="admin-form-row">
+                <label>
+                  Mulai berlaku (Opsional · WIB)
+                  <input
+                    type="datetime-local"
+                    value={bundleDraft.starts_at}
+                    onChange={(e) => setBundleDraft({ ...bundleDraft, starts_at: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Berakhir (Opsional · WIB)
+                  <input
+                    type="datetime-local"
+                    value={bundleDraft.ends_at}
+                    onChange={(e) => setBundleDraft({ ...bundleDraft, ends_at: e.target.value })}
+                  />
+                </label>
+              </div>
+
               {/* Status Aktif */}
               <div className="admin-check-grid">
                 <label className="admin-checkbox-single">
@@ -3566,7 +3619,12 @@ export default function AdminApp() {
                 </div>
                 {Number(selectedOrder.discount_total) > 0 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: '#c96738' }}>
-                    <span>Diskon</span><span>−{currency(selectedOrder.discount_total)}</span>
+                    <span>Diskon Promo</span><span>−{currency(selectedOrder.discount_total)}</span>
+                  </div>
+                )}
+                {Number(selectedOrder.points_discount) > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#15803d' }}>
+                    <span>Potongan Poin</span><span>−{currency(selectedOrder.points_discount)}</span>
                   </div>
                 )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '14px', marginTop: '6px' }}>

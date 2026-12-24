@@ -517,9 +517,9 @@ class AdminCatalogController extends Controller
     {
         $bundles = Bundle::query()
             ->with([
-                'category:id,name,slug',
+                'category:id,parent_id,name,slug',
                 'products' => function ($query) {
-                    $query->select('products.id', 'products.name', 'products.price', 'products.item_type', 'products.is_available');
+                    $query->select('products.id', 'products.name', 'products.price', 'products.item_type', 'products.is_available', 'products.is_active');
                 },
             ])
             ->orderBy('name')
@@ -541,8 +541,10 @@ class AdminCatalogController extends Controller
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'components' => ['required', 'array', 'min:1'],
-            'components.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'components.*.product_id' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')->whereNull('deleted_at')],
             'components.*.quantity' => ['required', 'integer', 'min:1', 'max:100'],
+        ], [
+            'components.*.product_id.distinct' => 'Menu komponen tidak boleh dipilih ganda dalam satu paket. Atur jumlah porsi pada satu baris saja.',
         ]);
 
         $data['slug'] = $this->uniqueSlug($data['slug'] ?? null, $data['name'], Bundle::class);
@@ -583,8 +585,10 @@ class AdminCatalogController extends Controller
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'components' => ['required', 'array', 'min:1'],
-            'components.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'components.*.product_id' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')->whereNull('deleted_at')],
             'components.*.quantity' => ['required', 'integer', 'min:1', 'max:100'],
+        ], [
+            'components.*.product_id.distinct' => 'Menu komponen tidak boleh dipilih ganda dalam satu paket. Atur jumlah porsi pada satu baris saja.',
         ]);
 
         $bundle = DB::transaction(function () use ($request, $data, $bundleId): Bundle {
@@ -1024,7 +1028,7 @@ class AdminCatalogController extends Controller
             ])
             ->values();
 
-        $limit = (!empty($filters['date_from']) || !empty($filters['date_to'])) ? 500 : 200;
+        $limit = (!empty($filters['date_from']) || !empty($filters['date_to'])) ? 1500 : 500;
 
         $orders = (clone $baseQuery)
             ->with(['items' => function ($query): void {

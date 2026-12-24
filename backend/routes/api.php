@@ -16,6 +16,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/menu', [MenuController::class, 'index'])->middleware('throttle:120,1')->name('api.v1.menu.index');
     Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:30,1')->name('api.v1.orders.store');
     Route::get('/orders/my-orders', [OrderController::class, 'myOrders'])->middleware('throttle:60,1')->name('api.v1.orders.my-orders');
+    Route::get('/orders/recover', [OrderController::class, 'recover'])->middleware('throttle:20,1')->name('api.v1.orders.recover');
     Route::post('/promotions/validate', [OrderController::class, 'validatePromo'])->middleware('throttle:30,1')->name('api.v1.promotions.validate');
     Route::get('/loyalty/settings', [LoyaltyController::class, 'settings'])->middleware('throttle:120,1')->name('api.v1.loyalty.settings');
     Route::get('/orders/{orderNumber}/status', [TrackOrderController::class, 'show'])->middleware('throttle:60,1')->name('api.v1.orders.status');

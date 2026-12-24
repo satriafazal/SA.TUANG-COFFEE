@@ -48,7 +48,7 @@ export function MemberPointsPage({
           </div>
         ) : loyaltySettings?.is_active ? (
           <p>
-            Setiap transaksi selesai minimal{' '}
+            Setiap transaksi lunas minimal{' '}
             <strong>
               Rp {loyaltySettings.earning_threshold.toLocaleString('id-ID')}
             </strong>{' '}
@@ -61,7 +61,7 @@ export function MemberPointsPage({
           </p>
         ) : (
           <p>
-            Poin baru diberikan setelah pesanan berstatus SELESAI sesuai
+            Poin baru diberikan setelah pembayaran pesanan dikonfirmasi sesuai
             ketentuan program loyalitas yang berlaku.
           </p>
         )}
@@ -72,12 +72,12 @@ export function MemberPointsPage({
             <b>
               {loyaltyDisabled
                 ? 'Penggunaan poin sedang ditangguhkan'
-                : 'Belum ada riwayat poin'}
+                : 'Rincian mutasi belum tersedia'}
             </b>
             <small>
               {loyaltyDisabled
                 ? 'Kamu tetap bisa melakukan pemesanan seperti biasa, dan memakai poin lagi begitu fitur poin diaktifkan kembali oleh Admin.'
-                : 'Perolehan dan penukaran poin tercatat otomatis setiap transaksi selesai atau dibatalkan.'}
+                : 'Total saldo poinmu tercatat otomatis setiap transaksi lunas atau dibatalkan.'}
             </small>
           </div>
         </div>

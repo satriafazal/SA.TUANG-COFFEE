@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\Order;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -13,10 +15,11 @@ class MemberAuthController extends Controller
 {
     public function register(Request $request): JsonResponse
     {
+        $normalizedPhone = Order::normalizeIndonesianPhone((string) $request->input('phone', '')) ?? '';
         $request->merge([
             'name' => trim((string) $request->input('name', '')),
             'email' => strtolower(trim((string) $request->input('email', ''))),
-            'phone' => trim((string) $request->input('phone', '')),
+            'phone' => $normalizedPhone,
         ]);
 
         $data = $request->validate([
@@ -72,10 +75,14 @@ class MemberAuthController extends Controller
         }
 
         $identifier = trim($data['identifier']);
+        $normalizedPhoneIdentifier = str_contains($identifier, '@')
+            ? $identifier
+            : (Order::normalizeIndonesianPhone($identifier) ?? $identifier);
         /** @var Customer|null $customer */
         $customer = Customer::query()
             ->whereRaw('LOWER(email) = ?', [strtolower($identifier)])
             ->orWhere('phone', $identifier)
+            ->orWhere('phone', $normalizedPhoneIdentifier)
             ->first();
 
         if (!$customer || !Hash::check($data['password'], $customer->password)) {

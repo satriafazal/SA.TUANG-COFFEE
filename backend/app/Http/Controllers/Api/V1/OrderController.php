@@ -86,6 +86,10 @@ class OrderController extends Controller
 
     public function store(Request $request, CreateOrderService $service): JsonResponse
     {
+        $request->merge([
+            'customer_name' => trim((string) $request->input('customer_name', '')),
+        ]);
+
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:160'],
             'customer_phone' => ['nullable', 'string', 'max:32'],
@@ -102,8 +106,11 @@ class OrderController extends Controller
             'items.*.selected_options.*' => ['required', 'string', 'max:60'],
             'items.*.addon_ids' => ['nullable', 'array', 'max:20'],
             'items.*.addon_ids.*' => ['required', 'integer', 'exists:addons,id'],
+        ], [
+            'customer_name.required' => 'Nama pemesan wajib diisi.',
         ]);
         $data['customer_name'] = trim($data['customer_name']);
+        $data['customer_phone'] = Order::normalizeIndonesianPhone($data['customer_phone'] ?? null);
         $data['payment_method'] = Str::lower($data['payment_method']);
 
         $user = auth('sanctum')->user();
@@ -194,8 +201,6 @@ class OrderController extends Controller
                 $isOwner = true;
             } elseif (
                 !$order->user_id
-                && !$order->customer_id
-                && !$order->guest_device_token
                 && $request->filled('customer_name')
                 && strcasecmp(trim((string) $order->customer_name), trim((string) $request->input('customer_name'))) === 0
             ) {
@@ -249,8 +254,6 @@ class OrderController extends Controller
             $isOwner = true;
         } elseif (
             !$order->user_id
-            && !$order->customer_id
-            && !$order->guest_device_token
             && $request->filled('customer_name')
             && strcasecmp(trim((string) $order->customer_name), trim((string) $request->input('customer_name'))) === 0
         ) {
@@ -267,6 +270,58 @@ class OrderController extends Controller
         return response()->json([
             'order' => $order->fresh()->load(['items', 'payments']),
             'message' => $updated ? 'Status pembayaran berhasil diperbarui.' : 'Status pembayaran masih menunggu.',
+        ]);
+    }
+
+    public function recover(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'phone' => ['required', 'string', 'max:32'],
+        ], [
+            'phone.required' => 'Masukkan nomor HP yang digunakan saat memesan.',
+        ]);
+
+        $normalized = Order::normalizeIndonesianPhone($validated['phone']);
+        if (!$normalized || !preg_match('/^08[0-9]{8,12}$/', $normalized)) {
+            return response()->json([
+                'message' => 'Format nomor HP tidak valid. Gunakan nomor yang diawali 08 (contoh: 08123456789).',
+            ], 422);
+        }
+
+        Order::expirePendingOrders();
+
+        [$rangeStart, $rangeEnd] = Order::wibBounds(
+            now('Asia/Jakarta')->subDays(7)->startOfDay(),
+            now('Asia/Jakarta')->endOfDay(),
+        );
+
+        $rawTrimmed = trim($validated['phone']);
+        $orders = Order::query()
+            ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->where(function ($query) use ($normalized, $rawTrimmed): void {
+                $query->where('customer_phone', $normalized)
+                    ->orWhere('customer_phone', $rawTrimmed);
+            })
+            ->latest()
+            ->limit(5)
+            ->get([
+                'order_number',
+                'daily_ticket_number',
+                'customer_name',
+                'order_status',
+                'payment_status',
+                'total',
+                'created_at',
+            ]);
+
+        if ($orders->isEmpty()) {
+            return response()->json([
+                'message' => 'Tidak ditemukan pesanan dalam 7 hari terakhir dengan nomor HP tersebut.',
+            ], 404);
+        }
+
+        return response()->json([
+            'orders' => $orders,
         ]);
     }
 }

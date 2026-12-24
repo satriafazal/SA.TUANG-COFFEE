@@ -7,7 +7,7 @@ import { parseInstructionLines } from '../../../utils/orderGroups'
 
 export type CartLine = {
   key: string
-  item_type: 'food' | 'drink' | 'bundle'
+  item_type: 'food' | 'drink' | 'bundle' | 'other'
   product_id?: number
   bundle_id?: number
   name: string

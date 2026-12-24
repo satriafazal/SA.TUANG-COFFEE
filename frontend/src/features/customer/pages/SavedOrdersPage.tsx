@@ -51,7 +51,11 @@ export function SavedOrdersPage({
   }
 
   async function handleRefreshSingle(order: CustomerOrderRecord) {
-    if (order.payment_status === 'MENUNGGU' && (order.payment_method === 'midtrans' || order.snap_token)) {
+    const canSyncMidtrans =
+      (order.payment_method === 'midtrans' || Boolean(order.snap_token)) &&
+      (order.payment_status === 'MENUNGGU' ||
+        (order.order_status === 'DIBATALKAN' && order.payment_status === 'GAGAL'))
+    if (canSyncMidtrans) {
       setSyncingOrderNumber(order.order_number)
       try {
         await syncPaymentStatus(order.order_number, deviceToken, order.customer_name)
@@ -327,8 +331,48 @@ export function SavedOrdersPage({
                   </div>
                 )}
 
+                {/* Banner pembayaran tunai belum dikonfirmasi */}
+                {order.order_status === 'MENUNGGU_PEMBAYARAN' && order.payment_method === 'cash' && (
+                  <div
+                    style={{
+                      background: '#f7f5ef',
+                      border: '1px solid #d7d1c5',
+                      borderRadius: '8px',
+                      padding: '10px 14px',
+                      marginTop: '12px',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <strong style={{ color: '#2b2824', display: 'block' }}>Menunggu Pembayaran Tunai di Kasir</strong>
+                    <span style={{ color: '#5c5850' }}>
+                      Tunjukkan kode antrean ke kasir untuk membayar.
+                      {order.expires_at ? ` Batas bayar: ${orderDateFormatter.format(Date.parse(order.expires_at))} WIB.` : ''}
+                    </span>
+                  </div>
+                )}
+
+                {/* Banner pesanan dibatalkan */}
+                {order.order_status === 'DIBATALKAN' && (
+                  <div
+                    style={{
+                      background: '#fef2f2',
+                      border: '1px solid #fecaca',
+                      borderRadius: '8px',
+                      padding: '10px 14px',
+                      marginTop: '12px',
+                      fontSize: '12px',
+                      color: '#991b1b',
+                    }}
+                  >
+                    <strong>Pesanan Dibatalkan</strong>
+                    <span style={{ display: 'block', color: '#7f1d1d' }}>
+                      Pembayaran melewati batas waktu atau tidak diselesaikan. Poin yang terpakai (jika ada) dikembalikan otomatis.
+                    </span>
+                  </div>
+                )}
+
                 {/* Banner pembayaran online belum selesai */}
-                {order.payment_status === 'MENUNGGU' && (order.payment_method === 'midtrans' || Boolean(order.snap_token)) && (
+                {order.order_status !== 'DIBATALKAN' && order.payment_status === 'MENUNGGU' && (order.payment_method === 'midtrans' || Boolean(order.snap_token)) && (
                   <div
                     style={{
                       background: '#fff8ea',
@@ -346,7 +390,10 @@ export function SavedOrdersPage({
                   >
                     <div>
                       <strong style={{ color: '#8a4b08', display: 'block' }}>Menunggu Pembayaran Online</strong>
-                      <span style={{ color: '#666' }}>Buka jendela Midtrans untuk bayar via QRIS atau Virtual Account.</span>
+                      <span style={{ color: '#666' }}>
+                        Buka halaman pembayaran untuk bayar via QRIS atau Virtual Account.
+                        {order.expires_at ? ` Batas bayar: ${orderDateFormatter.format(Date.parse(order.expires_at))} WIB.` : ''}
+                      </span>
                     </div>
                     {order.snap_token && onPaySnap && (
                       <button

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Bundle;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Order;
@@ -535,5 +536,186 @@ class ProductionHardeningTest extends TestCase
 
         $this->assertDatabaseMissing('users', ['email' => 'admin@satuang.test']);
         $this->assertDatabaseMissing('users', ['email' => 'kasir@satuang.test']);
+    }
+
+    public function test_menu_bundle_exposes_component_is_active_deleted_at_and_category_parent_id(): void
+    {
+        $parent = Category::create([
+            'name' => 'Minuman',
+            'slug' => 'minuman-b',
+            'item_type' => 'drink',
+            'is_active' => true,
+        ]);
+        $child = Category::create([
+            'parent_id' => $parent->id,
+            'name' => 'Signature',
+            'slug' => 'signature-b',
+            'item_type' => 'drink',
+            'is_active' => true,
+        ]);
+        $inactiveProduct = Product::create([
+            'category_id' => $child->id,
+            'name' => 'Produk Nonaktif',
+            'slug' => 'produk-nonaktif',
+            'item_type' => 'drink',
+            'price' => '20000.00',
+            'is_active' => false,
+            'is_available' => true,
+        ]);
+
+        $bundle = Bundle::create([
+            'category_id' => $child->id,
+            'name' => 'Paket Uji',
+            'slug' => 'paket-uji',
+            'price' => '18000.00',
+            'is_active' => true,
+        ]);
+        $bundle->products()->attach($inactiveProduct->id, ['quantity' => 1]);
+
+        $this->getJson('/api/v1/menu')
+            ->assertOk()
+            ->assertJsonPath('bundles.0.category.parent_id', $parent->id)
+            ->assertJsonPath('bundles.0.components.0.product.is_active', false);
+
+        $inactiveProduct->delete();
+
+        $res = $this->getJson('/api/v1/menu')->assertOk();
+        $this->assertNotNull($res->json('bundles.0.components.0.product.deleted_at'));
+    }
+
+    public function test_tracking_includes_special_instructions_and_allows_cross_device_completion_with_name(): void
+    {
+        $order = Order::create([
+            'order_number' => 'ST-261224-TRK1',
+            'daily_ticket_number' => '#021',
+            'customer_name' => 'Nadia Lacak',
+            'guest_device_token' => 'device-hp-1',
+            'order_status' => 'SIAP_DIAMBIL',
+            'payment_status' => 'BERHASIL',
+            'payment_method' => 'cash',
+            'subtotal' => '30000.00',
+            'total' => '30000.00',
+        ]);
+        $order->items()->create([
+            'product_name_snapshot' => 'Matcha Latte',
+            'item_type' => 'drink',
+            'quantity' => 1,
+            'unit_price' => '30000.00',
+            'line_total' => '30000.00',
+            'special_instructions' => 'Sedikit Gula · Oat Milk',
+            'preparation_status' => 'SIAP',
+        ]);
+
+        $this->getJson('/api/v1/orders/ST-261224-TRK1/status?customer_name=Nadia%20Lacak')
+            ->assertOk()
+            ->assertJsonPath('order.items.0.special_instructions', 'Sedikit Gula · Oat Milk');
+
+        // Wrong name blocked
+        $this->postJson('/api/v1/orders/ST-261224-TRK1/complete', [
+            'device_token' => 'device-hp-2',
+            'customer_name' => 'Orang Lain',
+        ])->assertStatus(403);
+
+        // Exact customer_name works across different device
+        $this->postJson('/api/v1/orders/ST-261224-TRK1/complete', [
+            'device_token' => 'device-hp-2',
+            'customer_name' => 'nadia lacak',
+        ])->assertOk()
+            ->assertJsonPath('order.order_status', 'SELESAI');
+    }
+
+    public function test_recover_orders_by_phone_normalizes_indonesian_formats_and_returns_recent_orders(): void
+    {
+        Order::create([
+            'order_number' => 'ST-261224-REC1',
+            'daily_ticket_number' => '#022',
+            'customer_name' => 'Raka Recovery',
+            'customer_phone' => '081233339999',
+            'guest_device_token' => 'device-old',
+            'order_status' => 'SEDANG_DIBUAT',
+            'payment_status' => 'BERHASIL',
+            'payment_method' => 'cash',
+            'subtotal' => '25000.00',
+            'total' => '25000.00',
+        ]);
+
+        $this->getJson('/api/v1/orders/recover?phone=abc')
+            ->assertStatus(422);
+
+        $this->getJson('/api/v1/orders/recover?phone=089999999999')
+            ->assertStatus(404);
+
+        $this->getJson('/api/v1/orders/recover?phone=' . urlencode('+62 812-3333-9999'))
+            ->assertOk()
+            ->assertJsonCount(1, 'orders')
+            ->assertJsonPath('orders.0.order_number', 'ST-261224-REC1');
+    }
+
+    public function test_expire_pending_orders_marks_pending_payments_as_expired(): void
+    {
+        $order = Order::create([
+            'order_number' => 'ST-261224-PAYEXP',
+            'customer_name' => 'Expired Midtrans',
+            'order_status' => 'MENUNGGU_PEMBAYARAN',
+            'payment_status' => 'MENUNGGU',
+            'payment_method' => 'midtrans',
+            'subtotal' => '25000.00',
+            'total' => '25000.00',
+            'expires_at' => now()->subMinute(),
+        ]);
+        $payment = $order->payments()->create([
+            'method' => 'midtrans',
+            'provider' => 'midtrans',
+            'provider_reference' => 'dead-snap-token',
+            'amount' => '25000.00',
+            'status' => 'MENUNGGU',
+        ]);
+
+        $this->assertSame(1, Order::expirePendingOrders());
+        $this->assertSame('KADALUARSA', $payment->fresh()->status);
+        $this->assertNull($order->fresh()->snap_token);
+    }
+
+    public function test_admin_bundle_rejects_duplicate_or_soft_deleted_component_products(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Bundle',
+            'email' => 'admin.bundle@satuang.id',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+        Sanctum::actingAs($admin, ['*']);
+
+        $category = Category::create(['name' => 'Kopi', 'slug' => 'kopi-bun', 'is_active' => true]);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Latte',
+            'slug' => 'latte-bun',
+            'item_type' => 'drink',
+            'price' => '25000.00',
+            'is_active' => true,
+            'is_available' => true,
+        ]);
+
+        // Duplicate product_id rejected with 422
+        $this->postJson('/api/v1/admin/bundles', [
+            'name' => 'Paket Ganda',
+            'price' => 40000,
+            'components' => [
+                ['product_id' => $product->id, 'quantity' => 1],
+                ['product_id' => $product->id, 'quantity' => 2],
+            ],
+        ])->assertStatus(422);
+
+        // Soft-deleted product rejected with 422
+        $product->delete();
+        $this->postJson('/api/v1/admin/bundles', [
+            'name' => 'Paket Produk Terhapus',
+            'price' => 20000,
+            'components' => [
+                ['product_id' => $product->id, 'quantity' => 1],
+            ],
+        ])->assertStatus(422);
     }
 }
