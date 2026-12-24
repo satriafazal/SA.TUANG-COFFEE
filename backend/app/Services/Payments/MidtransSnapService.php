@@ -271,7 +271,7 @@ class MidtransSnapService
                     'order_status' => 'DIBATALKAN',
                     'cancelled_at' => $now,
                 ]);
-                $lockedOrder->refundRedeemedPointsIfCancelled($previousStatus);
+                $refunded = $lockedOrder->refundRedeemedPointsIfCancelled($previousStatus);
 
                 $payment = $lockedOrder->payments()->where('provider', 'midtrans')->latest()->first()
                     ?: $lockedOrder->payments()->first();
@@ -282,11 +282,13 @@ class MidtransSnapService
                     ]);
                 }
 
-                $lockedOrder->statusHistory()->create([
-                    'from_status' => $previousStatus,
-                    'to_status' => 'DIBATALKAN',
-                    'reason' => "Sinkronisasi Midtrans {$transactionStatus}.",
-                ]);
+                if (!$refunded) {
+                    $lockedOrder->statusHistory()->create([
+                        'from_status' => $previousStatus,
+                        'to_status' => 'DIBATALKAN',
+                        'reason' => "Sinkronisasi Midtrans {$transactionStatus}.",
+                    ]);
+                }
 
                 return true;
             }
