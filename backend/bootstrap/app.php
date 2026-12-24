@@ -1,11 +1,18 @@
 <?php
 
 use App\Http\Middleware\EnsureRole;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -65,5 +72,65 @@ return Application::configure(basePath: dirname(__DIR__))
                     'message' => $resolveModelMessage($modelClass),
                 ], 404);
             }
+        });
+
+        $isApiRequest = static fn (Request $request): bool =>
+            $request->is('api/*') || $request->wantsJson() || $request->ajax();
+
+        $exceptions->render(function (AuthenticationException $e, Request $request) use ($isApiRequest) {
+            if ($isApiRequest($request)) {
+                return response()->json([
+                    'message' => 'Sesi masuk Anda telah berakhir. Silakan masuk kembali.',
+                ], 401);
+            }
+        });
+
+        $exceptions->render(function (AccessDeniedHttpException|AuthorizationException $e, Request $request) use ($isApiRequest) {
+            if ($isApiRequest($request)) {
+                $raw = trim($e->getMessage());
+                $friendly = ($raw !== '' && $raw !== 'This action is unauthorized.')
+                    ? $raw
+                    : 'Anda tidak memiliki izin untuk melakukan tindakan ini.';
+
+                return response()->json([
+                    'message' => $friendly,
+                ], 403);
+            }
+        });
+
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) use ($isApiRequest) {
+            if ($isApiRequest($request)) {
+                return response()->json([
+                    'message' => 'Terlalu banyak permintaan dalam waktu singkat. Mohon tunggu sebentar lalu coba lagi.',
+                ], 429);
+            }
+        });
+
+        $exceptions->render(function (MethodNotAllowedHttpException $e, Request $request) use ($isApiRequest) {
+            if ($isApiRequest($request)) {
+                return response()->json([
+                    'message' => 'Permintaan tidak dapat diproses oleh sistem.',
+                ], 405);
+            }
+        });
+
+        $exceptions->render(function (\Throwable $e, Request $request) use ($isApiRequest) {
+            if (!$isApiRequest($request)) {
+                return null;
+            }
+            if ($e instanceof ValidationException) {
+                return null;
+            }
+            if ($e instanceof HttpExceptionInterface && $e->getStatusCode() < 500) {
+                return null;
+            }
+            if (!config('app.debug')) {
+                $status = $e instanceof HttpExceptionInterface ? $e->getStatusCode() : 500;
+                return response()->json([
+                    'message' => 'Terjadi gangguan sementara pada sistem. Silakan coba beberapa saat lagi.',
+                ], $status >= 500 ? $status : 500);
+            }
+
+            return null;
         });
     })->create();

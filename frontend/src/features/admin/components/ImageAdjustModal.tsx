@@ -56,7 +56,7 @@ export function ImageAdjustModal({
     img.onerror = () => {
       if (cancelled) return
       setLoadError(
-        'Gambar tidak dapat dimuat ke editor (URL eksternal dibatasi CORS oleh server asalnya).',
+        'Gambar dari tautan luar tidak dapat langsung diedit karena dibatasi oleh situs asalnya. Simpan gambar ke sistem terlebih dahulu agar bisa diedit.',
       )
     }
     img.src = resolveMediaUrl(currentSrc)
@@ -245,7 +245,7 @@ function computeBaseDimensions(
       exportCanvas.height = canvasHeight
       const ctx = exportCanvas.getContext('2d')
 
-      if (!ctx) throw new Error('Canvas context tidak tersedia')
+      if (!ctx) throw new Error('Perangkat belum mendukung pengeditan gambar ini.')
 
       const img = imgRef.current
       const w = canvasWidth
@@ -310,7 +310,7 @@ function computeBaseDimensions(
       setLoadError(
         err instanceof Error
           ? err.message
-          : 'Gambar dari URL eksternal mungkin dibatasi keamanan CORS.',
+          : 'Gambar gagal diproses. Pastikan berkas atau tautan gambar valid.',
       )
       setSaving(false)
     }

@@ -120,6 +120,7 @@ export function OrdersRoute() {
       isMember={c.isMember}
       sessionMode={c.sessionMode}
       currentOrders={c.orders}
+      ordersError={c.ordersError}
       notice={c.authNotice}
       copyOrderNumber={c.copyOrderNumber}
       refreshOrders={c.fetchOrders}

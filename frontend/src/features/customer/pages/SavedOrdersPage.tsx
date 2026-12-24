@@ -10,6 +10,7 @@ interface SavedOrdersPageProps {
   isMember: boolean
   sessionMode: 'guest' | 'member'
   currentOrders: CustomerOrderRecord[]
+  ordersError?: string
   notice?: string
   copyOrderNumber: (num: string) => void
   refreshOrders: () => void
@@ -25,6 +26,7 @@ export function SavedOrdersPage({
   isMember,
   sessionMode: _sessionMode,
   currentOrders,
+  ordersError,
   notice,
   copyOrderNumber,
   refreshOrders,
@@ -106,6 +108,21 @@ export function SavedOrdersPage({
           </button>
         </div>
       </div>
+
+      {ordersError && (
+        <div className="notice error" role="alert" style={{ marginBottom: '16px', minHeight: 'auto', padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <span>{ordersError}</span>
+          <button
+            type="button"
+            className="button button-outline"
+            style={{ minHeight: '34px', padding: '0 12px', fontSize: '12px' }}
+            onClick={() => refreshOrders()}
+            disabled={isRefreshing}
+          >
+            Coba Lagi
+          </button>
+        </div>
+      )}
 
       {notice && (
         <div className="notice" role="status" style={{ marginBottom: '16px', minHeight: 'auto', padding: '12px 16px', color: 'var(--ink)', background: '#f6ede0', borderColor: 'var(--ink)' }}>

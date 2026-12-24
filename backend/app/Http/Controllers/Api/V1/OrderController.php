@@ -193,7 +193,8 @@ class OrderController extends Controller
             } elseif (!$order->customer_id && $deviceToken && $order->guest_device_token === $deviceToken) {
                 $isOwner = true;
             } elseif (
-                !$order->customer_id
+                !$order->user_id
+                && !$order->customer_id
                 && !$order->guest_device_token
                 && $request->filled('customer_name')
                 && strcasecmp(trim((string) $order->customer_name), trim((string) $request->input('customer_name'))) === 0

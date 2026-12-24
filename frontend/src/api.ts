@@ -18,17 +18,79 @@ function notifyAuthExpired(scope: 'staff' | 'customer') {
 
 function sanitizeErrorMessage(rawMessage: unknown, fallback: string): string {
   if (!rawMessage || typeof rawMessage !== 'string') return fallback
-  if (rawMessage.includes('No query results for model')) {
-    if (rawMessage.includes('Order')) return 'Data pesanan tidak ditemukan.'
-    if (rawMessage.includes('Product')) return 'Data menu tidak ditemukan.'
-    if (rawMessage.includes('Category')) return 'Data kategori tidak ditemukan.'
-    if (rawMessage.includes('Promotion')) return 'Data promo tidak ditemukan.'
-    if (rawMessage.includes('Bundle')) return 'Data paket menu tidak ditemukan.'
-    if (rawMessage.includes('Banner')) return 'Data banner tidak ditemukan.'
-    if (rawMessage.includes('User')) return 'Data pengguna atau staf tidak ditemukan.'
+  const trimmed = rawMessage.trim()
+  if (!trimmed) return fallback
+
+  if (trimmed.includes('No query results for model')) {
+    if (trimmed.includes('Order')) return 'Data pesanan tidak ditemukan.'
+    if (trimmed.includes('Product')) return 'Data menu tidak ditemukan.'
+    if (trimmed.includes('Category')) return 'Data kategori tidak ditemukan.'
+    if (trimmed.includes('Promotion')) return 'Data promo tidak ditemukan.'
+    if (trimmed.includes('Bundle')) return 'Data paket menu tidak ditemukan.'
+    if (trimmed.includes('Banner')) return 'Data banner tidak ditemukan.'
+    if (trimmed.includes('User')) return 'Data pengguna atau staf tidak ditemukan.'
     return 'Data yang diminta tidak ditemukan.'
   }
-  return rawMessage
+
+  const lower = trimmed.toLowerCase()
+  if (lower === 'unauthenticated.' || lower.includes('unauthenticated')) {
+    return 'Sesi masuk Anda telah berakhir. Silakan masuk kembali.'
+  }
+  if (lower.includes('this action is unauthorized')) {
+    return 'Anda tidak memiliki izin untuk melakukan tindakan ini.'
+  }
+  if (lower.includes('too many attempts')) {
+    return 'Terlalu banyak percobaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.'
+  }
+  if (
+    lower.includes('failed to fetch') ||
+    lower.includes('networkerror') ||
+    lower.includes('load failed') ||
+    lower.includes('network request failed')
+  ) {
+    return 'Tidak dapat terhubung ke layanan. Periksa koneksi internet Anda lalu coba lagi.'
+  }
+  if (
+    lower.includes('sqlstate') ||
+    lower.includes('syntax error') ||
+    lower.includes('unexpected token') ||
+    lower.includes('curl error') ||
+    lower.includes('connection refused') ||
+    lower.includes('internal server error') ||
+    lower === 'server error' ||
+    lower.includes('csrf token mismatch') ||
+    lower.includes('call to ') ||
+    lower.includes('undefined ') ||
+    lower.includes('cannot read propert') ||
+    lower.includes('stack trace') ||
+    lower.includes('exception')
+  ) {
+    return fallback
+  }
+
+  return trimmed
+}
+
+function friendlyHttpFallback(status: number, defaultFallback: string): string {
+  if (status === 401) return 'Sesi masuk Anda telah berakhir. Silakan masuk kembali.'
+  if (status === 403) return 'Anda tidak memiliki izin untuk melakukan tindakan ini.'
+  if (status === 404) return 'Data yang diminta tidak ditemukan.'
+  if (status === 413) return 'Ukuran berkas terlalu besar. Gunakan gambar dengan ukuran lebih kecil.'
+  if (status === 429) return 'Terlalu banyak percobaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.'
+  if (status === 502 || status === 503 || status === 504) {
+    return 'Layanan sedang sibuk atau dalam pemeliharaan. Silakan coba beberapa saat lagi.'
+  }
+  if (status >= 500) {
+    return 'Terjadi gangguan sementara pada sistem. Silakan coba beberapa saat lagi.'
+  }
+  return defaultFallback
+}
+
+function friendlyNetworkErrorMessage(): string {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'Koneksi internet sedang terputus. Periksa jaringan Anda lalu coba lagi.'
+  }
+  return 'Tidak dapat terhubung ke layanan. Periksa koneksi internet Anda lalu coba lagi.'
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -40,15 +102,22 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     path.startsWith('/auth')
   const isPublicPromoPath = path === '/promotions/validate'
   const token = isStaffPath ? staffToken : isPublicPromoPath ? null : customerToken
-  const response = await fetch(`${API_ROOT}${path}`, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options?.headers,
-    },
-  })
+
+  let response: Response
+  try {
+    response = await fetch(`${API_ROOT}${path}`, {
+      ...options,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options?.headers,
+      },
+    })
+  } catch {
+    throw new Error(friendlyNetworkErrorMessage())
+  }
+
   const body = await response.json().catch(() => ({}))
   if (!response.ok) {
     if (
@@ -61,7 +130,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     }
     const firstError = Object.values(body.errors ?? {}).flat()[0]
     const raw = firstError?.toString() ?? body.message
-    throw new Error(sanitizeErrorMessage(raw, 'Terjadi kesalahan. Coba lagi.'))
+    const fallback = friendlyHttpFallback(response.status, 'Terjadi kesalahan. Silakan coba lagi.')
+    throw new Error(sanitizeErrorMessage(raw, fallback))
   }
   return body as T
 }
@@ -651,14 +721,19 @@ export async function uploadAdminImage(file: File): Promise<{ path: string; url:
   const formData = new FormData()
   formData.append('image', file)
 
-  const response = await fetch(`${API_ROOT}/admin/upload`, {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: formData,
-  })
+  let response: Response
+  try {
+    response = await fetch(`${API_ROOT}/admin/upload`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: formData,
+    })
+  } catch {
+    throw new Error(friendlyNetworkErrorMessage())
+  }
 
   const body = await response.json().catch(() => ({}))
   if (!response.ok) {
@@ -667,7 +742,8 @@ export async function uploadAdminImage(file: File): Promise<{ path: string; url:
     }
     const firstError = Object.values(body.errors ?? {}).flat()[0]
     const raw = firstError?.toString() ?? body.message
-    throw new Error(sanitizeErrorMessage(raw, 'Gagal mengunggah gambar.'))
+    const fallback = friendlyHttpFallback(response.status, 'Gambar gagal diunggah. Coba lagi.')
+    throw new Error(sanitizeErrorMessage(raw, fallback))
   }
   return body as { path: string; url: string; filename: string }
 }

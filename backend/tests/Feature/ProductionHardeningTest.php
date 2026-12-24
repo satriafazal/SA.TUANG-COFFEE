@@ -271,4 +271,46 @@ class ProductionHardeningTest extends TestCase
         $response->assertCreated()
             ->assertJsonPath('order.daily_ticket_number', '#011');
     }
+
+    public function test_unauthenticated_and_method_errors_return_friendly_indonesian_messages(): void
+    {
+        $this->getJson('/api/v1/admin/dashboard')
+            ->assertStatus(401)
+            ->assertJson([
+                'message' => 'Sesi masuk Anda telah berakhir. Silakan masuk kembali.',
+            ]);
+
+        $this->deleteJson('/api/v1/menu')
+            ->assertStatus(405)
+            ->assertJson([
+                'message' => 'Permintaan tidak dapat diproses oleh sistem.',
+            ]);
+    }
+
+    public function test_walkin_cashier_order_cannot_be_completed_publicly_by_customer_name_only(): void
+    {
+        $cashier = User::create([
+            'name' => 'Kasir Test',
+            'email' => 'kasir.walkin@satuang.id',
+            'password' => Hash::make('password123'),
+            'role' => 'cashier',
+            'is_active' => true,
+        ]);
+
+        $order = Order::create([
+            'order_number' => 'ST-261224-WLK1',
+            'daily_ticket_number' => '#012',
+            'user_id' => $cashier->id,
+            'customer_name' => 'Walkin Guest',
+            'order_status' => 'SIAP_DIAMBIL',
+            'payment_status' => 'BERHASIL',
+            'payment_method' => 'cash',
+            'subtotal' => '20000.00',
+            'total' => '20000.00',
+        ]);
+
+        $this->postJson("/api/v1/orders/{$order->order_number}/complete", [
+            'customer_name' => 'Walkin Guest',
+        ])->assertStatus(403);
+    }
 }

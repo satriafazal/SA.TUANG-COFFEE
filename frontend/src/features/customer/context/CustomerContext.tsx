@@ -413,6 +413,7 @@ interface CustomerContextType {
 
   // Orders
   orders: CustomerOrderRecord[]
+  ordersError: string
   isRefreshingOrders: boolean
   fetchOrders: (tokenArg?: unknown) => Promise<void>
   completingOrderNumber: string | null
@@ -596,6 +597,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   // Real backend member & orders state
   const [member, setMember] = useState<CustomerProfile | null>(null)
   const [orders, setOrders] = useState<CustomerOrderRecord[]>([])
+  const [ordersError, setOrdersError] = useState('')
   const [isRefreshingOrders, setIsRefreshingOrders] = useState(false)
 
   const [lookupOrderNumber, setLookupOrderNumber] = useState('')
@@ -631,11 +633,16 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     const isMemberLoggedIn = Boolean(localStorage.getItem('satuang-customer-token'))
 
     setIsRefreshingOrders(true)
+    setOrdersError('')
     try {
       const res = await getMyOrders(isMemberLoggedIn ? undefined : validToken)
       setOrders(res.orders)
-    } catch {
-      // silently handle network error
+    } catch (err) {
+      setOrdersError(
+        err instanceof Error
+          ? err.message
+          : 'Daftar pesanan belum dapat dimuat. Periksa koneksi internet Anda lalu coba lagi.',
+      )
     } finally {
       setIsRefreshingOrders(false)
     }
@@ -1305,6 +1312,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       pointsDiscount,
       handleToggleUsePoints,
       orders,
+      ordersError,
       isRefreshingOrders,
       fetchOrders,
       completingOrderNumber,
@@ -1395,6 +1403,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       pointsDiscount,
       handleToggleUsePoints,
       orders,
+      ordersError,
       isRefreshingOrders,
       fetchOrders,
       completingOrderNumber,
