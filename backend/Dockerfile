@@ -40,7 +40,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 COPY backend/ /var/www/html/
 
-RUN composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+RUN rm -f /var/www/html/bootstrap/cache/*.php \
+    && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 
 RUN rm -f /var/www/html/public/storage \
     && mkdir -p /var/www/html/storage/app/public/products \

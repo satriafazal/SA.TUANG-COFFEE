@@ -14,6 +14,7 @@ interface OrderTrackingPageProps {
   lookupBusy: boolean
   lookupResult: TrackedOrder['order'] | null
   lookupOrder: (event: FormEvent<HTMLFormElement>) => void
+  notice?: string
   moveTo: (screen: Screen) => void
   onCompleteOrder?: (orderNumber: string) => Promise<void> | void
   completingOrderNumber?: string | null
@@ -28,6 +29,7 @@ export function OrderTrackingPage({
   lookupBusy,
   lookupResult,
   lookupOrder,
+  notice,
   moveTo,
   onCompleteOrder,
   completingOrderNumber,
@@ -98,6 +100,16 @@ export function OrderTrackingPage({
           Lupa kode antrean?
         </button>
       </form>
+
+      {notice && (
+        <div
+          className="notice"
+          role="status"
+          style={{ marginBottom: '16px', minHeight: 'auto', padding: '12px 16px', color: 'var(--ink)', background: '#f6ede0', borderColor: 'var(--ink)' }}
+        >
+          {notice}
+        </div>
+      )}
 
       {lookupResult && (
         <article className="tracking-result">

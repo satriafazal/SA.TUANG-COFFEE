@@ -775,6 +775,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       const detail = (event as CustomEvent<{ scope?: string }>).detail
       if (detail?.scope === 'customer') {
         setMember(null)
+        setUsePoints(false)
+        setPointsToRedeem(0)
         setAuthNotice('Sesi member Anda telah berakhir. Silakan masuk kembali.')
       }
     }
@@ -937,14 +939,42 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     }
   }, [handleRemovePromo, loyaltySettings, member, subtotal])
 
+  const loyaltyBounds = useMemo(() => {
+    if (!member || !loyaltySettings?.is_active) {
+      return { canRedeem: false, minPts: 0, maxRedeemable: 0 }
+    }
+    const minPts = loyaltySettings.min_redemption_points
+    const capBySubtotal =
+      loyaltySettings.point_value_rupiah > 0
+        ? Math.floor(
+            ((loyaltySettings.max_discount_percentage / 100) * subtotal) /
+              loyaltySettings.point_value_rupiah,
+          )
+        : 0
+    const maxRedeemable = Math.min(member.points_balance, capBySubtotal)
+    return {
+      canRedeem: maxRedeemable >= minPts,
+      minPts,
+      maxRedeemable,
+    }
+  }, [member, loyaltySettings, subtotal])
+
+  const effectiveUsePoints = usePoints && loyaltyBounds.canRedeem
+  const effectivePointsToRedeem = effectiveUsePoints
+    ? Math.min(loyaltyBounds.maxRedeemable, Math.max(loyaltyBounds.minPts, pointsToRedeem))
+    : 0
+  const displayedPointsToRedeem = effectiveUsePoints
+    ? Math.min(loyaltyBounds.maxRedeemable, Math.max(0, pointsToRedeem))
+    : 0
+
   const pointsDiscount = useMemo(() => {
-    if (!usePoints || !loyaltySettings || !loyaltySettings.is_active || pointsToRedeem <= 0 || !member) {
+    if (!effectiveUsePoints || !loyaltySettings || effectivePointsToRedeem <= 0) {
       return 0
     }
-    const nominal = pointsToRedeem * loyaltySettings.point_value_rupiah
+    const nominal = effectivePointsToRedeem * loyaltySettings.point_value_rupiah
     const maxDiscount = (loyaltySettings.max_discount_percentage / 100) * subtotal
     return Math.min(nominal, maxDiscount, subtotal)
-  }, [usePoints, loyaltySettings, pointsToRedeem, member, subtotal])
+  }, [effectiveUsePoints, loyaltySettings, effectivePointsToRedeem, subtotal])
 
   const finalTotal = Math.max(0, subtotal - promoDiscount - pointsDiscount)
 
@@ -1030,6 +1060,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('satuang-customer-token')
     sessionStorage.removeItem('satuang-ordering-session')
     setMember(null)
+    setUsePoints(false)
+    setPointsToRedeem(0)
     setIsOrderingSession(false)
     setOrders([])
     await fetchOrders()
@@ -1068,19 +1100,20 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('satuang-customer-token', res.token)
       sessionStorage.setItem('satuang-ordering-session', 'true')
       setIsOrderingSession(true)
-      setMember(res.customer)
       setOrders([])
       setAuthPassword('')
       setAuthConfirm('')
       setAuthPhone('')
-      await fetchOrders()
       if (returnToCartAfterAuthRef.current) {
         returnToCartAfterAuthRef.current = false
         navigate('/menu')
         setCartOpen(true)
+        setMember(res.customer)
       } else {
+        setMember(res.customer)
         moveTo('member-home')
       }
+      void fetchOrders()
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Pendaftaran Member gagal.')
     } finally {
@@ -1106,17 +1139,18 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('satuang-customer-token', res.token)
       sessionStorage.setItem('satuang-ordering-session', 'true')
       setIsOrderingSession(true)
-      setMember(res.customer)
       setOrders([])
       setAuthPassword('')
-      await fetchOrders()
       if (returnToCartAfterAuthRef.current) {
         returnToCartAfterAuthRef.current = false
         navigate('/menu')
         setCartOpen(true)
+        setMember(res.customer)
       } else {
+        setMember(res.customer)
         moveTo('member-home')
       }
+      void fetchOrders()
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Email/No. HP atau kata sandi tidak cocok.')
     } finally {
@@ -1147,7 +1181,9 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
           ...(member ? {} : { guest_device_token: deviceToken }),
           payment_method: paymentMethod,
           ...(appliedPromo && promoDiscount > 0 ? { promo_code: appliedPromo.code } : {}),
-          ...(usePoints && pointsToRedeem > 0 ? { points_redeemed: pointsToRedeem } : {}),
+          ...(member && effectiveUsePoints && effectivePointsToRedeem > 0
+            ? { points_redeemed: effectivePointsToRedeem }
+            : {}),
           items: lines.map((line) => ({
             ...(line.bundle_id ? { bundle_id: line.bundle_id } : { product_id: line.product_id }),
             quantity: line.quantity,
@@ -1209,8 +1245,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     paymentMethod,
     appliedPromo,
     promoDiscount,
-    usePoints,
-    pointsToRedeem,
+    effectiveUsePoints,
+    effectivePointsToRedeem,
     lines,
     handleRemovePromo,
     setCartOpen,
@@ -1371,8 +1407,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       handleApplyPromo,
       handleRemovePromo,
       loyaltySettings,
-      usePoints,
-      pointsToRedeem,
+      usePoints: effectiveUsePoints,
+      pointsToRedeem: displayedPointsToRedeem,
       setPointsToRedeem,
       pointsDiscount,
       handleToggleUsePoints,
@@ -1464,8 +1500,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       handleApplyPromo,
       handleRemovePromo,
       loyaltySettings,
-      usePoints,
-      pointsToRedeem,
+      effectiveUsePoints,
+      displayedPointsToRedeem,
       pointsDiscount,
       handleToggleUsePoints,
       orders,

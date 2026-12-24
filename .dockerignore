@@ -6,6 +6,7 @@ frontend
 docs
 backend/vendor
 backend/node_modules
+backend/bootstrap/cache/*.php
 backend/storage/logs/*
 backend/storage/framework/cache/*
 backend/storage/framework/sessions/*

@@ -167,6 +167,7 @@ export function TrackingRoute() {
       lookupBusy={c.lookupBusy}
       lookupResult={c.lookupResult}
       lookupOrder={c.lookupOrder}
+      notice={c.authNotice}
       moveTo={c.moveTo}
       onCompleteOrder={(orderNum) => c.handleCompleteOrder(orderNum, c.lookupName)}
       completingOrderNumber={c.completingOrderNumber}

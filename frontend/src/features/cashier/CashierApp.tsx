@@ -68,7 +68,7 @@ function formatPrintNotes(raw?: string | null, tag: 'small' | 'p' = 'small') {
   return `<${tag}>Catatan:<br>${lines.map((l) => escapeHtml(l)).join('<br>')}</${tag}>`
 }
 
-function printMarkup(order: StaffOrder) {
+function printMarkup(order: StaffOrder, autoPrint = true) {
   const created = escapeHtml(dateTime(order.created_at))
   const itemRows = order.items.map((item) => `<tr><td>${escapeHtml(item.quantity)}× ${escapeHtml(item.product_name_snapshot)}${formatPrintNotes(item.special_instructions, 'small')}</td><td>${escapeHtml(rupiah(item.line_total))}</td></tr>`).join('')
   const groupedItems = new Map<string, StaffOrder['items']>()
@@ -78,7 +78,10 @@ function printMarkup(order: StaffOrder) {
   }
   const kotGroups = Array.from(groupedItems.entries()).map(([type, items]) => `<h3>${escapeHtml(preparationGroupLabel(type).toUpperCase())}</h3>${items.map((item) => `<div class="kot-item"><b>${escapeHtml(item.quantity)}× ${escapeHtml(item.product_name_snapshot)}</b>${formatPrintNotes(item.special_instructions, 'p')}</div>`).join('')}`).join('')
   const discounts = Number(order.discount_total) + Number(order.points_discount)
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Pesanan ${escapeHtml(order.order_number)}</title><style>*{box-sizing:border-box}body{margin:0;color:#171717;font:12px/1.45 Arial,sans-serif}.paper{width:72mm;margin:0 auto;padding:4mm 2mm}.brand{text-align:center;margin-bottom:12px}.brand b{display:block;font-size:18px;letter-spacing:1px}.brand small{font-size:9px;letter-spacing:1.5px}.ticket-head{text-align:center;border-top:1px dashed #555;border-bottom:1px dashed #555;padding:8px 0;margin:8px 0}.ticket-head strong{display:block;font-size:17px;letter-spacing:.8px}.muted{color:#555;font-size:10px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:8px 0}table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:6px 0;vertical-align:top}td:last-child{text-align:right;white-space:nowrap}td small{display:block;color:#555;font-size:9px}tfoot td{border-top:1px dashed #555}.total td{font-weight:bold;font-size:14px}.thank{text-align:center;border-top:1px dashed #555;margin-top:12px;padding-top:8px;font-size:10px}.kot{page-break-before:always}.kot-item{padding:9px 0;border-bottom:1px solid #bbb;font-size:15px}.kot-item p{font-size:12px;margin:4px 0 0}.kot h2{text-align:center;font-size:18px}.kot h3{font-size:11px;letter-spacing:1px;border-bottom:1px solid #333;padding-bottom:3px}@media print{@page{size:80mm auto;margin:4mm}.paper{width:auto;padding:0}.kot{break-before:page;page-break-before:always}}</style></head><body><section class="paper invoice"><div class="brand"><b>SA.TUANG COFFEE</b><small>BANJAR WIJAYA</small></div><div class="ticket-head"><strong>INVOICE</strong><span>${escapeHtml(order.order_number)}</span></div><div class="meta"><span>Pelanggan</span><b>${escapeHtml(order.customer_name)}</b><span>Waktu</span><b>${created}</b><span>Pembayaran</span><b>${escapeHtml(order.payment_method.toUpperCase())}</b></div><table><tbody>${itemRows}</tbody><tfoot><tr><td>Subtotal</td><td>${escapeHtml(rupiah(order.subtotal))}</td></tr>${discounts > 0 ? `<tr><td>Diskon</td><td>−${escapeHtml(rupiah(discounts))}</td></tr>` : ''}<tr class="total"><td>Total</td><td>${escapeHtml(rupiah(order.total))}</td></tr></tfoot></table><div class="thank">Terima kasih telah berkunjung.</div></section><section class="paper kot"><div class="brand"><b>SA.TUANG COFFEE</b><small>BANJAR WIJAYA</small></div><div class="ticket-head"><h2>KITCHEN ORDER TICKET</h2><strong>${escapeHtml(order.order_number)}</strong><span>${created}</span></div><div class="meta"><span>Pelanggan</span><b>${escapeHtml(order.customer_name)}</b></div>${kotGroups}</section><script>window.addEventListener('afterprint',()=>window.close());window.addEventListener('load',()=>setTimeout(()=>window.print(),300));</script></body></html>`
+  const autoScript = autoPrint
+    ? `<script>window.addEventListener('afterprint',()=>window.close());window.addEventListener('load',()=>setTimeout(()=>window.print(),300));</script>`
+    : ''
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Pesanan ${escapeHtml(order.order_number)}</title><style>*{box-sizing:border-box}body{margin:0;color:#171717;font:12px/1.45 Arial,sans-serif}.paper{width:72mm;margin:0 auto;padding:4mm 2mm}.brand{text-align:center;margin-bottom:12px}.brand b{display:block;font-size:18px;letter-spacing:1px}.brand small{font-size:9px;letter-spacing:1.5px}.ticket-head{text-align:center;border-top:1px dashed #555;border-bottom:1px dashed #555;padding:8px 0;margin:8px 0}.ticket-head strong{display:block;font-size:17px;letter-spacing:.8px}.muted{color:#555;font-size:10px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:8px 0}table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:6px 0;vertical-align:top}td:last-child{text-align:right;white-space:nowrap}td small{display:block;color:#555;font-size:9px}tfoot td{border-top:1px dashed #555}.total td{font-weight:bold;font-size:14px}.thank{text-align:center;border-top:1px dashed #555;margin-top:12px;padding-top:8px;font-size:10px}.kot{page-break-before:always}.kot-item{padding:9px 0;border-bottom:1px solid #bbb;font-size:15px}.kot-item p{font-size:12px;margin:4px 0 0}.kot h2{text-align:center;font-size:18px}.kot h3{font-size:11px;letter-spacing:1px;border-bottom:1px solid #333;padding-bottom:3px}@media print{@page{size:80mm auto;margin:4mm}.paper{width:auto;padding:0}.kot{break-before:page;page-break-before:always}}</style></head><body><section class="paper invoice"><div class="brand"><b>SA.TUANG COFFEE</b><small>BANJAR WIJAYA</small></div><div class="ticket-head"><strong>INVOICE</strong><span>${escapeHtml(order.order_number)}</span></div><div class="meta"><span>Pelanggan</span><b>${escapeHtml(order.customer_name)}</b><span>Waktu</span><b>${created}</b><span>Pembayaran</span><b>${escapeHtml(order.payment_method.toUpperCase())}</b></div><table><tbody>${itemRows}</tbody><tfoot><tr><td>Subtotal</td><td>${escapeHtml(rupiah(order.subtotal))}</td></tr>${discounts > 0 ? `<tr><td>Diskon</td><td>−${escapeHtml(rupiah(discounts))}</td></tr>` : ''}<tr class="total"><td>Total</td><td>${escapeHtml(rupiah(order.total))}</td></tr></tfoot></table><div class="thank">Terima kasih telah berkunjung.</div></section><section class="paper kot"><div class="brand"><b>SA.TUANG COFFEE</b><small>BANJAR WIJAYA</small></div><div class="ticket-head"><h2>KITCHEN ORDER TICKET</h2><strong>${escapeHtml(order.order_number)}</strong><span>${created}</span></div><div class="meta"><span>Pelanggan</span><b>${escapeHtml(order.customer_name)}</b></div>${kotGroups}</section>${autoScript}</body></html>`
 }
 
 function printViaHiddenFrame(order: StaffOrder): boolean {
@@ -99,16 +102,18 @@ function printViaHiddenFrame(order: StaffOrder): boolean {
     return false
   }
   doc.open()
-  doc.write(printMarkup(order).replace('window.close()', 'void 0'))
+  doc.write(printMarkup(order, false))
   doc.close()
 
+  const cleanup = () => {
+    window.setTimeout(() => frame.remove(), 500)
+  }
+  frame.contentWindow?.addEventListener('afterprint', cleanup, { once: true })
+
   window.setTimeout(() => {
-    try {
-      frame.contentWindow?.focus()
-      frame.contentWindow?.print()
-    } finally {
-      window.setTimeout(() => frame.remove(), 3000)
-    }
+    frame.contentWindow?.focus()
+    frame.contentWindow?.print()
+    window.setTimeout(() => frame.remove(), 15000)
   }, 350)
   return true
 }

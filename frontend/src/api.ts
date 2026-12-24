@@ -764,15 +764,40 @@ export async function uploadAdminImage(file: File): Promise<{ path: string; url:
     throw new Error(friendlyNetworkErrorMessage())
   }
 
-  const body = await response.json().catch(() => ({}))
+  const contentType = (response.headers.get('content-type') ?? '').toLowerCase()
+  const isJsonResponse = contentType.includes('application/json') || contentType.includes('+json')
+  const rawText = await response.text().catch(() => '')
+
+  let body: Record<string, unknown> = {}
+  if (rawText) {
+    try {
+      body = JSON.parse(rawText) as Record<string, unknown>
+    } catch {
+      if (response.ok && !isJsonResponse) {
+        throw new Error(
+          'Layanan aplikasi belum terhubung dengan benar. Silakan muat ulang halaman atau hubungi admin toko.',
+        )
+      }
+      body = {}
+    }
+  } else if (response.ok && !isJsonResponse) {
+    throw new Error(
+      'Layanan aplikasi belum terhubung dengan benar. Silakan muat ulang halaman atau hubungi admin toko.',
+    )
+  }
+
   if (!response.ok) {
     if (response.status === 401 && token) {
       notifyAuthExpired('staff')
     }
-    const firstError = Object.values(body.errors ?? {}).flat()[0]
-    const raw = firstError?.toString() ?? body.message
+    const errorsObj = (body.errors && typeof body.errors === 'object' ? body.errors : {}) as Record<string, unknown>
+    const firstError = Object.values(errorsObj).flat()[0]
+    const raw = firstError?.toString() ?? (typeof body.message === 'string' ? body.message : undefined)
     const fallback = friendlyHttpFallback(response.status, 'Gambar gagal diunggah. Coba lagi.')
     throw new Error(sanitizeErrorMessage(raw, fallback))
+  }
+  if (typeof body.path !== 'string' || !body.path) {
+    throw new Error('Respon unggahan gambar tidak valid. Silakan coba lagi.')
   }
   return body as { path: string; url: string; filename: string }
 }

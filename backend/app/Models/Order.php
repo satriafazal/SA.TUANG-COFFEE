@@ -136,6 +136,13 @@ class Order extends Model
                 ? \Illuminate\Support\Carbon::parse((string) $date, 'Asia/Jakarta')
                 : now('Asia/Jakarta'));
 
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            return [
+                $day->copy()->startOfDay()->format('Y-m-d H:i:sP'),
+                $day->copy()->endOfDay()->format('Y-m-d H:i:sP'),
+            ];
+        }
+
         $appTz = (string) config('app.timezone', 'Asia/Jakarta');
 
         return [

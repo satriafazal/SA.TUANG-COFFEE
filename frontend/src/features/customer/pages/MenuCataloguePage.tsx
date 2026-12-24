@@ -378,16 +378,18 @@ export function MenuCataloguePage({
                         <div className={`product-visual visual-${(index + 3) % 6}`}>
                           <span className="card-badge-paket">PAKET</span>
                           {!isAvailable && <span className="card-badge-soldout">HABIS</span>}
-                          <img
-                            src={resolveMediaUrl(bundle.image_path)}
-                            alt={bundle.name}
-                            onError={(e) => {
-                              const img = e.currentTarget as HTMLImageElement
-                              img.style.display = 'none'
-                              const icon = img.nextElementSibling as HTMLElement | null
-                              if (icon) icon.style.display = 'flex'
-                            }}
-                          />
+                          {bundle.image_path ? (
+                            <img
+                              src={resolveMediaUrl(bundle.image_path)}
+                              alt={bundle.name}
+                              onError={(e) => {
+                                const img = e.currentTarget as HTMLImageElement
+                                img.style.display = 'none'
+                                const icon = img.nextElementSibling as HTMLElement | null
+                                if (icon) icon.style.display = 'flex'
+                              }}
+                            />
+                          ) : null}
                           <div
                             className="product-visual-icon"
                             aria-hidden="true"

@@ -3131,7 +3131,7 @@ export default function AdminApp() {
                   </div>
                 )}
                 {uploadError && imageTarget === 'bundle' && (
-                  <p className="admin-upload-error">{uploadError}</p>
+                  <p className="admin-alert error" role="alert">{uploadError}</p>
                 )}
               </div>
 
@@ -3443,7 +3443,7 @@ export default function AdminApp() {
                   </div>
                 )}
                 {uploadError && imageTarget === 'banner' && (
-                  <p className="admin-upload-error">{uploadError}</p>
+                  <p className="admin-alert error" role="alert">{uploadError}</p>
                 )}
               </div>
               {error && <p className="admin-alert error" role="alert">{error}</p>}

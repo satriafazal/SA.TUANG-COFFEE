@@ -55,8 +55,12 @@ export function ensureSnapLoaded(): Promise<boolean> {
       script.setAttribute('data-client-key', SNAP_CLIENT_KEY)
     }
     script.onload = () => {
-      script.setAttribute('data-snap-state', 'loaded')
-      resolve(typeof win.snap?.pay === 'function')
+      const ready = typeof win.snap?.pay === 'function'
+      script.setAttribute('data-snap-state', ready ? 'loaded' : 'error')
+      if (!ready) {
+        snapLoadPromise = null
+      }
+      resolve(ready)
     }
     script.onerror = () => {
       script.setAttribute('data-snap-state', 'error')

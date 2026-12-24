@@ -127,13 +127,13 @@ export function BannerCarousel({
                         const img = e.currentTarget as HTMLImageElement
                         img.style.display = 'none'
                         const fallback = img.nextElementSibling as HTMLElement | null
-                        if (fallback) fallback.style.display = 'flex'
+                        if (fallback) fallback.style.display = 'grid'
                       }}
                     />
                   ) : null}
                   <div
                     className="banner-card-pattern"
-                    style={{ display: image ? 'none' : 'flex' }}
+                    style={{ display: image ? 'none' : 'grid' }}
                   >
                     <span className="banner-card-pattern-icon" aria-hidden="true">
                       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
