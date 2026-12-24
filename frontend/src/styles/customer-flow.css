@@ -2831,11 +2831,12 @@
   box-sizing: border-box;
 }
 .detail-modal {
-  width: min(460px, 100%);
+  width: min(860px, 94vw);
   max-width: 100%;
-  max-height: 90dvh;
-  overflow-x: hidden;
-  overflow-y: auto;
+  max-height: 86dvh;
+  display: grid;
+  grid-template-columns: minmax(310px, 44%) minmax(0, 1fr);
+  overflow: hidden;
   background: #faf9f5;
   color: var(--ink);
   border: 2px solid #0c0d0e;
@@ -2845,8 +2846,8 @@
 }
 .detail-modal-close {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 14px;
+  right: 14px;
   z-index: 5;
   width: 36px;
   height: 36px;
@@ -2861,13 +2862,14 @@
 }
 .detail-modal-visual {
   width: 100%;
-  aspect-ratio: 1 / 1;
+  height: 100%;
+  min-height: 380px;
   position: relative;
   display: grid;
   place-items: center;
   overflow: hidden;
   background: #d7cbb7;
-  border-bottom: 2px solid #0c0d0e;
+  border-right: 2px solid #0c0d0e;
 }
 .detail-modal-visual img {
   position: absolute;
@@ -2878,12 +2880,18 @@
   z-index: 1;
 }
 .detail-modal-body {
-  padding: 18px 20px 20px;
+  padding: 24px 26px 0;
   min-width: 0;
   max-width: 100%;
+  max-height: 86dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 .detail-modal-cat {
   display: block;
+  padding-right: 40px;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -2894,6 +2902,7 @@
 .detail-modal-body h2 {
   font: 700 22px / 1.15 "Space Grotesk", sans-serif;
   margin: 0 0 8px;
+  padding-right: 40px;
   overflow-wrap: break-word;
 }
 .detail-modal-desc {
@@ -3013,8 +3022,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-top: 14px;
+  margin-top: auto;
+  padding: 14px 0 22px;
   border-top: 1px solid #ddd9cf;
+  background: #faf9f5;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   min-width: 0;
   max-width: 100%;
 }
@@ -3239,33 +3253,49 @@
     min-width: 22px;
     font-size: 13px;
   }
+}
 
-  /* Product Detail Modal acts as a Mobile Bottom Sheet */
+@media (max-width: 720px) {
+  /* Product Detail Modal acts as a vertical Mobile Bottom Sheet */
   .detail-modal-overlay {
     align-items: flex-end;
     justify-content: center;
     padding: 0;
   }
   .detail-modal {
+    display: block;
     width: 100%;
     max-width: 100%;
     max-height: 88dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
     border-left: 0;
     border-right: 0;
     border-bottom: 0;
     box-shadow: 0 -4px 0 #0c0d0e;
   }
   .detail-modal-visual {
+    height: auto;
+    min-height: 0;
     aspect-ratio: 1 / 1;
+    border-right: 0;
+    border-bottom: 2px solid #0c0d0e;
   }
   .detail-modal-body {
-    padding: 14px 16px 18px;
+    max-height: none;
+    overflow: visible;
+    padding: 14px 16px 0;
+  }
+  .detail-modal-cat,
+  .detail-modal-body h2 {
+    padding-right: 0;
   }
   .detail-modal-body h2 {
     font-size: 20px;
   }
   .detail-modal-footer {
     gap: 10px;
+    padding: 12px 0 18px;
   }
   .detail-modal-qty {
     height: 42px;
