@@ -58,7 +58,7 @@ class CreateOrderService
                         ->where('payment_status', 'MENUNGGU')
                         ->whereBetween('created_at', Order::wibDayRange())
                         ->where(function ($q) {
-                            $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                            $q->whereNull('expires_at')->orWhere('expires_at', '>', Order::wibTimestamp(now('Asia/Jakarta')));
                         })
                         ->lockForUpdate()
                         ->first();
@@ -81,7 +81,7 @@ class CreateOrderService
                         ->where('payment_status', 'MENUNGGU')
                         ->whereBetween('created_at', Order::wibDayRange())
                         ->where(function ($q) {
-                            $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                            $q->whereNull('expires_at')->orWhere('expires_at', '>', Order::wibTimestamp(now('Asia/Jakarta')));
                         })
                         ->lockForUpdate()
                         ->first();

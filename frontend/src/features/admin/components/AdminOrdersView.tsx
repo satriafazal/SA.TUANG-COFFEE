@@ -50,14 +50,11 @@ function presetDates(preset: Exclude<DatePreset, 'custom'>): { from: string; to:
   const today = localDateISO(now)
   if (preset === 'today') return { from: today, to: today }
   if (preset === 'yesterday') {
-    const y = new Date(now)
-    y.setDate(y.getDate() - 1)
-    const d = localDateISO(y)
+    const d = localDateISO(new Date(now.getTime() - 86_400_000))
     return { from: d, to: d }
   }
   if (preset === '7d') {
-    const start = new Date(now)
-    start.setDate(start.getDate() - 6)
+    const start = new Date(now.getTime() - 6 * 86_400_000)
     return { from: localDateISO(start), to: today }
   }
   if (preset === 'month') {

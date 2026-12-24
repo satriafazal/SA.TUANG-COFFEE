@@ -156,22 +156,40 @@ class Order extends Model
         return static::wibBounds($day->copy()->startOfDay(), $day->copy()->endOfDay());
     }
 
+    public static function wibTimestamp(\DateTimeInterface $dateTime): mixed
+    {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            return \Illuminate\Support\Carbon::instance($dateTime)
+                ->setTimezone('Asia/Jakarta')
+                ->format('Y-m-d H:i:sP');
+        }
+
+        $appTz = (string) config('app.timezone', 'Asia/Jakarta');
+
+        return \Illuminate\Support\Carbon::instance($dateTime)->setTimezone($appTz);
+    }
+
     public static function normalizeIndonesianPhone(?string $raw): ?string
     {
         if ($raw === null) {
             return null;
         }
-        $cleaned = preg_replace('/[^0-9+]/', '', trim($raw)) ?? '';
-        if ($cleaned === '') {
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
             return null;
         }
-        if (str_starts_with($cleaned, '+62')) {
-            $cleaned = '0' . substr($cleaned, 3);
-        } elseif (str_starts_with($cleaned, '62')) {
-            $cleaned = '0' . substr($cleaned, 2);
+        $hasLeadingPlus = str_starts_with($trimmed, '+');
+        $digits = preg_replace('/[^0-9]/', '', $trimmed) ?? '';
+        if ($digits === '') {
+            return null;
+        }
+        if (str_starts_with($digits, '62')) {
+            $rest = ltrim(substr($digits, 2), '0');
+
+            return '0' . $rest;
         }
 
-        return $cleaned;
+        return ($hasLeadingPlus ? '+' : '') . $digits;
     }
 
     public static function expirePendingOrders(): int
@@ -180,7 +198,7 @@ class Order extends Model
             ->where('order_status', 'MENUNGGU_PEMBAYARAN')
             ->where('payment_status', 'MENUNGGU')
             ->whereNotNull('expires_at')
-            ->where('expires_at', '<', now())
+            ->where('expires_at', '<', static::wibTimestamp(now('Asia/Jakarta')))
             ->pluck('id');
 
         $count = 0;

@@ -273,8 +273,8 @@ export type RecoveredOrderSummary = {
   created_at: string
 }
 
-export function recoverOrdersByPhone(phone: string) {
-  const query = new URLSearchParams({ phone })
+export function recoverOrdersByPhone(phone: string, customerName: string) {
+  const query = new URLSearchParams({ phone, customer_name: customerName })
   return request<{ orders: RecoveredOrderSummary[] }>(`/orders/recover?${query}`)
 }
 

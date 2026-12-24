@@ -47,6 +47,7 @@ class Bundle extends Model
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'bundle_components')
+            ->withTrashed()
             ->withPivot(['id', 'quantity'])
             ->withTimestamps();
     }

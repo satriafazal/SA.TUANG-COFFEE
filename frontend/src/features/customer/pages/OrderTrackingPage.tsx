@@ -78,8 +78,8 @@ export function OrderTrackingPage({
         </label>
         <p className="field-help">
           Kode antrean diperlukan untuk mencari pesanan. Jika lupa kodenya, pilih
-          pemulihan nomor HP; pemulihan melalui nomor HP hanya mencakup riwayat
-          pada perangkat ini.
+          pemulihan nomor HP untuk menemukan pesanan dalam 7 hari terakhir menggunakan
+          nama dan nomor HP yang sama saat checkout.
         </p>
 
         {lookupError && (

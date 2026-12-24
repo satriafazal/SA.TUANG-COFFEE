@@ -337,7 +337,11 @@ export default function CashierApp() {
         )
       }
       if (queueFilter === 'SEDANG_DIBUAT') {
-        return order.order_status === 'SEDANG_DIBUAT' || order.order_status === 'PESANAN_DITERIMA'
+        return (
+          order.order_status === 'SEDANG_DIBUAT' ||
+          (order.order_status === 'PESANAN_DITERIMA' &&
+            (order.payment_method === 'cash' || Boolean(order.payments?.some((p) => p.verified_by))))
+        )
       }
       if (queueFilter === 'SIAP_DIAMBIL') {
         return order.order_status === 'SIAP_DIAMBIL'

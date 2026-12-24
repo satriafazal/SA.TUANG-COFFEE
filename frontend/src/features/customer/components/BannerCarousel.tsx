@@ -159,7 +159,7 @@ export function BannerCarousel({
                       <div className="banner-card-action">
                         {actionLink.startsWith('#') ||
                         actionLink.startsWith('/') ||
-                        ['order', 'menu', 'order-menu', 'pesanan', 'member', 'masuk', 'daftar', 'lacak'].includes(
+                        ['order', 'menu', 'order-menu', 'pesanan', 'member', 'member/poin', 'masuk', 'daftar', 'lacak', 'lupa-kode', 'recovery'].includes(
                           actionLink.toLowerCase(),
                         ) ? (
                           <button
@@ -172,7 +172,7 @@ export function BannerCarousel({
                           >
                             Lihat Promo <span>↗</span>
                           </button>
-                        ) : (
+                        ) : /^https?:\/\//i.test(actionLink) ? (
                           <a
                             href={actionLink}
                             className="banner-card-btn"
@@ -182,7 +182,7 @@ export function BannerCarousel({
                           >
                             Buka Info <span>↗</span>
                           </a>
-                        )}
+                        ) : null}
                       </div>
                     )}
                   </div>

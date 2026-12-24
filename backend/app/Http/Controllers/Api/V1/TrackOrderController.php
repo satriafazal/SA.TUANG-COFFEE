@@ -15,6 +15,8 @@ class TrackOrderController extends Controller
             'customer_name' => ['required', 'string', 'max:160'],
         ]);
 
+        Order::expirePendingOrders();
+
         $order = Order::query()
             ->where('order_number', $orderNumber)
             ->whereRaw('LOWER(customer_name) = LOWER(?)', [trim($validated['customer_name'])])
