@@ -616,12 +616,14 @@ class ProductionHardeningTest extends TestCase
             'customer_name' => 'Orang Lain',
         ])->assertStatus(403);
 
-        // Exact customer_name works across different device
-        $this->postJson('/api/v1/orders/ST-261224-TRK1/complete', [
+        // Exact customer_name works across different device and hides sensitive fields
+        $completeRes = $this->postJson('/api/v1/orders/ST-261224-TRK1/complete', [
             'device_token' => 'device-hp-2',
             'customer_name' => 'nadia lacak',
         ])->assertOk()
             ->assertJsonPath('order.order_status', 'SELESAI');
+        $this->assertArrayNotHasKey('guest_device_token', $completeRes->json('order'));
+        $this->assertArrayNotHasKey('customer_phone', $completeRes->json('order'));
     }
 
     public function test_recover_orders_by_phone_requires_matching_name_and_handles_indonesian_formats(): void

@@ -104,7 +104,7 @@ export function LandingPage({
               document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
               return
             }
-            if (target.includes('lupa') || target === '/recovery') moveTo('recovery')
+            if (target.includes('lupa') || target === '/recovery' || target === 'recovery') moveTo('recovery')
             else if (target.includes('poin')) moveTo('member-points')
             else if (target.includes('pesanan') || target === '/orders') moveTo('orders')
             else if (target.includes('member') || target === '/member') moveTo('member-home')

@@ -45,8 +45,8 @@ export function OrderRecoveryPage({
           <em>pesananmu.</em>
         </h1>
         <p>
-          Masukkan nomor HP yang dicantumkan saat checkout untuk menemukan kode
-          pesananmu dalam 7 hari terakhir, termasuk dari perangkat lain.
+          Masukkan nama pemesan dan nomor HP yang dicantumkan saat checkout untuk
+          menemukan kode pesananmu dalam 7 hari terakhir, termasuk dari perangkat lain.
         </p>
       </div>
 
