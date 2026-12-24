@@ -18,7 +18,7 @@ interface SavedOrdersPageProps {
   onCompleteOrder?: (orderNumber: string) => Promise<void> | void
   completingOrderNumber?: string | null
   onResetGuestSession?: () => void
-  onPaySnap?: (snapToken: string) => void
+  onPaySnap?: (snapToken: string, snapRedirectUrl?: string | null) => void
 }
 
 export function SavedOrdersPage({
@@ -334,7 +334,7 @@ export function SavedOrdersPage({
                         type="button"
                         className="button button-accent"
                         style={{ minHeight: '32px', padding: '0 12px', fontSize: '11px', whiteSpace: 'nowrap' }}
-                        onClick={() => onPaySnap(order.snap_token!)}
+                        onClick={() => onPaySnap(order.snap_token!, order.snap_redirect_url)}
                       >
                         ⚡ Bayar Sekarang (Snap)
                       </button>

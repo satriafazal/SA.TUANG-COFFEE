@@ -2,6 +2,7 @@
 
 namespace App\Services\Orders;
 
+use App\Models\Addon;
 use App\Models\Bundle;
 use App\Models\Customer;
 use App\Models\Order;
@@ -165,16 +166,17 @@ class CreateOrderService
                     $addonsPriceCents = 0;
                     if (!empty($requestedAddonIds)) {
                         $attachedAddons = $product->addons->keyBy('id');
+                        $lockedAddons = Addon::query()->whereIn('id', $requestedAddonIds)->lockForUpdate()->get()->keyBy('id');
                         foreach ($requestedAddonIds as $addonId) {
-                            $addon = $attachedAddons->get($addonId);
-                            if (!$addon) {
+                            if (!$attachedAddons->has($addonId)) {
                                 throw ValidationException::withMessages([
                                     'items' => "Tambahan menu yang dipilih tidak tersedia untuk {$product->name}.",
                                 ]);
                             }
-                            if (!$addon->is_active || !$addon->is_available || $addon->trashed()) {
+                            $addon = $lockedAddons->get($addonId);
+                            if (!$addon || !$addon->is_active || !$addon->is_available || $addon->trashed()) {
                                 throw ValidationException::withMessages([
-                                    'items' => "Tambahan {$addon->name} sedang habis atau tidak tersedia.",
+                                    'items' => "Tambahan {$addon?->name} sedang habis atau tidak tersedia.",
                                 ]);
                             }
 
@@ -215,8 +217,14 @@ class CreateOrderService
                         ]);
                     }
 
+                    $componentProductIds = $bundle->components->pluck('product_id')->filter()->unique();
+                    $lockedComponentProducts = $componentProductIds->isNotEmpty()
+                        ? Product::query()->whereIn('id', $componentProductIds)->lockForUpdate()->get()->keyBy('id')
+                        : collect();
+
                     foreach ($bundle->components as $component) {
-                        if (!$component->product || !$component->product->is_active || !$component->product->is_available || $component->product->trashed()) {
+                        $compProduct = $lockedComponentProducts->get($component->product_id);
+                        if (!$compProduct || !$compProduct->is_active || !$compProduct->is_available || $compProduct->trashed()) {
                             throw ValidationException::withMessages([
                                 'items' => "Paket menu {$bundle->name} sedang tidak tersedia karena salah satu item ({$component->product?->name}) sedang habis.",
                             ]);
@@ -457,9 +465,21 @@ class CreateOrderService
 
     private function newDailyTicketNumber(): string
     {
-        $todayCount = Order::whereDate('created_at', today())->count();
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            DB::statement("SELECT pg_advisory_xact_lock(hashtext('daily_ticket_' || ?))", [today()->toDateString()]);
+        }
 
-        return sprintf('#%03d', $todayCount + 1);
+        $maxNumber = Order::query()
+            ->whereDate('created_at', today())
+            ->whereNotNull('daily_ticket_number')
+            ->pluck('daily_ticket_number')
+            ->reduce(function (int $max, ?string $ticket): int {
+                $num = (int) preg_replace('/\D+/', '', (string) $ticket);
+
+                return max($max, $num);
+            }, 0);
+
+        return sprintf('#%03d', $maxNumber + 1);
     }
 
     private function toCents(string $amount): int

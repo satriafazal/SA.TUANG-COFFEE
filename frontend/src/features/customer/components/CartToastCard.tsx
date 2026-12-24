@@ -1,3 +1,5 @@
+import { resolveMediaUrl } from '../../../utils/media'
+
 export interface CartToastItem {
   id: number
   name: string
@@ -28,7 +30,7 @@ export function CartToastCard({
       <div className="cart-toast-thumb">
         {toast.image_path ? (
           <img
-            src={toast.image_path}
+            src={resolveMediaUrl(toast.image_path)}
             alt={toast.name}
             onError={(e) => {
               ;(e.currentTarget as HTMLImageElement).style.display = 'none'

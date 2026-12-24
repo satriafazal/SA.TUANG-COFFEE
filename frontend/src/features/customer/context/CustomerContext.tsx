@@ -44,6 +44,7 @@ import {
   getTodayDateString,
 } from '../../../utils/deviceToken'
 import { generateUUID } from '../../../utils/uuid'
+import { ensureSnapLoaded } from '../../../utils/midtrans'
 import type { CartAction, CartLine } from '../components/CartDrawer'
 import type { CustomerMode, Screen } from '../components/CustomerHeader'
 import type { CartToastItem } from '../components/CartToastCard'
@@ -416,7 +417,7 @@ interface CustomerContextType {
   fetchOrders: (tokenArg?: unknown) => Promise<void>
   completingOrderNumber: string | null
   handleCompleteOrder: (orderNumber: string, customerName?: string) => Promise<void>
-  triggerSnapPayment: (snapToken: string) => void
+  triggerSnapPayment: (snapToken: string, snapRedirectUrl?: string | null) => void
   copyOrderNumber: (num: string) => void
 
   // Modals
@@ -739,28 +740,60 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     }
   }, [fetchOrders])
 
-  const triggerSnapPayment = useCallback((snapToken: string) => {
-    if (typeof window !== 'undefined' && (window as any).snap && typeof (window as any).snap.pay === 'function') {
-      ;(window as any).snap.pay(snapToken, {
-        onSuccess: async () => {
-          setAuthNotice('Pembayaran berhasil diterima! Pesanan sedang disiapkan.')
-          await fetchOrders()
-        },
-        onPending: async () => {
-          setAuthNotice('Menunggu verifikasi pembayaran. Silakan selesaikan transaksi Anda.')
-          await fetchOrders()
-        },
-        onError: async () => {
-          setAuthNotice('Pembayaran gagal diproses atau kedaluwarsa.')
-          await fetchOrders()
-        },
-        onClose: async () => {
-          await fetchOrders()
-        },
-      })
-    } else {
-      setAuthNotice('Jendela pembayaran siap. Silakan klik tombol Bayar Sekarang pada tab pesanan.')
+  useEffect(() => {
+    const handleAuthExpired = (event: Event) => {
+      const detail = (event as CustomEvent<{ scope?: string }>).detail
+      if (detail?.scope === 'customer') {
+        setMember(null)
+        setAuthNotice('Sesi member Anda telah berakhir. Silakan masuk kembali.')
+      }
     }
+    window.addEventListener('satuang:auth-expired', handleAuthExpired)
+    return () => window.removeEventListener('satuang:auth-expired', handleAuthExpired)
+  }, [])
+
+  useEffect(() => {
+    if (cartOpen || screen === 'orders') {
+      void ensureSnapLoaded()
+    }
+  }, [cartOpen, screen])
+
+  const triggerSnapPayment = useCallback((snapToken: string, snapRedirectUrl?: string | null) => {
+    const runPay = () => {
+      const win = window as Window & { snap?: { pay?: (token: string, opts: Record<string, unknown>) => void } }
+      if (typeof win.snap?.pay === 'function') {
+        win.snap.pay(snapToken, {
+          onSuccess: async () => {
+            setAuthNotice('Pembayaran berhasil diterima! Pesanan sedang disiapkan.')
+            await fetchOrders()
+          },
+          onPending: async () => {
+            setAuthNotice('Menunggu verifikasi pembayaran. Silakan selesaikan transaksi Anda.')
+            await fetchOrders()
+          },
+          onError: async () => {
+            setAuthNotice('Pembayaran gagal diproses atau kedaluwarsa.')
+            await fetchOrders()
+          },
+          onClose: async () => {
+            await fetchOrders()
+          },
+        })
+        return true
+      }
+      return false
+    }
+
+    if (runPay()) return
+
+    void ensureSnapLoaded().then((loaded) => {
+      if (loaded && runPay()) return
+      if (snapRedirectUrl) {
+        window.location.assign(snapRedirectUrl)
+        return
+      }
+      setAuthNotice('Jendela pembayaran siap. Silakan klik tombol Bayar Sekarang pada tab pesanan.')
+    })
   }, [fetchOrders])
 
   // Polling for active pending online orders
@@ -1095,7 +1128,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       moveTo('orders')
 
       if (paymentMethod === 'midtrans' && res.order.snap_token) {
-        triggerSnapPayment(res.order.snap_token)
+        triggerSnapPayment(res.order.snap_token, res.order.snap_redirect_url)
       }
     } catch (error) {
       setCheckoutError(
@@ -1181,7 +1214,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
         return prev
       })
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Pesanan belum dapat diselesaikan.')
+      setAuthNotice(err instanceof Error ? err.message : 'Pesanan belum dapat diselesaikan.')
     } finally {
       setCompletingOrderNumber(null)
     }

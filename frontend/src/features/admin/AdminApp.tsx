@@ -65,6 +65,7 @@ import { AdminOrdersView } from './components/AdminOrdersView'
 import { AdminPagination } from './components/AdminPagination'
 import { ImageAdjustModal } from './components/ImageAdjustModal'
 import { parseInstructionLines } from '../../utils/orderGroups'
+import { resolveMediaUrl } from '../../utils/media'
 import '../../styles/admin.css'
 
 type AdminPage = 'dashboard' | 'products' | 'addons' | 'categories' | 'bundles' | 'promotions' | 'banners' | 'orders' | 'staff' | 'audit-logs' | 'loyalty'
@@ -300,12 +301,28 @@ export default function AdminApp() {
   }, [page])
 
   useEffect(() => {
+    const handleAuthExpired = (event: Event) => {
+      const detail = (event as CustomEvent<{ scope?: string }>).detail
+      if (detail?.scope === 'staff') {
+        setStaff(null)
+        setDashboard(null)
+        setOrders([])
+        setLoginError('Sesi administrator Anda telah berakhir. Silakan masuk kembali.')
+      }
+    }
+    window.addEventListener('satuang:auth-expired', handleAuthExpired)
+    return () => window.removeEventListener('satuang:auth-expired', handleAuthExpired)
+  }, [])
+
+  useEffect(() => {
     if (!localStorage.getItem('satuang-token')) return
     let cancelled = false
     getCurrentStaff()
       .then((user) => {
         if (cancelled) return
         if (user.role !== 'admin') {
+          localStorage.removeItem('satuang-token')
+          localStorage.removeItem('satuang-staff')
           setLoginError('Akun ini tidak memiliki akses Admin.')
           return
         }
@@ -426,6 +443,12 @@ export default function AdminApp() {
     try {
       const user = await loginStaff(loginEmail, loginPassword)
       if (user.role !== 'admin') {
+        try {
+          await logoutStaff()
+        } catch {
+          localStorage.removeItem('satuang-token')
+          localStorage.removeItem('satuang-staff')
+        }
         setLoginError('Akun ini tidak memiliki akses Admin.')
         return
       }
@@ -1464,7 +1487,7 @@ export default function AdminApp() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                             {p.image_path ? (
                               <img
-                                src={p.image_path}
+                                src={resolveMediaUrl(p.image_path)}
                                 alt={p.name}
                                 style={{
                                   width: '48px',
@@ -1794,7 +1817,7 @@ export default function AdminApp() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                             {b.image_path ? (
                               <img
-                                src={b.image_path}
+                                src={resolveMediaUrl(b.image_path)}
                                 alt={b.name}
                                 style={{
                                   width: '48px',
@@ -1901,7 +1924,7 @@ export default function AdminApp() {
                                 <div>
                                   <span className="admin-status bad">Kedaluwarsa</span>
                                   <small className="admin-subline">
-                                    Berakhir {end.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                    Berakhir {end.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric' })}
                                   </small>
                                 </div>
                               )
@@ -1911,7 +1934,7 @@ export default function AdminApp() {
                                 <div>
                                   <span className="admin-status warning">Akan Datang</span>
                                   <small className="admin-subline">
-                                    Mulai {start ? start.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : ''}
+                                    Mulai {start ? start.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short' }) : ''}
                                   </small>
                                 </div>
                               )
@@ -1921,7 +1944,7 @@ export default function AdminApp() {
                                 <div>
                                   <span className="admin-status good">Berlaku</span>
                                   <small className="admin-subline">
-                                    s/d {end ? end.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Seterusnya'}
+                                    s/d {end ? end.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric' }) : 'Seterusnya'}
                                   </small>
                                 </div>
                               )
@@ -2424,7 +2447,7 @@ export default function AdminApp() {
                 {productDraft.image_path ? (
                   <div className="admin-image-preview-card">
                     <img
-                      src={productDraft.image_path}
+                      src={resolveMediaUrl(productDraft.image_path)}
                       alt="Pratinjau gambar"
                       className="admin-image-preview-thumb"
                       onError={(e) => {
@@ -3004,7 +3027,7 @@ export default function AdminApp() {
                 {bundleDraft.image_path ? (
                   <div className="admin-image-preview-card">
                     <img
-                      src={bundleDraft.image_path}
+                      src={resolveMediaUrl(bundleDraft.image_path)}
                       alt="Pratinjau gambar paket"
                       className="admin-image-preview-thumb"
                       onError={(e) => {
@@ -3368,7 +3391,7 @@ export default function AdminApp() {
                 {bannerDraft.image_path ? (
                   <div className="admin-image-preview-card">
                     <img
-                      src={bannerDraft.image_path}
+                      src={resolveMediaUrl(bannerDraft.image_path)}
                       alt="Pratinjau gambar banner"
                       className="admin-image-preview-thumb"
                       onError={(e) => {

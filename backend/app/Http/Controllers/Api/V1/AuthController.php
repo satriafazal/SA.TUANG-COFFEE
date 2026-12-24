@@ -17,13 +17,14 @@ class AuthController extends Controller
             'email' => ['required', 'email', 'max:255'],
             'password' => ['required', 'string', 'max:255'],
         ]);
-        $key = 'staff-login:'.strtolower($data['email']).'|'.$request->ip();
+        $email = strtolower(trim($data['email']));
+        $key = 'staff-login:'.$email.'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             return response()->json(['message' => 'Terlalu banyak percobaan. Coba lagi beberapa saat.'], 429);
         }
 
-        $user = User::where('email', $data['email'])->first();
+        $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
         if (!$user || !$user->is_active || !Hash::check($data['password'], $user->password)) {
             RateLimiter::hit($key, 60);
             return response()->json(['message' => 'Kredensial tidak valid atau akun dinonaktifkan.'], 422);
@@ -40,12 +41,22 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['user' => $this->userPayload($request->user())]);
+        $user = $request->user();
+        if (!($user instanceof User)) {
+            return response()->json(['message' => 'Sesi staf tidak valid.'], 403);
+        }
+
+        return response()->json(['user' => $this->userPayload($user)]);
     }
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()?->delete();
+        $user = $request->user();
+        if (!($user instanceof User)) {
+            return response()->json(['message' => 'Sesi staf tidak valid.'], 403);
+        }
+
+        $user->currentAccessToken()?->delete();
 
         return response()->json(['message' => 'Sesi berhasil diakhiri.']);
     }

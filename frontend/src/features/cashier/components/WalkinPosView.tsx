@@ -8,6 +8,7 @@ import {
 } from '../../../api'
 import type { Category, CustomerBundle, ProductAddon } from '../../../types'
 import { rupiah } from '../../../utils/formatters'
+import { resolveMediaUrl } from '../../../utils/media'
 import { preparationGroupLabel } from '../../../utils/constants'
 import { generateUUID } from '../../../utils/uuid'
 import '../../../styles/walkin-pos.css'
@@ -629,7 +630,7 @@ export default function WalkinPosView({
                     >
                       <div className="pos-menu-thumb">
                         {product.image_path ? (
-                          <img src={product.image_path} alt={product.name} />
+                          <img src={resolveMediaUrl(product.image_path)} alt={product.name} />
                         ) : (
                           <span className="pos-thumb-fallback">
                             <ItemFallbackIcon
@@ -678,7 +679,7 @@ export default function WalkinPosView({
                       >
                         <div className="pos-menu-thumb">
                           {bundle.image_path ? (
-                            <img src={bundle.image_path} alt={bundle.name} />
+                            <img src={resolveMediaUrl(bundle.image_path)} alt={bundle.name} />
                           ) : (
                             <span className="pos-thumb-fallback">
                               <ItemFallbackIcon type="bundle" />

@@ -21,6 +21,7 @@ import {
 import type { Category, CustomerBundle } from '../../types'
 import '../../styles/cashier.css'
 import { dateTime, escapeHtml, rupiah, todayLabel } from '../../utils/formatters'
+import { resolveMediaUrl } from '../../utils/media'
 import { orderStatusLabels, paymentStatusLabels, preparationGroupLabel } from '../../utils/constants'
 import { parseInstructionLines } from '../../utils/orderGroups'
 import WalkinPosView from './components/WalkinPosView'
@@ -53,7 +54,7 @@ function CashierProductThumbnail({
   }
   return (
     <img
-      src={imagePath}
+      src={resolveMediaUrl(imagePath)}
       alt={name}
       className="cashier-product-img"
       onError={() => setFailed(true)}
@@ -164,14 +165,27 @@ export default function CashierApp() {
   const [productSearch, setProductSearch] = useState('')
 
   useEffect(() => {
+    const handleAuthExpired = (event: Event) => {
+      const detail = (event as CustomEvent<{ scope?: string }>).detail
+      if (detail?.scope === 'staff') {
+        setStaff(null)
+        setOrders([])
+        setLoginError('Sesi kasir Anda telah berakhir. Silakan masuk kembali.')
+      }
+    }
+    window.addEventListener('satuang:auth-expired', handleAuthExpired)
+    return () => window.removeEventListener('satuang:auth-expired', handleAuthExpired)
+  }, [])
+
+  useEffect(() => {
     if (!localStorage.getItem('satuang-token')) return
     getCurrentStaff().then((user) => {
       if (!isCashierRole(user)) {
+        localStorage.removeItem('satuang-token')
+        localStorage.removeItem('satuang-staff')
         if (user.role === 'admin') {
           setLoginError('Akun Administrator tidak memiliki izin akses ke portal Kasir. Silakan masuk menggunakan akun Kasir.')
         } else {
-          localStorage.removeItem('satuang-token')
-          localStorage.removeItem('satuang-staff')
           setLoginError('Akun ini tidak memiliki akses Kasir.')
         }
         return

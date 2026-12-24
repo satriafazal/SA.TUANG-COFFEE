@@ -1,0 +1,23 @@
+# Exclude heavy local directories and non-runtime artifacts from Fly.io / Docker build context
+.git
+.github
+node_modules
+frontend
+docs
+backend/vendor
+backend/node_modules
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/app/public/products/*
+backend/.env
+backend/.env.*
+!backend/.env.example
+.env
+.env.*
+!.env.example
+*.xlsx
+*.docx
+*.pdf
+contohmenu.html

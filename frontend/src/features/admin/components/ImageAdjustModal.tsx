@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react'
 import { importAdminImageUrl } from '../../../api'
 import { isExternalUrl } from '../../../utils/formatters'
+import { resolveMediaUrl } from '../../../utils/media'
 
 interface ImageAdjustModalProps {
   isOpen: boolean
@@ -58,7 +59,7 @@ export function ImageAdjustModal({
         'Gambar tidak dapat dimuat ke editor (URL eksternal dibatasi CORS oleh server asalnya).',
       )
     }
-    img.src = currentSrc
+    img.src = resolveMediaUrl(currentSrc)
 
     return () => {
       cancelled = true

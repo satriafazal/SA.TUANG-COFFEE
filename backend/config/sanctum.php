@@ -50,7 +50,7 @@ return [
     |
     */
 
-    'expiration' => null,
+    'expiration' => ($exp = env('SANCTUM_EXPIRATION', 1440)) !== null && $exp !== '' ? (int) $exp : null,
 
     /*
     |--------------------------------------------------------------------------

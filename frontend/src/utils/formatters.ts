@@ -11,6 +11,7 @@ export const rupiah = (value: string | number): string =>
 
 export const dateTime = (value: string): string =>
   new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
@@ -18,11 +19,13 @@ export const dateTime = (value: string): string =>
   }).format(new Date(value))
 
 export const orderDateFormatter = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta',
   dateStyle: 'medium',
   timeStyle: 'short',
 })
 
 export const todayLabel = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta',
   weekday: 'long',
   day: '2-digit',
   month: 'long',

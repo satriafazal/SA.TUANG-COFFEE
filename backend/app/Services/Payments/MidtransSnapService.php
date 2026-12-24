@@ -2,7 +2,9 @@
 
 namespace App\Services\Payments;
 
+use App\Models\Customer;
 use App\Models\Order;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -90,6 +92,13 @@ class MidtransSnapService
         }
 
         if (empty($this->serverKey)) {
+            if (!app()->environment(['local', 'testing'])) {
+                Log::error('MidtransSnapService: MIDTRANS_SERVER_KEY is missing in production.');
+                throw ValidationException::withMessages([
+                    'payment_method' => 'Gateway pembayaran online belum dikonfigurasi. Silakan gunakan pembayaran tunai di kasir.',
+                ]);
+            }
+
             return [
                 'token' => 'mock-snap-token-'.$order->order_number,
                 'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/mock-'.$order->order_number,
@@ -176,72 +185,97 @@ class MidtransSnapService
             $isFailed = true;
         }
 
-        if ($isPaid && $order->payment_status !== 'BERHASIL') {
-            $now = now();
-            $order->update([
-                'payment_status' => 'BERHASIL',
-                'order_status' => 'PESANAN_DITERIMA',
-                'confirmed_at' => $now,
-                'expires_at' => null,
+        if (isset($statusData['gross_amount']) && (int) round((float) $statusData['gross_amount']) !== (int) round((float) $order->total)) {
+            Log::warning('Midtrans sync amount mismatch', [
+                'order_number' => $order->order_number,
+                'expected' => (float) $order->total,
+                'received' => $statusData['gross_amount'],
             ]);
 
-            $payment = $order->payments()->where('provider', 'midtrans')->latest()->first()
-                ?: $order->payments()->first();
-            if ($payment) {
-                $payment->update([
-                    'status' => 'BERHASIL',
-                    'verified_at' => $now,
-                    'provider_metadata' => $statusData,
-                ]);
-            }
-
-            if ($order->customer_id && ($customer = \App\Models\Customer::find($order->customer_id))) {
-                $earnedPoints = app(\App\Services\Loyalty\LoyaltyService::class)->calculateEarnedPoints((float) $order->total);
-                if ($earnedPoints > 0) {
-                    $customer->increment('points_balance', $earnedPoints);
-                }
-            }
-
-            $order->statusHistory()->create([
-                'from_status' => 'MENUNGGU_PEMBAYARAN',
-                'to_status' => 'PESANAN_DITERIMA',
-                'reason' => "Sinkronisasi Midtrans berhasil ({$paymentType}).",
-            ]);
-
-            $order->printJobs()->createMany([
-                ['document_type' => 'invoice', 'destination' => 'cashier', 'status' => 'MENUNGGU'],
-                ['document_type' => 'kot', 'destination' => 'kitchen_bar', 'status' => 'MENUNGGU'],
-            ]);
-
-            return true;
-        } elseif ($isFailed && $order->order_status !== 'DIBATALKAN') {
-            $now = now();
-            $order->update([
-                'payment_status' => 'GAGAL',
-                'order_status' => 'DIBATALKAN',
-                'cancelled_at' => $now,
-            ]);
-            $order->refundRedeemedPointsIfCancelled();
-
-            $payment = $order->payments()->where('provider', 'midtrans')->latest()->first()
-                ?: $order->payments()->first();
-            if ($payment) {
-                $payment->update([
-                    'status' => $transactionStatus === 'expire' ? 'KADALUARSA' : 'GAGAL',
-                    'provider_metadata' => $statusData,
-                ]);
-            }
-
-            $order->statusHistory()->create([
-                'from_status' => $order->order_status,
-                'to_status' => 'DIBATALKAN',
-                'reason' => "Sinkronisasi Midtrans {$transactionStatus}.",
-            ]);
-
-            return true;
+            return false;
         }
 
-        return false;
+        if (!$isPaid && !$isFailed) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($order, $statusData, $isPaid, $isFailed, $transactionStatus, $paymentType): bool {
+            $lockedOrder = Order::query()->whereKey($order->id)->lockForUpdate()->first();
+            if (!$lockedOrder) {
+                return false;
+            }
+
+            if ($isPaid && $lockedOrder->payment_status !== 'BERHASIL') {
+                $now = now();
+                $previousStatus = $lockedOrder->order_status;
+                $lockedOrder->update([
+                    'payment_status' => 'BERHASIL',
+                    'order_status' => 'PESANAN_DITERIMA',
+                    'confirmed_at' => $now,
+                    'expires_at' => null,
+                ]);
+
+                $payment = $lockedOrder->payments()->where('provider', 'midtrans')->latest()->first()
+                    ?: $lockedOrder->payments()->first();
+                if ($payment) {
+                    $payment->update([
+                        'status' => 'BERHASIL',
+                        'verified_at' => $now,
+                        'provider_metadata' => $statusData,
+                    ]);
+                }
+
+                if ($lockedOrder->customer_id && ($customer = Customer::query()->whereKey($lockedOrder->customer_id)->lockForUpdate()->first())) {
+                    $earnedPoints = app(\App\Services\Loyalty\LoyaltyService::class)->calculateEarnedPoints((float) $lockedOrder->total);
+                    if ($earnedPoints > 0) {
+                        $customer->increment('points_balance', $earnedPoints);
+                    }
+                }
+
+                $lockedOrder->statusHistory()->create([
+                    'from_status' => $previousStatus,
+                    'to_status' => 'PESANAN_DITERIMA',
+                    'reason' => "Sinkronisasi Midtrans berhasil ({$paymentType}).",
+                ]);
+
+                $lockedOrder->printJobs()->createMany([
+                    ['document_type' => 'invoice', 'destination' => 'cashier', 'status' => 'MENUNGGU'],
+                    ['document_type' => 'kot', 'destination' => 'kitchen_bar', 'status' => 'MENUNGGU'],
+                ]);
+
+                return true;
+            }
+
+            if ($isFailed && $lockedOrder->order_status !== 'DIBATALKAN') {
+                $now = now();
+                $previousStatus = $lockedOrder->order_status;
+                $lockedOrder->update([
+                    'payment_status' => 'GAGAL',
+                    'order_status' => 'DIBATALKAN',
+                    'cancelled_at' => $now,
+                ]);
+                $lockedOrder->refundRedeemedPointsIfCancelled($previousStatus);
+
+                $payment = $lockedOrder->payments()->where('provider', 'midtrans')->latest()->first()
+                    ?: $lockedOrder->payments()->first();
+                if ($payment) {
+                    $payment->update([
+                        'status' => $transactionStatus === 'expire' ? 'KADALUARSA' : 'GAGAL',
+                        'provider_metadata' => $statusData,
+                    ]);
+                }
+
+                $lockedOrder->statusHistory()->create([
+                    'from_status' => $previousStatus,
+                    'to_status' => 'DIBATALKAN',
+                    'reason' => "Sinkronisasi Midtrans {$transactionStatus}.",
+                ]);
+
+                return true;
+            }
+
+            return false;
+        }, 3);
     }
 }
 

@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import type { LoyaltySettings } from '../../../api'
 import type { CustomerBundle, CustomerProfile, Product, ProductAddon } from '../../../types'
 import { rupiah } from '../../../utils/formatters'
+import { resolveMediaUrl } from '../../../utils/media'
 import { parseInstructionLines } from '../../../utils/orderGroups'
 
 export type CartLine = {
@@ -180,7 +181,7 @@ export function CartDrawer({
                   <div className="cart-line-icon">
                     {line.image_path ? (
                       <img
-                        src={line.image_path}
+                        src={resolveMediaUrl(line.image_path)}
                         alt={line.name}
                         onError={(e) => {
                           ;(e.currentTarget as HTMLImageElement).style.display =
