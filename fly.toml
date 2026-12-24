@@ -30,11 +30,10 @@ primary_region = "sin"
   # MIDTRANS_IS_PRODUCTION, CORS_ALLOWED_ORIGINS (URL Vercel Anda),
   # ADMIN_SEED_PASSWORD, CASHIER_SEED_PASSWORD
 
-# Penting untuk ketahanan upload foto Admin saat redeploy:
-# Jalankan `fly volumes create satuang_storage --region sin --size 1`, lalu aktifkan:
-# [[mounts]]
-#   source = "satuang_storage"
-#   destination = "/var/www/html/storage/app/public"
+# Volume persisten untuk upload foto Admin saat redeploy:
+[[mounts]]
+  source = "satuang_storage"
+  destination = "/var/www/html/storage/app/public"
 
 [http_service]
   internal_port = 8080
