@@ -156,6 +156,24 @@ class Order extends Model
         return static::wibBounds($day->copy()->startOfDay(), $day->copy()->endOfDay());
     }
 
+    public static function normalizeIndonesianPhone(?string $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+        $cleaned = preg_replace('/[^0-9+]/', '', trim($raw)) ?? '';
+        if ($cleaned === '') {
+            return null;
+        }
+        if (str_starts_with($cleaned, '+62')) {
+            $cleaned = '0' . substr($cleaned, 3);
+        } elseif (str_starts_with($cleaned, '62')) {
+            $cleaned = '0' . substr($cleaned, 2);
+        }
+
+        return $cleaned;
+    }
+
     public static function expirePendingOrders(): int
     {
         $expiredIds = static::query()
@@ -182,6 +200,10 @@ class Order extends Model
                     'order_status' => 'DIBATALKAN',
                     'payment_status' => 'GAGAL',
                     'cancelled_at' => now(),
+                ]);
+
+                $order->payments()->where('status', 'MENUNGGU')->update([
+                    'status' => 'KADALUARSA',
                 ]);
 
                 $refunded = $order->refundRedeemedPointsIfCancelled($previousStatus);

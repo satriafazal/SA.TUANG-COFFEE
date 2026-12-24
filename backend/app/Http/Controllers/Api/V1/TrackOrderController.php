@@ -18,7 +18,7 @@ class TrackOrderController extends Controller
         $order = Order::query()
             ->where('order_number', $orderNumber)
             ->whereRaw('LOWER(customer_name) = LOWER(?)', [trim($validated['customer_name'])])
-            ->with(['items:id,order_id,product_name_snapshot,item_type,quantity,preparation_status'])
+            ->with(['items:id,order_id,product_name_snapshot,item_type,quantity,preparation_status,special_instructions'])
             ->firstOrFail();
 
         return response()->json([
@@ -33,6 +33,7 @@ class TrackOrderController extends Controller
                     'item_type' => $item->item_type,
                     'quantity' => $item->quantity,
                     'preparation_status' => $item->preparation_status,
+                    'special_instructions' => $item->special_instructions,
                 ]),
             ],
         ]);

@@ -53,12 +53,12 @@ export function MemberDashboardPage({
             <p>
               Dapatkan 1 poin per Rp{' '}
               {loyaltySettings.earning_threshold.toLocaleString('id-ID')} setelah
-              pesanan selesai. Tukar min. {loyaltySettings.min_redemption_points}{' '}
+              pembayaran dikonfirmasi. Tukar min. {loyaltySettings.min_redemption_points}{' '}
               poin saat checkout.
             </p>
           ) : (
             <p>
-              Poin diperoleh setelah pesanan selesai dan dapat ditukarkan saat
+              Poin diperoleh setelah pembayaran dikonfirmasi lunas dan dapat ditukarkan saat
               program poin aktif.
             </p>
           )}

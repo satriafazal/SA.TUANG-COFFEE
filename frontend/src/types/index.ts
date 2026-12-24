@@ -19,9 +19,11 @@ export type BundleComponentItem = {
     id: number
     name: string
     price: string
-    item_type: 'food' | 'drink'
+    item_type: 'food' | 'drink' | 'other'
     is_available: boolean
-  }
+    is_active?: boolean
+    deleted_at?: string | null
+  } | null
 }
 
 export type CustomerBundle = {
@@ -58,7 +60,7 @@ export type Product = {
   name: string
   slug: string
   description: string | null
-  item_type: 'food' | 'drink'
+  item_type: 'food' | 'drink' | 'other'
   price: string
   image_path: string | null
   allow_notes: boolean
@@ -95,9 +97,10 @@ export type TrackedOrder = {
     created_at: string
     items: Array<{
       name: string
-      item_type: 'food' | 'drink'
+      item_type: 'food' | 'drink' | 'other'
       quantity: number
       preparation_status: string
+      special_instructions?: string | null
     }>
   }
 }

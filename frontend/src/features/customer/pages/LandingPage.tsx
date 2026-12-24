@@ -93,13 +93,20 @@ export function LandingPage({
         <BannerCarousel
           banners={banners}
           onActionClick={(link) => {
-            const target = link.trim().toLowerCase()
+            const raw = link.trim()
+            if (/^https?:\/\//i.test(raw)) {
+              window.open(raw, '_blank', 'noopener,noreferrer')
+              return
+            }
+            const target = raw.toLowerCase()
             if (target.startsWith('#')) {
-              const id = link.trim().slice(1)
+              const id = raw.slice(1)
               document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
               return
             }
-            if (target.includes('pesanan') || target === '/orders') moveTo('orders')
+            if (target.includes('lupa') || target === '/recovery') moveTo('recovery')
+            else if (target.includes('poin')) moveTo('member-points')
+            else if (target.includes('pesanan') || target === '/orders') moveTo('orders')
             else if (target.includes('member') || target === '/member') moveTo('member-home')
             else if (target.includes('masuk') || target === '/login') moveTo('login')
             else if (target.includes('daftar') || target === '/register') moveTo('register')

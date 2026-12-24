@@ -77,12 +77,16 @@ export function MenuCataloguePage({
   }, [categories])
 
   const relevantSubCategories = useMemo(() => {
-    if (activeParentId === 'all' || activeParentId === 'bundles') {
+    if (activeParentId === 'bundles') {
+      const bundleCatIds = new Set(bundles.map((b) => b.category_id).filter(Boolean))
+      return categories.filter((c) => bundleCatIds.has(c.id))
+    }
+    if (activeParentId === 'all') {
       const subs = categories.filter((c) => Boolean(c.parent_id))
       return subs.length ? subs : categories
     }
     return categories.filter((c) => c.parent_id === activeParentId)
-  }, [activeParentId, categories])
+  }, [activeParentId, categories, bundles])
 
   const parentCounts = useMemo(() => {
     const counts: Record<string | number, number> = {
@@ -93,7 +97,7 @@ export function MenuCataloguePage({
       const prodCount = rawProducts.filter((prod) => {
         if (prod.category_id === p.id) return true
         if (prod.category?.parent_id === p.id) return true
-        if (p.item_type && prod.item_type === p.item_type) return true
+        if (p.id < 0 && p.item_type && prod.item_type === p.item_type) return true
         return false
       }).length
       const bundleCount = bundles.filter((b) => {
@@ -112,6 +116,10 @@ export function MenuCataloguePage({
         const matchesCategory =
           b.category_id === activeParentId || b.category?.parent_id === activeParentId
         if (!matchesCategory) return false
+        if (subCategory !== 'semua') {
+          const itemCatSlug = (b.category?.slug ?? '').toLowerCase()
+          if (itemCatSlug !== subCategory.toLowerCase()) return false
+        }
         if (query.trim()) {
           const compNames = b.components?.map((c) => c.product?.name ?? '').join(' ') ?? ''
           const match = `${b.name} ${b.description ?? ''} ${compNames}`
@@ -124,7 +132,7 @@ export function MenuCataloguePage({
     }
 
     return bundles.filter((bundle) => {
-      if (subCategory !== 'semua' && activeParentId !== 'bundles') {
+      if (subCategory !== 'semua') {
         const itemCatSlug = (bundle.category?.slug ?? '').toLowerCase()
         if (itemCatSlug !== subCategory.toLowerCase()) return false
       }
@@ -148,7 +156,7 @@ export function MenuCataloguePage({
         const matchesParent =
           product.category_id === activeParentId ||
           product.category?.parent_id === activeParentId ||
-          (parent?.item_type && product.item_type === parent.item_type)
+          (parent && parent.id < 0 && parent.item_type && product.item_type === parent.item_type)
         if (!matchesParent) return false
       }
       if (subCategory !== 'semua') {
@@ -199,7 +207,13 @@ export function MenuCataloguePage({
     return (
       bundle.is_active &&
       (!bundle.components ||
-        bundle.components.every((c) => c.product?.is_available !== false))
+        bundle.components.every(
+          (c) =>
+            Boolean(c.product) &&
+            c.product!.is_active !== false &&
+            c.product!.is_available !== false &&
+            !c.product!.deleted_at,
+        ))
     )
   }
 

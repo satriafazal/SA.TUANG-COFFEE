@@ -61,8 +61,7 @@ function presetDates(preset: Exclude<DatePreset, 'custom'>): { from: string; to:
     return { from: localDateISO(start), to: today }
   }
   if (preset === 'month') {
-    const first = new Date(now.getFullYear(), now.getMonth(), 1)
-    return { from: localDateISO(first), to: today }
+    return { from: `${today.slice(0, 7)}-01`, to: today }
   }
   return { from: '', to: '' }
 }

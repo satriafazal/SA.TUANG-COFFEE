@@ -183,7 +183,8 @@ export function RecoveryRoute() {
       recoveryPhone={c.recoveryPhone}
       setRecoveryPhone={c.setRecoveryPhone}
       recoveryError={c.recoveryError}
-      recoveredOrder={c.recoveredOrder}
+      recoveryBusy={c.recoveryBusy}
+      recoveredOrders={c.recoveredOrders}
       recoverOrder={c.recoverOrder}
       setLookupOrderNumber={c.setLookupOrderNumber}
       setLookupName={c.setLookupName}

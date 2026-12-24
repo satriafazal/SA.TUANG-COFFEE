@@ -3,7 +3,7 @@ import { preparationGroupLabel } from './constants'
 export interface OrderGroupItem {
   id?: number
   name: string
-  item_type: 'drink' | 'food'
+  item_type: 'drink' | 'food' | 'other'
   quantity: number
   unit_price?: string | number
   line_total?: string | number
@@ -12,7 +12,7 @@ export interface OrderGroupItem {
 }
 
 export interface OrderCategoryGroup {
-  itemType: 'drink' | 'food'
+  itemType: 'drink' | 'food' | 'other'
   label: string
   items: OrderGroupItem[]
   readyCount: number
@@ -41,10 +41,11 @@ export function groupOrderItemsByCategory(
     preparation_status: string
   }>,
 ): OrderCategoryGroup[] {
-  const grouped = new Map<'drink' | 'food', OrderGroupItem[]>()
+  const grouped = new Map<'drink' | 'food' | 'other', OrderGroupItem[]>()
 
   for (const raw of items) {
-    const itemType: 'drink' | 'food' = raw.item_type === 'food' ? 'food' : 'drink'
+    const itemType: 'drink' | 'food' | 'other' =
+      raw.item_type === 'food' ? 'food' : raw.item_type === 'other' ? 'other' : 'drink'
     const item: OrderGroupItem = {
       id: raw.id,
       name: raw.product_name_snapshot || raw.name || 'Menu',
@@ -58,7 +59,7 @@ export function groupOrderItemsByCategory(
     grouped.set(itemType, [...(grouped.get(itemType) ?? []), item])
   }
 
-  const categoryOrder: Array<'drink' | 'food'> = ['drink', 'food']
+  const categoryOrder: Array<'drink' | 'food' | 'other'> = ['drink', 'food', 'other']
   const result: OrderCategoryGroup[] = []
 
   for (const type of categoryOrder) {

@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
-import type { CustomerOrderRecord } from '../../../types'
+import type { RecoveredOrderSummary } from '../../../api'
 import { orderStatusLabels } from '../../../utils/constants'
+import { orderDateFormatter, rupiah } from '../../../utils/formatters'
 import type { CustomerMode, Screen } from '../components/CustomerHeader'
 
 interface OrderRecoveryPageProps {
@@ -8,7 +9,8 @@ interface OrderRecoveryPageProps {
   recoveryPhone: string
   setRecoveryPhone: (val: string) => void
   recoveryError: string
-  recoveredOrder: CustomerOrderRecord | null
+  recoveryBusy?: boolean
+  recoveredOrders: RecoveredOrderSummary[]
   recoverOrder: (event: FormEvent<HTMLFormElement>) => void
   setLookupOrderNumber: (val: string) => void
   setLookupName: (val: string) => void
@@ -21,7 +23,8 @@ export function OrderRecoveryPage({
   recoveryPhone,
   setRecoveryPhone,
   recoveryError,
-  recoveredOrder,
+  recoveryBusy = false,
+  recoveredOrders,
   recoverOrder,
   setLookupOrderNumber,
   setLookupName,
@@ -38,8 +41,8 @@ export function OrderRecoveryPage({
           <em>pesananmu.</em>
         </h1>
         <p>
-          Masukkan nomor HP yang dicantumkan saat checkout. Pencarian mencakup
-          pesanan yang tersimpan pada perangkat ini.
+          Masukkan nomor HP yang dicantumkan saat checkout untuk menemukan kode
+          pesananmu dalam 7 hari terakhir, termasuk dari perangkat lain.
         </p>
       </div>
 
@@ -55,12 +58,11 @@ export function OrderRecoveryPage({
             required
             value={recoveryPhone}
             onChange={(event) => setRecoveryPhone(event.target.value)}
-            placeholder="Nomor HP yang digunakan"
+            placeholder="08xxxxxxxxxx"
           />
         </label>
         <p className="field-help">
-          Riwayat yang tersimpan pada perangkat ini dapat dicari di sini. Untuk
-          bantuan pada perangkat lain, hubungi outlet.
+          Pencarian mencocokkan nomor HP di server pusat (mendukung awalan 08 atau +62).
         </p>
 
         {recoveryError && (
@@ -69,29 +71,39 @@ export function OrderRecoveryPage({
           </p>
         )}
 
-        <button className="button button-dark full">Cari pesanan</button>
+        <button className="button button-dark full" disabled={recoveryBusy}>
+          {recoveryBusy ? 'Mencari pesanan…' : 'Cari pesanan'}
+        </button>
 
-        {recoveredOrder && (
-          <div className="recovered-order">
-            <span className="eyebrow">KODE ANTREAN DITEMUKAN</span>
-            <strong>{recoveredOrder.order_number}</strong>
-            <span>
-              {recoveredOrder.customer_name} ·{' '}
-              {orderStatusLabels[recoveredOrder.order_status] ??
-                recoveredOrder.order_status}
-            </span>
-            <button
-              type="button"
-              className="button button-outline"
-              onClick={() => {
-                setLookupOrderNumber(recoveredOrder.order_number)
-                setLookupName(recoveredOrder.customer_name)
-                setLookupResult(null)
-                moveTo('tracking')
-              }}
-            >
-              Lacak pesanan ini
-            </button>
+        {recoveredOrders.length > 0 && (
+          <div className="recovered-orders-list" style={{ display: 'grid', gap: '10px', marginTop: '8px' }}>
+            {recoveredOrders.map((order) => (
+              <div className="recovered-order" key={order.order_number}>
+                <span className="eyebrow">
+                  {order.daily_ticket_number ? `ANTREAN ${order.daily_ticket_number} · ` : ''}KODE ANTREAN DITEMUKAN
+                </span>
+                <strong>{order.order_number}</strong>
+                <span>
+                  {order.customer_name} · {rupiah(order.total)} ·{' '}
+                  {orderStatusLabels[order.order_status] ?? order.order_status}
+                </span>
+                <small style={{ color: '#6b655c' }}>
+                  {orderDateFormatter.format(Date.parse(order.created_at))}
+                </small>
+                <button
+                  type="button"
+                  className="button button-outline"
+                  onClick={() => {
+                    setLookupOrderNumber(order.order_number)
+                    setLookupName(order.customer_name)
+                    setLookupResult(null)
+                    moveTo('tracking')
+                  }}
+                >
+                  Lacak pesanan ini
+                </button>
+              </div>
+            ))}
           </div>
         )}
 
@@ -99,10 +111,10 @@ export function OrderRecoveryPage({
           type="button"
           className="back-link"
           onClick={() =>
-            moveTo(sessionMode === 'member' ? 'member-home' : 'tracking')
+            moveTo(sessionMode === 'member' ? 'orders' : 'tracking')
           }
         >
-          ← Kembali
+          ← Kembali ke pelacakan pesanan
         </button>
       </form>
     </section>

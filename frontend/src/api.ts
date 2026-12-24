@@ -263,6 +263,21 @@ export function trackOrder(orderNumber: string, customerName: string) {
   return request<TrackedOrder>(`/orders/${encodeURIComponent(orderNumber)}/status?${query}`)
 }
 
+export type RecoveredOrderSummary = {
+  order_number: string
+  daily_ticket_number?: string | null
+  customer_name: string
+  order_status: string
+  payment_status: string
+  total: string
+  created_at: string
+}
+
+export function recoverOrdersByPhone(phone: string) {
+  const query = new URLSearchParams({ phone })
+  return request<{ orders: RecoveredOrderSummary[] }>(`/orders/recover?${query}`)
+}
+
 export function completeCustomerOrder(orderNumber: string, deviceToken?: string, customerName?: string) {
   return request<{ order: CustomerOrderRecord; message: string }>(`/orders/${encodeURIComponent(orderNumber)}/complete`, {
     method: 'POST',

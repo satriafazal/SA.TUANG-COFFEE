@@ -21,12 +21,14 @@ import {
   getMyOrders,
   loginMember,
   logoutMember,
+  recoverOrdersByPhone,
   registerMember,
   trackOrder,
   validatePromoCode,
   type CustomerBanner,
   type LoyaltySettings,
   type PromoValidationResult,
+  type RecoveredOrderSummary,
 } from '../../../api'
 import type {
   Category,
@@ -441,8 +443,9 @@ interface CustomerContextType {
   recoveryPhone: string
   setRecoveryPhone: (val: string) => void
   recoveryError: string
-  recoveredOrder: CustomerOrderRecord | null
-  recoverOrder: (event: FormEvent<HTMLFormElement>) => void
+  recoveryBusy: boolean
+  recoveredOrders: RecoveredOrderSummary[]
+  recoverOrder: (event: FormEvent<HTMLFormElement>) => Promise<void>
 }
 
 const CustomerContext = createContext<CustomerContextType | null>(null)
@@ -609,7 +612,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 
   const [recoveryPhone, setRecoveryPhone] = useState('')
   const [recoveryError, setRecoveryError] = useState('')
-  const [recoveredOrder, setRecoveredOrder] = useState<CustomerOrderRecord | null>(null)
+  const [recoveryBusy, setRecoveryBusy] = useState(false)
+  const [recoveredOrders, setRecoveredOrders] = useState<RecoveredOrderSummary[]>([])
 
   const [authEmail, setAuthEmail] = useState('')
   const [authPhone, setAuthPhone] = useState('')
@@ -837,13 +841,13 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     })
   }, [fetchOrders, refreshMemberProfile])
 
-  // Polling hanya saat halaman Pesanan terbuka agar tombol tidak berkedip di halaman lain
+  // Polling saat halaman Pesanan terbuka untuk order yang masih menunggu pembayaran (online maupun kasir)
   useEffect(() => {
     if (screen !== 'orders') return
-    const hasPendingOnline = orders.some(
-      (o) => o.payment_status === 'MENUNGGU' && (o.payment_method === 'midtrans' || o.payment_method === 'qris' || o.payment_method === 'va')
+    const hasPendingPayment = orders.some(
+      (o) => o.payment_status === 'MENUNGGU' && o.order_status === 'MENUNGGU_PEMBAYARAN',
     )
-    if (!hasPendingOnline) return
+    if (!hasPendingPayment) return
 
     const timer = setInterval(() => {
       void fetchOrders(undefined, true)
@@ -1165,6 +1169,20 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const submitOrder = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (submittingRef.current) return
+    const resolvedName = member ? member.name.trim() : checkoutName.trim()
+    if (!resolvedName) {
+      setCheckoutError('Nama pemesan wajib diisi.')
+      return
+    }
+    const rawGuestPhone = checkoutPhone.trim()
+    if (!member && rawGuestPhone) {
+      const normalizedGuestPhone = rawGuestPhone.replace(/[^0-9+]/g, '').replace(/^(\+62|62)/, '0')
+      if (!/^08[0-9]{8,12}$/.test(normalizedGuestPhone)) {
+        setCheckoutError('Format nomor HP tidak valid. Gunakan format Indonesia (contoh: 08123456789).')
+        return
+      }
+    }
+
     submittingRef.current = true
     setCheckoutError('')
     setSubmitting(true)
@@ -1172,7 +1190,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     try {
       const res = await createCashOrder(
         {
-          customer_name: member ? member.name.trim() : checkoutName.trim(),
+          customer_name: resolvedName,
           ...(member?.phone
             ? { customer_phone: member.phone }
             : checkoutPhone.trim()
@@ -1289,22 +1307,30 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     }
   }, [lookupOrderNumber, lookupName])
 
-  const recoverOrder = useCallback((event: FormEvent<HTMLFormElement>) => {
+  const recoverOrder = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setRecoveryError('')
-    setRecoveredOrder(null)
+    setRecoveredOrders([])
     const phone = recoveryPhone.trim()
-    const match = orders.find(
-      (order) => order.customer_phone && order.customer_phone.trim() === phone,
-    )
-    if (!match) {
-      setRecoveryError(
-        'Tidak ada pesanan aktif dengan nomor HP tersebut pada perangkat ini.',
-      )
+    if (!phone) {
+      setRecoveryError('Masukkan nomor HP yang digunakan saat memesan.')
       return
     }
-    setRecoveredOrder(match)
-  }, [recoveryPhone, orders])
+
+    setRecoveryBusy(true)
+    try {
+      const res = await recoverOrdersByPhone(phone)
+      setRecoveredOrders(res.orders)
+    } catch (error) {
+      setRecoveryError(
+        error instanceof Error
+          ? error.message
+          : 'Tidak ditemukan pesanan dengan nomor HP tersebut.',
+      )
+    } finally {
+      setRecoveryBusy(false)
+    }
+  }, [recoveryPhone])
 
   const [completingOrderNumber, setCompletingOrderNumber] = useState<string | null>(null)
 
@@ -1434,7 +1460,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       recoveryPhone,
       setRecoveryPhone,
       recoveryError,
-      recoveredOrder,
+      recoveryBusy,
+      recoveredOrders,
       recoverOrder,
     }),
     [
@@ -1523,7 +1550,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       lookupOrder,
       recoveryPhone,
       recoveryError,
-      recoveredOrder,
+      recoveryBusy,
+      recoveredOrders,
       recoverOrder,
     ],
   )

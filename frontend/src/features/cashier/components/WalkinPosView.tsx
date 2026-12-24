@@ -88,7 +88,17 @@ function isBundleAvailableNow(bundle: CustomerBundle): boolean {
   const now = Date.now()
   if (bundle.starts_at && new Date(bundle.starts_at).getTime() > now) return false
   if (bundle.ends_at && new Date(bundle.ends_at).getTime() < now) return false
-  if (bundle.components?.some((c) => !c.product || !c.product.is_available)) return false
+  if (
+    bundle.components?.some(
+      (c) =>
+        !c.product ||
+        c.product.is_active === false ||
+        !c.product.is_available ||
+        Boolean(c.product.deleted_at),
+    )
+  ) {
+    return false
+  }
   return true
 }
 

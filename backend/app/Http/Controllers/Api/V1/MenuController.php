@@ -60,8 +60,10 @@ class MenuController extends Controller
                 $query->whereNull('ends_at')->orWhere('ends_at', '>=', $now);
             })
             ->with([
-                'category:id,name,slug',
-                'components.product:id,name,item_type,price,is_available',
+                'category:id,parent_id,name,slug',
+                'components.product' => fn ($query) => $query
+                    ->withTrashed()
+                    ->select(['id', 'name', 'item_type', 'price', 'is_available', 'is_active', 'deleted_at']),
             ])
             ->orderBy('name')
             ->get([
