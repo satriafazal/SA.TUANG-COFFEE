@@ -23,22 +23,43 @@ export function ensureSnapLoaded(): Promise<boolean> {
   snapLoadPromise = new Promise((resolve) => {
     const existing = document.querySelector<HTMLScriptElement>('script[data-satuang-snap="true"]')
     if (existing) {
-      existing.addEventListener('load', () => resolve(typeof win.snap?.pay === 'function'), {
-        once: true,
-      })
-      existing.addEventListener('error', () => resolve(false), { once: true })
-      return
+      const state = existing.getAttribute('data-snap-state')
+      if (state === 'loaded') {
+        resolve(typeof win.snap?.pay === 'function')
+        return
+      }
+      if (state === 'error') {
+        existing.remove()
+      } else {
+        existing.addEventListener('load', () => resolve(typeof win.snap?.pay === 'function'), {
+          once: true,
+        })
+        existing.addEventListener(
+          'error',
+          () => {
+            snapLoadPromise = null
+            resolve(false)
+          },
+          { once: true },
+        )
+        return
+      }
     }
 
     const script = document.createElement('script')
     script.src = SNAP_SCRIPT_URL
     script.async = true
     script.setAttribute('data-satuang-snap', 'true')
+    script.setAttribute('data-snap-state', 'loading')
     if (SNAP_CLIENT_KEY) {
       script.setAttribute('data-client-key', SNAP_CLIENT_KEY)
     }
-    script.onload = () => resolve(typeof win.snap?.pay === 'function')
+    script.onload = () => {
+      script.setAttribute('data-snap-state', 'loaded')
+      resolve(typeof win.snap?.pay === 'function')
+    }
     script.onerror = () => {
+      script.setAttribute('data-snap-state', 'error')
       snapLoadPromise = null
       resolve(false)
     }

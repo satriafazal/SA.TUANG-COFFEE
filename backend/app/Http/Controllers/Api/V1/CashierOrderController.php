@@ -141,10 +141,10 @@ class CashierOrderController extends Controller
 
         $query = Order::query();
 
-        // Default: filter by today's date so queue repeats daily
+        // Default: filter by today's WIB date so queue repeats daily even under PgBouncer pooling
         if (empty($filters['all_dates'])) {
-            $date = $filters['date'] ?? today();
-            $query->whereDate('created_at', $date);
+            $date = $filters['date'] ?? null;
+            $query->whereBetween('created_at', Order::wibDayRange($date));
         }
 
         // Apply scope if specified
@@ -276,15 +276,25 @@ class CashierOrderController extends Controller
 
     public function confirmPayment(Request $request, string $orderNumber): JsonResponse
     {
-        $order = DB::transaction(function () use ($request, $orderNumber): Order {
+        $result = DB::transaction(function () use ($request, $orderNumber): array {
             $order = Order::where('order_number', $orderNumber)->lockForUpdate()->firstOrFail();
             if ($order->expires_at && $order->expires_at->isPast()) {
+                $previousStatus = $order->order_status;
                 $order->update([
                     'order_status' => 'DIBATALKAN',
+                    'payment_status' => 'GAGAL',
                     'cancelled_at' => now(),
                 ]);
-                $order->refundRedeemedPointsIfCancelled();
-                throw new ConflictHttpException('Batas waktu pembayaran tunai telah kedaluwarsa. Pesanan dibatalkan.');
+                $refunded = $order->refundRedeemedPointsIfCancelled($previousStatus);
+                if (!$refunded) {
+                    $order->statusHistory()->create([
+                        'from_status' => $previousStatus,
+                        'to_status' => 'DIBATALKAN',
+                        'reason' => 'Batas waktu pembayaran tunai telah kedaluwarsa.',
+                    ]);
+                }
+
+                return ['expired' => true, 'order' => $order];
             }
             if ($order->payment_method !== 'cash' || $order->payment_status !== 'MENUNGGU' || $order->order_status !== 'MENUNGGU_PEMBAYARAN') {
                 throw new ConflictHttpException('Pembayaran ini tidak dapat dikonfirmasi ulang atau bukan pembayaran Cash.');
@@ -313,7 +323,7 @@ class CashierOrderController extends Controller
                 'preparation_status' => 'DIPROSES',
             ]);
 
-            if ($order->customer_id && ($customer = \App\Models\Customer::find($order->customer_id))) {
+            if ($order->customer_id && ($customer = \App\Models\Customer::query()->whereKey($order->customer_id)->lockForUpdate()->first())) {
                 $earnedPoints = app(\App\Services\Loyalty\LoyaltyService::class)->calculateEarnedPoints((float) $order->total);
                 if ($earnedPoints > 0) {
                     $customer->increment('points_balance', $earnedPoints);
@@ -330,10 +340,14 @@ class CashierOrderController extends Controller
                 ['document_type' => 'kot', 'destination' => 'kitchen_bar', 'status' => 'MENUNGGU'],
             ]);
 
-            return $order->load(['items', 'payments']);
+            return ['expired' => false, 'order' => $order->load(['items', 'payments'])];
         }, 3);
 
-        return response()->json(['order' => $order]);
+        if ($result['expired']) {
+            throw new ConflictHttpException('Batas waktu pembayaran tunai telah kedaluwarsa. Pesanan dibatalkan.');
+        }
+
+        return response()->json(['order' => $result['order']]);
     }
 
     public function confirmOnline(Request $request, string $orderNumber): JsonResponse

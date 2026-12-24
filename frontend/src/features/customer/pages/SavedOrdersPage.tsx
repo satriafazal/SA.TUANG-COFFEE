@@ -9,6 +9,7 @@ import type { Screen } from '../components/CustomerHeader'
 interface SavedOrdersPageProps {
   isMember: boolean
   sessionMode: 'guest' | 'member'
+  deviceToken?: string
   currentOrders: CustomerOrderRecord[]
   ordersError?: string
   notice?: string
@@ -25,6 +26,7 @@ interface SavedOrdersPageProps {
 export function SavedOrdersPage({
   isMember,
   sessionMode: _sessionMode,
+  deviceToken,
   currentOrders,
   ordersError,
   notice,
@@ -52,9 +54,9 @@ export function SavedOrdersPage({
     if (order.payment_status === 'MENUNGGU' && (order.payment_method === 'midtrans' || order.snap_token)) {
       setSyncingOrderNumber(order.order_number)
       try {
-        await syncPaymentStatus(order.order_number)
+        await syncPaymentStatus(order.order_number, deviceToken, order.customer_name)
       } catch {
-        // silently fallback to normal refresh
+        // fallback ke pembaruan daftar pesanan di bawah
       } finally {
         setSyncingOrderNumber(null)
       }
@@ -148,7 +150,7 @@ export function SavedOrdersPage({
                       <span className="eyebrow" style={{ margin: 0 }}>NO. ANTREAN</span>
                       {order.daily_ticket_number && (
                         <span className="order-ticket-badge">
-                          <span className="ticket-label">TICKET</span>
+                          <span className="ticket-label">ANTRIAN</span>
                           <span className="ticket-num">{order.daily_ticket_number}</span>
                         </span>
                       )}
@@ -353,7 +355,7 @@ export function SavedOrdersPage({
                         style={{ minHeight: '32px', padding: '0 12px', fontSize: '11px', whiteSpace: 'nowrap' }}
                         onClick={() => onPaySnap(order.snap_token!, order.snap_redirect_url)}
                       >
-                        ⚡ Bayar Sekarang (Snap)
+                        Bayar Online Sekarang ↗
                       </button>
                     )}
                   </div>
@@ -374,7 +376,7 @@ export function SavedOrdersPage({
                     <button
                       type="button"
                       className="button button-accent"
-                      onClick={() => onPaySnap(order.snap_token!)}
+                      onClick={() => onPaySnap(order.snap_token!, order.snap_redirect_url)}
                     >
                       Bayar Online ↗
                     </button>

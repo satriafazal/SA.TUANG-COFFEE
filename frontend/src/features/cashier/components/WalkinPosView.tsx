@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   createCashierWalkinOrder,
   validatePromoCode,
@@ -167,6 +167,7 @@ export default function WalkinPosView({
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'BUNDLES' | number>('ALL')
   const [cart, setCart] = useState<PosCartLine[]>([])
+  const idempotencyKeyRef = useRef(generateUUID())
 
   // Customization modal state
   const [customizingProduct, setCustomizingProduct] = useState<CashierProduct | null>(null)
@@ -500,9 +501,10 @@ export default function WalkinPosView({
             : {}),
           items,
         },
-        generateUUID(),
+        idempotencyKeyRef.current,
       )
 
+      idempotencyKeyRef.current = generateUUID()
       setCheckoutOpen(false)
       setCart([])
       setCustomerName('')
@@ -630,14 +632,25 @@ export default function WalkinPosView({
                     >
                       <div className="pos-menu-thumb">
                         {product.image_path ? (
-                          <img src={resolveMediaUrl(product.image_path)} alt={product.name} />
-                        ) : (
-                          <span className="pos-thumb-fallback">
-                            <ItemFallbackIcon
-                              type={product.item_type === 'food' ? 'food' : 'drink'}
-                            />
-                          </span>
-                        )}
+                          <img
+                            src={resolveMediaUrl(product.image_path)}
+                            alt={product.name}
+                            onError={(e) => {
+                              const img = e.currentTarget as HTMLImageElement
+                              img.style.display = 'none'
+                              const fb = img.nextElementSibling as HTMLElement | null
+                              if (fb) fb.style.display = 'inline-flex'
+                            }}
+                          />
+                        ) : null}
+                        <span
+                          className="pos-thumb-fallback"
+                          style={{ display: product.image_path ? 'none' : 'inline-flex' }}
+                        >
+                          <ItemFallbackIcon
+                            type={product.item_type === 'food' ? 'food' : 'drink'}
+                          />
+                        </span>
                         {qtyInCart > 0 && <em className="pos-qty-badge">{qtyInCart}×</em>}
                       </div>
                       <div className="pos-menu-body">
@@ -679,12 +692,23 @@ export default function WalkinPosView({
                       >
                         <div className="pos-menu-thumb">
                           {bundle.image_path ? (
-                            <img src={resolveMediaUrl(bundle.image_path)} alt={bundle.name} />
-                          ) : (
-                            <span className="pos-thumb-fallback">
-                              <ItemFallbackIcon type="bundle" />
-                            </span>
-                          )}
+                            <img
+                              src={resolveMediaUrl(bundle.image_path)}
+                              alt={bundle.name}
+                              onError={(e) => {
+                                const img = e.currentTarget as HTMLImageElement
+                                img.style.display = 'none'
+                                const fb = img.nextElementSibling as HTMLElement | null
+                                if (fb) fb.style.display = 'inline-flex'
+                              }}
+                            />
+                          ) : null}
+                          <span
+                            className="pos-thumb-fallback"
+                            style={{ display: bundle.image_path ? 'none' : 'inline-flex' }}
+                          >
+                            <ItemFallbackIcon type="bundle" />
+                          </span>
                           {qtyInCart > 0 && <em className="pos-qty-badge">{qtyInCart}×</em>}
                         </div>
                         <div className="pos-menu-body">

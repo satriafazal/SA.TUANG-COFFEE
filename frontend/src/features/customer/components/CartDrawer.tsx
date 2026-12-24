@@ -342,7 +342,15 @@ export function CartDrawer({
                   transition: 'all 0.2s ease',
                 }}
               >
-                {currentMember ? (
+                {currentMember ? (() => {
+                  const maxRedeemablePoints = Math.min(
+                    currentMember.points_balance,
+                    loyaltySettings.point_value_rupiah > 0
+                      ? Math.floor(((loyaltySettings.max_discount_percentage / 100) * subtotal) / loyaltySettings.point_value_rupiah)
+                      : 0,
+                  )
+                  const canRedeemForSubtotal = maxRedeemablePoints >= loyaltySettings.min_redemption_points
+                  return (
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: usePoints ? '10px' : '0' }}>
                       <div>
@@ -363,6 +371,10 @@ export function CartDrawer({
                         <span style={{ fontSize: '11px', color: '#9ca3af' }}>
                           Min. {loyaltySettings.min_redemption_points} poin
                         </span>
+                      ) : !canRedeemForSubtotal ? (
+                        <span style={{ fontSize: '11px', color: '#9ca3af' }}>
+                          Tambah menu lagi
+                        </span>
                       ) : (
                         <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', color: '#166534' }}>
                           <input
@@ -382,7 +394,7 @@ export function CartDrawer({
                       </p>
                     )}
 
-                    {usePoints && setPointsToRedeem && (
+                    {usePoints && canRedeemForSubtotal && setPointsToRedeem && (
                       <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px dashed #bbf7d0' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -390,13 +402,20 @@ export function CartDrawer({
                             <input
                               type="number"
                               min={loyaltySettings.min_redemption_points}
-                              max={Math.min(
-                                currentMember.points_balance,
-                                Math.floor(((loyaltySettings.max_discount_percentage / 100) * subtotal) / loyaltySettings.point_value_rupiah)
-                              )}
+                              max={maxRedeemablePoints}
                               step="1"
                               value={pointsToRedeem}
-                              onChange={(e) => setPointsToRedeem(Math.max(0, Number(e.target.value)))}
+                              onChange={(e) => {
+                                const parsed = Math.floor(Number(e.target.value) || 0)
+                                setPointsToRedeem(Math.min(maxRedeemablePoints, Math.max(0, parsed)))
+                              }}
+                              onBlur={() => {
+                                if (pointsToRedeem < loyaltySettings.min_redemption_points) {
+                                  setPointsToRedeem(loyaltySettings.min_redemption_points)
+                                } else if (pointsToRedeem > maxRedeemablePoints) {
+                                  setPointsToRedeem(maxRedeemablePoints)
+                                }
+                              }}
                               style={{
                                 width: '70px',
                                 padding: '4px 6px',
@@ -433,13 +452,7 @@ export function CartDrawer({
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              const maxPossiblePoints = Math.min(
-                                currentMember.points_balance,
-                                Math.floor(((loyaltySettings.max_discount_percentage / 100) * subtotal) / loyaltySettings.point_value_rupiah)
-                              )
-                              setPointsToRedeem(maxPossiblePoints)
-                            }}
+                            onClick={() => setPointsToRedeem(maxRedeemablePoints)}
                             style={{
                               padding: '2px 8px',
                               fontSize: '11px',
@@ -449,16 +462,14 @@ export function CartDrawer({
                               cursor: 'pointer',
                             }}
                           >
-                            Maks ({Math.min(
-                              currentMember.points_balance,
-                              Math.floor(((loyaltySettings.max_discount_percentage / 100) * subtotal) / loyaltySettings.point_value_rupiah)
-                            )})
+                            Maks ({maxRedeemablePoints})
                           </button>
                         </div>
                       </div>
                     )}
                   </div>
-                ) : (
+                  )
+                })() : (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                     <div style={{ fontSize: '12px', lineHeight: 1.4 }}>
                       <strong style={{ display: 'block', color: 'var(--ink)' }}>

@@ -80,6 +80,22 @@ class PaymentWebhookController extends Controller
             if ($isPaid) {
                 if ($order->payment_status !== 'BERHASIL') {
                     $previousStatus = $order->order_status;
+                    $snapshot = $order->pricing_snapshot ?? [];
+
+                    if (
+                        $previousStatus === 'DIBATALKAN'
+                        && $order->points_redeemed > 0
+                        && $order->customer_id
+                        && !empty($snapshot['loyalty']['points_refunded'])
+                    ) {
+                        $customer = Customer::query()->whereKey($order->customer_id)->lockForUpdate()->first();
+                        if ($customer && $customer->points_balance >= $order->points_redeemed) {
+                            $customer->decrement('points_balance', $order->points_redeemed);
+                            $snapshot['loyalty']['points_refunded'] = false;
+                            $order->update(['pricing_snapshot' => $snapshot]);
+                        }
+                    }
+
                     $order->update([
                         'payment_status' => 'BERHASIL',
                         'order_status' => 'PESANAN_DITERIMA',
@@ -114,7 +130,7 @@ class PaymentWebhookController extends Controller
                     ]);
                 }
             } elseif ($isFailed) {
-                if ($order->order_status !== 'DIBATALKAN') {
+                if ($order->payment_status !== 'BERHASIL' && $order->order_status !== 'DIBATALKAN') {
                     $previousStatus = $order->order_status;
                     $order->update([
                         'payment_status' => 'GAGAL',

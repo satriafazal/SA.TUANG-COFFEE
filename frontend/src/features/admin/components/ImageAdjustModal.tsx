@@ -394,7 +394,7 @@ function computeBaseDimensions(
                     onClick={handleImportExternal}
                     style={{ alignSelf: 'flex-start' }}
                   >
-                    {isImporting ? 'Mengunduh ke Server…' : '📥 Impor Otomatis ke Server Lokal (Bebas CORS)'}
+                    {isImporting ? 'Mengunduh ke Server…' : '📥 Simpan ke Penyimpanan Toko'}
                   </button>
                   <small style={{ color: '#4a5568', fontSize: '10px' }}>
                     Sistem akan mengunduh gambar ini ke penyimpanan server lokal toko sehingga dapat diedit secara bebas.

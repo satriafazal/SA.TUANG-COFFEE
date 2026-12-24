@@ -122,7 +122,7 @@ class MidtransSnapService
 
             Log::error('Midtrans Snap Error: ' . $response->body());
             throw ValidationException::withMessages([
-                'payment_method' => 'Gagal menghubungkan gateway pembayaran Midtrans: ' . ($response->json('error_messages.0') ?? 'Respon tidak valid.'),
+                'payment_method' => 'Layanan pembayaran online sedang mengalami kendala. Silakan coba beberapa saat lagi atau pilih pembayaran tunai di kasir.',
             ]);
         } catch (\Exception $e) {
             if ($e instanceof ValidationException) {
@@ -208,6 +208,23 @@ class MidtransSnapService
             if ($isPaid && $lockedOrder->payment_status !== 'BERHASIL') {
                 $now = now();
                 $previousStatus = $lockedOrder->order_status;
+                $snapshot = $lockedOrder->pricing_snapshot ?? [];
+
+                // If order was cancelled & points were already refunded, try re-deducting atomically on late settlement
+                if (
+                    $previousStatus === 'DIBATALKAN'
+                    && $lockedOrder->points_redeemed > 0
+                    && $lockedOrder->customer_id
+                    && !empty($snapshot['loyalty']['points_refunded'])
+                ) {
+                    $customer = Customer::query()->whereKey($lockedOrder->customer_id)->lockForUpdate()->first();
+                    if ($customer && $customer->points_balance >= $lockedOrder->points_redeemed) {
+                        $customer->decrement('points_balance', $lockedOrder->points_redeemed);
+                        $snapshot['loyalty']['points_refunded'] = false;
+                        $lockedOrder->update(['pricing_snapshot' => $snapshot]);
+                    }
+                }
+
                 $lockedOrder->update([
                     'payment_status' => 'BERHASIL',
                     'order_status' => 'PESANAN_DITERIMA',
@@ -246,7 +263,7 @@ class MidtransSnapService
                 return true;
             }
 
-            if ($isFailed && $lockedOrder->order_status !== 'DIBATALKAN') {
+            if ($isFailed && $lockedOrder->payment_status !== 'BERHASIL' && $lockedOrder->order_status !== 'DIBATALKAN') {
                 $now = now();
                 $previousStatus = $lockedOrder->order_status;
                 $lockedOrder->update([

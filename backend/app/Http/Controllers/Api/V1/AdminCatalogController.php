@@ -406,7 +406,7 @@ class AdminCatalogController extends Controller
 
         try {
             $response = Http::timeout(15)
-                ->withOptions(['allow_redirects' => false])
+                ->withOptions(['allow_redirects' => false, 'stream' => true])
                 ->withHeaders([
                     'User-Agent' => 'Mozilla/5.0 (compatible; SATUANG-Catalog-Importer/1.0)',
                     'Accept' => 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
@@ -457,8 +457,30 @@ class AdminCatalogController extends Controller
                 ], 422);
             }
 
-            $body = $response->body();
-            if (strlen($body) > 10 * 1024 * 1024) {
+            $contentLength = (int) ($response->header('Content-Length') ?? 0);
+            if ($contentLength > 10 * 1024 * 1024) {
+                return response()->json([
+                    'message' => 'Ukuran gambar dari URL melebihi batas 10MB.',
+                ], 422);
+            }
+
+            $stream = $response->toPsrResponse()->getBody();
+            $body = '';
+            $maxBytes = 10 * 1024 * 1024;
+            while (!$stream->eof()) {
+                $chunk = $stream->read(262144);
+                if ($chunk === '') {
+                    break;
+                }
+                $body .= $chunk;
+                if (strlen($body) > $maxBytes) {
+                    $stream->close();
+                    return response()->json([
+                        'message' => 'Ukuran gambar dari URL melebihi batas 10MB.',
+                    ], 422);
+                }
+            }
+            if (strlen($body) > $maxBytes) {
                 return response()->json([
                     'message' => 'Ukuran gambar dari URL melebihi batas 10MB.',
                 ], 422);
@@ -621,6 +643,10 @@ class AdminCatalogController extends Controller
 
     public function storePromotion(Request $request): JsonResponse
     {
+        if ($request->has('code')) {
+            $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+        }
+
         $data = $request->validate([
             'code' => ['required', 'string', 'max:50', 'unique:promotions,code'],
             'name' => ['required', 'string', 'max:160'],
@@ -659,6 +685,10 @@ class AdminCatalogController extends Controller
 
     public function updatePromotion(Request $request, int $promotionId): JsonResponse
     {
+        if ($request->has('code')) {
+            $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+        }
+
         $data = $request->validate([
             'code' => ['required', 'string', 'max:50', Rule::unique('promotions', 'code')->ignore($promotionId)],
             'name' => ['required', 'string', 'max:160'],

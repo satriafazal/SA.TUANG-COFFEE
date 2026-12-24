@@ -8,10 +8,15 @@ use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\PrintJob;
 use App\Models\Product;
+use App\Models\Promotion;
 use App\Models\User;
+use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\CashierUserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ProductionHardeningTest extends TestCase
@@ -312,5 +317,223 @@ class ProductionHardeningTest extends TestCase
         $this->postJson("/api/v1/orders/{$order->order_number}/complete", [
             'customer_name' => 'Walkin Guest',
         ])->assertStatus(403);
+    }
+
+    public function test_sync_payment_requires_ownership_and_blocks_idor(): void
+    {
+        $order = Order::create([
+            'order_number' => 'ST-261224-IDOR1',
+            'customer_name' => 'Owner Tamu',
+            'customer_phone' => '081277778888',
+            'guest_device_token' => 'owner-device-token',
+            'order_status' => 'MENUNGGU_PEMBAYARAN',
+            'payment_status' => 'MENUNGGU',
+            'payment_method' => 'midtrans',
+            'subtotal' => '25000.00',
+            'total' => '25000.00',
+        ]);
+
+        $order->payments()->create([
+            'method' => 'midtrans',
+            'provider' => 'midtrans',
+            'status' => 'MENUNGGU',
+            'amount' => '25000.00',
+        ]);
+
+        // Strangers or wrong device tokens are blocked with 403
+        $this->postJson("/api/v1/orders/{$order->order_number}/sync-payment")
+            ->assertStatus(403);
+
+        $this->postJson("/api/v1/orders/{$order->order_number}/sync-payment", [
+            'device_token' => 'attacker-device-token',
+        ])->assertStatus(403);
+
+        Http::fake([
+            'https://api.sandbox.midtrans.com/v2/ST-261224-IDOR1/status' => Http::response([
+                'status_code' => '200',
+                'order_id' => 'ST-261224-IDOR1',
+                'gross_amount' => '25000.00',
+                'payment_type' => 'qris',
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+            ], 200),
+        ]);
+
+        $this->postJson("/api/v1/orders/{$order->order_number}/sync-payment", [
+            'device_token' => 'owner-device-token',
+        ])->assertOk()
+            ->assertJsonPath('order.payment_status', 'BERHASIL');
+    }
+
+    public function test_zero_total_online_order_auto_confirms_without_calling_midtrans(): void
+    {
+        $category = Category::create(['name' => 'Coffee', 'slug' => 'coffee-zero', 'is_active' => true]);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Kopi Gratis Promo',
+            'slug' => 'kopi-gratis-promo',
+            'item_type' => 'drink',
+            'price' => '25000.00',
+            'is_active' => true,
+            'is_available' => true,
+        ]);
+
+        Promotion::create([
+            'code' => 'GRATIS100',
+            'name' => 'Gratis 100%',
+            'discount_type' => 'percent',
+            'discount_value' => 100,
+            'min_spend' => 0,
+            'is_active' => true,
+        ]);
+
+        Http::fake(); // Fail or ensure no HTTP request is sent
+
+        $response = $this->postJson('/api/v1/orders', [
+            'customer_name' => 'Pelanggan Gratis',
+            'guest_device_token' => 'device-zero-1',
+            'payment_method' => 'midtrans',
+            'promo_code' => 'GRATIS100',
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 1],
+            ],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('order.order_status', 'PESANAN_DITERIMA')
+            ->assertJsonPath('order.payment_status', 'BERHASIL')
+            ->assertJsonPath('order.total', '0.00');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_expired_cash_order_confirmation_commits_cancellation_and_point_refund(): void
+    {
+        $cashier = User::create([
+            'name' => 'Kasir Expire',
+            'email' => 'kasir.exp@satuang.id',
+            'password' => Hash::make('password123'),
+            'role' => 'cashier',
+            'is_active' => true,
+        ]);
+
+        $member = Customer::create([
+            'name' => 'Member Cash Expire',
+            'email' => 'member.cash.exp@example.com',
+            'phone' => '081255556666',
+            'password' => Hash::make('password123'),
+            'points_balance' => 5,
+        ]);
+
+        $order = Order::create([
+            'order_number' => 'ST-261224-CASHEXP',
+            'daily_ticket_number' => '#014',
+            'customer_id' => $member->id,
+            'customer_name' => 'Member Cash Expire',
+            'order_status' => 'MENUNGGU_PEMBAYARAN',
+            'payment_status' => 'MENUNGGU',
+            'payment_method' => 'cash',
+            'subtotal' => '25000.00',
+            'points_discount' => '5000.00',
+            'total' => '20000.00',
+            'points_redeemed' => 5,
+            'expires_at' => now()->subMinutes(5),
+        ]);
+
+        $order->payments()->create([
+            'method' => 'cash',
+            'status' => 'MENUNGGU',
+            'amount' => '20000.00',
+        ]);
+
+        Sanctum::actingAs($cashier, ['*']);
+
+        $this->postJson("/api/v1/cashier/orders/{$order->order_number}/confirm-payment")
+            ->assertStatus(409);
+
+        $order->refresh();
+        $this->assertSame('DIBATALKAN', $order->order_status);
+        $this->assertSame('GAGAL', $order->payment_status);
+        $this->assertSame(10, $member->fresh()->points_balance);
+    }
+
+    public function test_late_expire_webhook_cannot_overwrite_already_paid_order(): void
+    {
+        $order = Order::create([
+            'order_number' => 'ST-261224-PAID1',
+            'customer_name' => 'Sudah Bayar',
+            'order_status' => 'PESANAN_DITERIMA',
+            'payment_status' => 'BERHASIL',
+            'payment_method' => 'midtrans',
+            'subtotal' => '30000.00',
+            'total' => '30000.00',
+        ]);
+
+        $order->payments()->create([
+            'method' => 'midtrans',
+            'provider' => 'midtrans',
+            'status' => 'BERHASIL',
+            'amount' => '30000.00',
+        ]);
+
+        $grossAmount = '30000.00';
+        $serverKey = 'SB-Mid-server-test-secret-key-123';
+        $signature = hash('sha512', $order->order_number . '202' . $grossAmount . $serverKey);
+
+        $this->postJson('/api/v1/payments/midtrans-webhook', [
+            'order_id' => $order->order_number,
+            'status_code' => '202',
+            'gross_amount' => $grossAmount,
+            'signature_key' => $signature,
+            'transaction_status' => 'expire',
+        ])->assertOk()
+            ->assertJsonPath('order_status', 'PESANAN_DITERIMA')
+            ->assertJsonPath('payment_status', 'BERHASIL');
+    }
+
+    public function test_promotion_code_is_normalized_before_unique_validation(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Promo',
+            'email' => 'admin.promo@satuang.id',
+            'password' => Hash::make('password123'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        Sanctum::actingAs($admin, ['*']);
+
+        $this->postJson('/api/v1/admin/promotions', [
+            'code' => '  kopi10 ',
+            'name' => 'Diskon Kopi',
+            'discount_type' => 'percent',
+            'discount_value' => 10,
+        ])->assertCreated()
+            ->assertJsonPath('promotion.code', 'KOPI10');
+
+        // Lowercase duplicate must return 422 validation error instead of DB 500
+        $this->postJson('/api/v1/admin/promotions', [
+            'code' => 'kopi10',
+            'name' => 'Duplikat Promo',
+            'discount_type' => 'percent',
+            'discount_value' => 10,
+        ])->assertStatus(422);
+    }
+
+    public function test_production_seeders_do_not_create_default_password_staff_when_env_unset(): void
+    {
+        Config::set('services.admin_seed.password', '');
+        Config::set('services.cashier_seed.password', '');
+        app()->detectEnvironment(fn () => 'production');
+
+        try {
+            (new AdminUserSeeder())->run();
+            (new CashierUserSeeder())->run();
+        } finally {
+            app()->detectEnvironment(fn () => 'testing');
+        }
+
+        $this->assertDatabaseMissing('users', ['email' => 'admin@satuang.test']);
+        $this->assertDatabaseMissing('users', ['email' => 'kasir@satuang.test']);
     }
 }
