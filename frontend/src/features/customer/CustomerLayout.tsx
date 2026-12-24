@@ -47,7 +47,7 @@ export function CustomerLayout() {
         itemCount={c.itemCount}
         subtotal={c.subtotal}
         onClick={() => c.setCartOpen(true)}
-        visible={isMenuRoute && !c.cartOpen && c.itemCount > 0}
+        visible={isMenuRoute && !c.cartOpen && !c.detailModalOpen && c.itemCount > 0}
       />
 
       <CartDrawer

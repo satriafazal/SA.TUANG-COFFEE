@@ -260,8 +260,22 @@ export default function CashierApp() {
 
   useEffect(() => {
     if (!staff || view !== 'orders') return
-    const timer = window.setInterval(() => { void refreshOrders(true) }, 20000)
-    return () => window.clearInterval(timer)
+    const refreshQuiet = () => {
+      void refreshOrders(true)
+    }
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        refreshQuiet()
+      }
+    }
+    const timer = window.setInterval(refreshQuiet, 4000)
+    window.addEventListener('focus', refreshQuiet)
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refreshQuiet)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
   }, [staff, view, refreshOrders])
 
   const reloadCatalog = useCallback(async () => {

@@ -379,6 +379,8 @@ interface CustomerContextType {
   dispatch: Dispatch<CartAction>
   cartOpen: boolean
   setCartOpen: (open: boolean) => void
+  detailModalOpen: boolean
+  setDetailModalOpen: (open: boolean) => void
   closeCartAndNavigate: (screenName: Screen) => void
   cartToast: CartToastItem | null
   setCartToast: (toast: CartToastItem | null) => void
@@ -471,6 +473,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const [category, setCategory] = useState('semua')
   const [query, setQuery] = useState('')
   const [cartOpen, setCartOpenState] = useState(false)
+  const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [guestOfferOpen, setGuestOfferOpenState] = useState(false)
 
   // Mobile-first back button handler for CartDrawer & Modal:
@@ -844,23 +847,75 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     })
   }, [fetchOrders, refreshMemberProfile])
 
-  // Polling saat halaman Pesanan terbuka untuk order yang masih menunggu pembayaran (online maupun kasir)
+  // Polling realtime saat halaman Pesanan terbuka untuk semua order aktif (menunggu bayar, diterima, diproses, siap diambil)
   useEffect(() => {
     if (screen !== 'orders') return
-    const hasPendingPayment = orders.some(
-      (o) => o.payment_status === 'MENUNGGU' && o.order_status === 'MENUNGGU_PEMBAYARAN',
+    const hasActiveOrder = orders.some(
+      (o) => !['SELESAI', 'DIBATALKAN'].includes(o.order_status),
     )
-    if (!hasPendingPayment) return
+    if (!hasActiveOrder) return
 
-    const timer = setInterval(() => {
+    const refreshActiveOrders = () => {
       void fetchOrders(undefined, true)
       if (localStorage.getItem('satuang-customer-token')) {
         void refreshMemberProfile()
       }
-    }, 4000)
+    }
 
-    return () => clearInterval(timer)
+    const timer = setInterval(refreshActiveOrders, 4000)
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        refreshActiveOrders()
+      }
+    }
+    window.addEventListener('focus', refreshActiveOrders)
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', refreshActiveOrders)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
   }, [screen, orders, fetchOrders, refreshMemberProfile])
+
+  // Polling realtime saat halaman Lacak (/lacak) menampilkan pesanan aktif
+  useEffect(() => {
+    if (screen !== 'tracking' || !lookupResult) return
+    if (['SELESAI', 'DIBATALKAN'].includes(lookupResult.order_status)) return
+    const orderNum = lookupResult.order_number
+    const name = lookupName.trim()
+    if (!orderNum || !name) return
+
+    let active = true
+    const syncTrackedOrder = async () => {
+      try {
+        const result = await trackOrder(orderNum, name)
+        if (active) {
+          setLookupResult(result.order)
+        }
+      } catch {
+        // Biarkan hasil terakhir tampil jika ada gangguan jaringan sesaat
+      }
+    }
+
+    const timer = setInterval(() => {
+      void syncTrackedOrder()
+    }, 4000)
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void syncTrackedOrder()
+      }
+    }
+    window.addEventListener('focus', syncTrackedOrder)
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      active = false
+      clearInterval(timer)
+      window.removeEventListener('focus', syncTrackedOrder)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [screen, lookupResult, lookupName])
 
   const lines = useMemo(() => Object.values(cart), [cart])
   const itemCount = useMemo(() => lines.reduce((sum, line) => sum + line.quantity, 0), [lines])
@@ -1421,6 +1476,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       dispatch,
       cartOpen,
       setCartOpen,
+      detailModalOpen,
+      setDetailModalOpen,
       closeCartAndNavigate,
       cartToast,
       setCartToast,
@@ -1523,6 +1580,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       dispatch,
       cartOpen,
       setCartOpen,
+      detailModalOpen,
       closeCartAndNavigate,
       cartToast,
       showCartToast,

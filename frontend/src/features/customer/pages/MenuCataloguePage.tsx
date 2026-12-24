@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { CustomerMode } from '../components/CustomerHeader'
 import type { Category, CustomerBundle, Product } from '../../../types'
 import { rupiah } from '../../../utils/formatters'
@@ -31,6 +31,7 @@ interface MenuCataloguePageProps {
     price: number
     image_path?: string | null
   }) => void
+  onDetailOpenChange?: (open: boolean) => void
 }
 
 export function MenuCataloguePage({
@@ -54,10 +55,27 @@ export function MenuCataloguePage({
   setCartOpen: _setCartOpen,
   dispatch,
   onAddToCart,
+  onDetailOpenChange,
 }: MenuCataloguePageProps) {
   const [activeParentId, setActiveParentId] = useState<number | 'all' | 'bundles'>('all')
   const [subCategory, setSubCategory] = useState<string>('semua')
   const [selectedItem, setSelectedItem] = useState<SelectedMenuItem | null>(null)
+
+  useEffect(() => {
+    return () => {
+      onDetailOpenChange?.(false)
+    }
+  }, [onDetailOpenChange])
+
+  function openItemDetail(item: SelectedMenuItem) {
+    setSelectedItem(item)
+    onDetailOpenChange?.(true)
+  }
+
+  function closeItemDetail() {
+    setSelectedItem(null)
+    onDetailOpenChange?.(false)
+  }
 
   const rawProducts = useMemo(
     () => (products.length ? products : (filtered ?? [])),
@@ -382,7 +400,7 @@ export function MenuCataloguePage({
                         className={`product-card bundle-card ${!isAvailable ? 'unavailable' : ''}`}
                         key={key}
                         onClick={() =>
-                          setSelectedItem({
+                          openItemDetail({
                             kind: 'bundle',
                             bundle,
                             visualIndex: index + 3,
@@ -515,7 +533,7 @@ export function MenuCataloguePage({
                         className={`product-card ${!product.is_available ? 'unavailable' : ''}`}
                         key={product.id}
                         onClick={() =>
-                          setSelectedItem({
+                          openItemDetail({
                             kind: 'product',
                             product,
                             visualIndex: index,
@@ -590,7 +608,7 @@ export function MenuCataloguePage({
                                 className="add-button"
                                 onClick={(e) => {
                                   e.stopPropagation()
-                                  setSelectedItem({
+                                  openItemDetail({
                                     kind: 'product',
                                     product,
                                     visualIndex: index,
@@ -670,7 +688,7 @@ export function MenuCataloguePage({
         selected={selectedItem}
         existingQuantity={selectedCartLine?.quantity ?? 0}
         isAvailable={selectedAvailable}
-        onClose={() => setSelectedItem(null)}
+        onClose={closeItemDetail}
         onConfirm={(qty, selectedOptions, selectedAddons) => {
           if (!selectedItem) return
           if (selectedItem.kind === 'bundle') {
@@ -718,7 +736,7 @@ export function MenuCataloguePage({
               image_path: selectedItem.product.image_path,
             })
           }
-          setSelectedItem(null)
+          closeItemDetail()
         }}
       />
     </section>
