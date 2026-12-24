@@ -1,15 +1,20 @@
+import type { LoyaltySettings } from '../../../api'
 import type { CustomerProfile } from '../../../types'
 import type { Screen } from '../components/CustomerHeader'
 
 interface MemberPointsPageProps {
   currentMember: CustomerProfile
+  loyaltySettings?: LoyaltySettings | null
   moveTo: (screen: Screen) => void
 }
 
 export function MemberPointsPage({
   currentMember,
+  loyaltySettings = null,
   moveTo,
 }: MemberPointsPageProps) {
+  const loyaltyDisabled = loyaltySettings !== null && !loyaltySettings.is_active
+
   return (
     <section className="points-page">
       <div className="flow-heading">
@@ -23,19 +28,56 @@ export function MemberPointsPage({
       </div>
 
       <article className="points-summary">
-        <span className="eyebrow">SALDO POIN SAAT INI</span>
+        <div className="points-summary-head">
+          <span className="eyebrow">SALDO POIN SAAT INI</span>
+          {loyaltyDisabled && (
+            <span className="points-status-pill dark">NONAKTIF SEMENTARA</span>
+          )}
+        </div>
         <strong>{currentMember.points_balance.toLocaleString('id-ID')} poin</strong>
-        <p>
-          Poin baru diberikan setelah pesanan berstatus SELESAI. Penukaran poin
-          menjadi potongan nominal menunggu aturan Admin.
-        </p>
+
+        {loyaltyDisabled ? (
+          <div className="points-inactive-notice" role="status">
+            <strong>ⓘ Saat ini fitur poin loyalitas sedang tidak aktif.</strong>
+            <p>
+              Sistem poin sementara dinonaktifkan oleh Admin. Pesanan selesai
+              belum menambah poin baru dan penukaran poin di keranjang sedang
+              dinonaktifkan, namun saldo poin yang sudah terkumpul tetap
+              tersimpan aman di akunmu.
+            </p>
+          </div>
+        ) : loyaltySettings?.is_active ? (
+          <p>
+            Setiap transaksi selesai minimal{' '}
+            <strong>
+              Rp {loyaltySettings.earning_threshold.toLocaleString('id-ID')}
+            </strong>{' '}
+            mendapat kelipatan 1 poin. Nilai tukar{' '}
+            <strong>
+              Rp {loyaltySettings.point_value_rupiah.toLocaleString('id-ID')}
+            </strong>{' '}
+            per poin (min. penukaran {loyaltySettings.min_redemption_points}{' '}
+            poin, maks. potongan {loyaltySettings.max_discount_percentage}%).
+          </p>
+        ) : (
+          <p>
+            Poin baru diberikan setelah pesanan berstatus SELESAI sesuai
+            ketentuan program loyalitas yang berlaku.
+          </p>
+        )}
+
         <div className="points-empty">
           <span>✳</span>
           <div>
-            <b>Belum ada riwayat poin</b>
+            <b>
+              {loyaltyDisabled
+                ? 'Penggunaan poin sedang ditangguhkan'
+                : 'Belum ada riwayat poin'}
+            </b>
             <small>
-              Riwayat perolehan, pemakaian, dan pengembalian akan mengikuti ledger
-              setelah integrasi.
+              {loyaltyDisabled
+                ? 'Kamu tetap bisa melakukan pemesanan seperti biasa, dan memakai poin lagi begitu fitur poin diaktifkan kembali oleh Admin.'
+                : 'Perolehan dan penukaran poin tercatat otomatis setiap transaksi selesai atau dibatalkan.'}
             </small>
           </div>
         </div>

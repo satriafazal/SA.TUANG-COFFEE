@@ -734,6 +734,49 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+}
+.points-status-pill {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 210, 125, 0.55);
+  background: rgba(217, 74, 52, 0.22);
+  color: #ffd89a;
+}
+.points-status-pill.dark {
+  border-color: #b88b3a;
+  background: #faedd6;
+  color: #7c4d0d;
+}
+.points-disabled-copy {
+  color: #f0d7a8 !important;
+}
+.points-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.points-inactive-notice {
+  margin: 14px 0 6px;
+  padding: 13px 15px;
+  background: #fdf6e9;
+  border: 1.5px solid #c9943d;
+  color: #4f3a12;
+}
+.points-inactive-notice strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.points-inactive-notice p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #6b5324;
 }
 .points-card > strong {
   display: block;

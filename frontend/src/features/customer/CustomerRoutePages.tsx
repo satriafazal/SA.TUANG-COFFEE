@@ -192,6 +192,7 @@ export function MemberDashboardRoute() {
     <MemberDashboardPage
       currentMember={c.member}
       currentOrders={c.orders}
+      loyaltySettings={c.loyaltySettings}
       moveTo={c.moveTo}
     />
   )
@@ -205,6 +206,7 @@ export function MemberPointsRoute() {
   return (
     <MemberPointsPage
       currentMember={c.member}
+      loyaltySettings={c.loyaltySettings}
       moveTo={c.moveTo}
     />
   )

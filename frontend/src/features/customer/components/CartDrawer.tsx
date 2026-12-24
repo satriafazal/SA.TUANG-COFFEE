@@ -303,6 +303,32 @@ export function CartDrawer({
               )}
             </div>
 
+            {currentMember && loyaltySettings && !loyaltySettings.is_active && (
+              <div
+                className="cart-loyalty-box cart-loyalty-disabled"
+                role="status"
+                style={{
+                  margin: '12px 16px',
+                  padding: '11px 14px',
+                  background: '#f3f1ea',
+                  border: '1px solid #d7d2c6',
+                  borderRadius: '6px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
+                  <strong style={{ fontSize: '12.5px', color: '#3f3e39' }}>
+                    ⓘ Poin Loyalitas Member
+                  </strong>
+                  <span style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', color: '#8a5a18', background: '#faedd6', padding: '2px 6px', borderRadius: '4px' }}>
+                    NONAKTIF
+                  </span>
+                </div>
+                <p style={{ margin: 0, fontSize: '11.5px', lineHeight: 1.45, color: '#6b6a64' }}>
+                  Saat ini fitur poin sedang tidak aktif / dinonaktifkan oleh Admin. Saldo poinmu (<strong>{currentMember.points_balance} poin</strong>) tetap aman, namun belum dapat ditukarkan saat ini.
+                </p>
+              </div>
+            )}
+
             {loyaltySettings?.is_active && (
               <div
                 className="cart-loyalty-box"

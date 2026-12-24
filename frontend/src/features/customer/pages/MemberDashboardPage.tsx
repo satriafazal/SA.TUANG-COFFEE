@@ -1,17 +1,22 @@
+import type { LoyaltySettings } from '../../../api'
 import type { CustomerProfile, CustomerOrderRecord } from '../../../types'
 import type { Screen } from '../components/CustomerHeader'
 
 interface MemberDashboardPageProps {
   currentMember: CustomerProfile
   currentOrders: CustomerOrderRecord[]
+  loyaltySettings?: LoyaltySettings | null
   moveTo: (screen: Screen) => void
 }
 
 export function MemberDashboardPage({
   currentMember,
   currentOrders,
+  loyaltySettings = null,
   moveTo,
 }: MemberDashboardPageProps) {
+  const loyaltyDisabled = loyaltySettings !== null && !loyaltySettings.is_active
+
   return (
     <section className="member-page">
       <div className="member-welcome">
@@ -31,15 +36,32 @@ export function MemberDashboardPage({
         <article className="points-card">
           <div className="points-card-head">
             <span className="eyebrow light">SALDO POIN</span>
+            {loyaltyDisabled && (
+              <span className="points-status-pill">NONAKTIF</span>
+            )}
           </div>
           <strong>
             {currentMember.points_balance.toLocaleString('id-ID')}
             <small> poin</small>
           </strong>
-          <p>
-            Poin diperoleh setelah pesanan selesai. Aturan penukaran nominal akan
-            diatur Admin.
-          </p>
+          {loyaltyDisabled ? (
+            <p className="points-disabled-copy">
+              Saat ini fitur poin loyalitas sedang dinonaktifkan sementara oleh
+              Admin. Saldo poinmu tetap tersimpan aman.
+            </p>
+          ) : loyaltySettings?.is_active ? (
+            <p>
+              Dapatkan 1 poin per Rp{' '}
+              {loyaltySettings.earning_threshold.toLocaleString('id-ID')} setelah
+              pesanan selesai. Tukar min. {loyaltySettings.min_redemption_points}{' '}
+              poin saat checkout.
+            </p>
+          ) : (
+            <p>
+              Poin diperoleh setelah pesanan selesai dan dapat ditukarkan saat
+              program poin aktif.
+            </p>
+          )}
           <button
             className="button button-outline-light"
             onClick={() => moveTo('member-points')}

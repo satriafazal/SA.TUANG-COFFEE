@@ -568,12 +568,29 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const [loyaltySettings, setLoyaltySettings] = useState<LoyaltySettings | null>(null)
   const [usePoints, setUsePoints] = useState(false)
   const [pointsToRedeem, setPointsToRedeem] = useState(0)
+  const loyaltyLoadedRef = useRef(false)
 
   useEffect(() => {
+    const viewingLoyalty = cartOpen || screen === 'member-home' || screen === 'member-points'
+    if (loyaltyLoadedRef.current && !viewingLoyalty) {
+      return
+    }
+    let active = true
     getLoyaltySettings()
-      .then((res) => setLoyaltySettings(res.settings))
+      .then((res) => {
+        if (!active) return
+        loyaltyLoadedRef.current = true
+        setLoyaltySettings(res.settings)
+        if (!res.settings.is_active) {
+          setUsePoints(false)
+          setPointsToRedeem(0)
+        }
+      })
       .catch(() => {})
-  }, [])
+    return () => {
+      active = false
+    }
+  }, [cartOpen, screen])
 
   // Real backend member & orders state
   const [member, setMember] = useState<CustomerProfile | null>(null)
