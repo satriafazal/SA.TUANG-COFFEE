@@ -2,16 +2,31 @@
 
 namespace Database\Seeders;
 
+use App\Models\Addon;
+use App\Models\Bundle;
+use App\Models\BundleComponent;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 class DemoCatalogSeeder extends Seeder
 {
-    /** Seed only for local UI development; replace with the shop's real catalog. */
+    /** Seed real scraped SA.TUANG COFFEE menu catalog (GoFood & GrabFood). */
     public function run(): void
     {
+        $manifestPath = database_path('seeders/data/scraped_menu.json');
+        $sourceImagesDir = database_path('seeders/data/images');
+        $targetImagesDir = storage_path('app/public/products');
+
+        File::ensureDirectoryExists($targetImagesDir);
+        if (File::isDirectory($sourceImagesDir)) {
+            foreach (File::files($sourceImagesDir) as $file) {
+                File::copy($file->getPathname(), $targetImagesDir . DIRECTORY_SEPARATOR . $file->getFilename());
+            }
+        }
+
         // 1. Kategori Induk
         $parentMinuman = Category::updateOrCreate(
             ['slug' => 'minuman'],
@@ -35,13 +50,16 @@ class DemoCatalogSeeder extends Seeder
             ]
         );
 
-        // 2. Sub-Kategori
+        // 2. Sub-Kategori Real Menu SA.TUANG
         $subCategoriesData = [
-            ['name' => 'Kopi', 'parent_id' => $parentMinuman->id, 'item_type' => 'drink', 'sort_order' => 1],
-            ['name' => 'Non-Kopi', 'parent_id' => $parentMinuman->id, 'item_type' => 'drink', 'sort_order' => 2],
-            ['name' => 'Makanan Utama (Main Course)', 'parent_id' => $parentMakanan->id, 'item_type' => 'food', 'sort_order' => 1],
-            ['name' => 'Camilan (Side Dish)', 'parent_id' => $parentMakanan->id, 'item_type' => 'food', 'sort_order' => 2],
-            ['name' => 'Pastry', 'parent_id' => $parentMakanan->id, 'item_type' => 'food', 'sort_order' => 3],
+            ['name' => 'Signature Coffee', 'parent_id' => $parentMinuman->id, 'item_type' => 'drink', 'sort_order' => 1],
+            ['name' => 'Coffee Based', 'parent_id' => $parentMinuman->id, 'item_type' => 'drink', 'sort_order' => 2],
+            ['name' => 'Non Coffee', 'parent_id' => $parentMinuman->id, 'item_type' => 'drink', 'sort_order' => 3],
+            ['name' => 'Tea Based', 'parent_id' => $parentMinuman->id, 'item_type' => 'drink', 'sort_order' => 4],
+            ['name' => 'Rice Bowl', 'parent_id' => $parentMakanan->id, 'item_type' => 'food', 'sort_order' => 1],
+            ['name' => 'Pasta Series', 'parent_id' => $parentMakanan->id, 'item_type' => 'food', 'sort_order' => 2],
+            ['name' => 'Bread / Pastry', 'parent_id' => $parentMakanan->id, 'item_type' => 'food', 'sort_order' => 3],
+            ['name' => 'Snacks', 'parent_id' => $parentMakanan->id, 'item_type' => 'food', 'sort_order' => 4],
         ];
 
         $categoryMap = [];
@@ -58,6 +76,7 @@ class DemoCatalogSeeder extends Seeder
             );
         }
 
+        // 3. Opsi Varian / Level Menu
         $drinkOptions = [
             ['name' => 'Tingkat Gula', 'options' => ['Gula Normal', 'Sedikit Gula', 'Tanpa Gula']],
             ['name' => 'Tingkat Es', 'options' => ['Es Normal', 'Sedikit Es', 'Tanpa Es']],
@@ -66,42 +85,93 @@ class DemoCatalogSeeder extends Seeder
             ['name' => 'Tingkat Pedas', 'options' => ['Tidak Pedas', 'Sedang', 'Pedas']],
         ];
 
-        $catalog = [
-            'Kopi' => [
-                ['name' => 'Es Kopi Susu', 'description' => 'Espresso, susu, dan gula aren.', 'item_type' => 'drink', 'price' => 22000, 'allow_notes' => false, 'option_groups' => $drinkOptions],
-                ['name' => 'Americano', 'description' => 'Espresso dengan karakter yang bersih.', 'item_type' => 'drink', 'price' => 18000, 'allow_notes' => false, 'option_groups' => $drinkOptions],
-            ],
-            'Non-Kopi' => [
-                ['name' => 'Matcha Latte', 'description' => 'Matcha lembut berpadu dengan susu.', 'item_type' => 'drink', 'price' => 26000, 'allow_notes' => false, 'option_groups' => $drinkOptions],
-                ['name' => 'Chocolate', 'description' => 'Cokelat hangat dengan rasa pekat.', 'item_type' => 'drink', 'price' => 24000, 'allow_notes' => false, 'option_groups' => [['name' => 'Tingkat Gula', 'options' => ['Gula Normal', 'Sedikit Gula', 'Tanpa Gula']]]],
-            ],
-            'Makanan Utama (Main Course)' => [
-                ['name' => 'Nasi Goreng Sa.tuang', 'description' => 'Nasi goreng rempah khas Sa.tuang dengan telur mata sapi.', 'item_type' => 'food', 'price' => 32000, 'allow_notes' => false, 'option_groups' => $spicyOptions],
-                ['name' => 'Mie Goreng Spesial', 'description' => 'Mie goreng kenyal dengan racikan bumbu gurih.', 'item_type' => 'food', 'price' => 28000, 'allow_notes' => false, 'option_groups' => $spicyOptions],
-            ],
-            'Camilan (Side Dish)' => [
-                ['name' => 'French Fries Garlic', 'description' => 'Kentang goreng renyah dengan taburan bumbu gurih.', 'item_type' => 'food', 'price' => 18000, 'allow_notes' => false, 'option_groups' => null],
-                ['name' => 'Singkong Goreng Keju', 'description' => 'Singkong goreng empuk renyah dengan parutan keju.', 'item_type' => 'food', 'price' => 16000, 'allow_notes' => false, 'option_groups' => null],
-            ],
-            'Pastry' => [
-                ['name' => 'Croissant Butter', 'description' => 'Pastry renyah untuk teman minum kopi.', 'item_type' => 'food', 'price' => 20000, 'allow_notes' => false, 'option_groups' => null],
-                ['name' => 'Banana Bread', 'description' => 'Roti pisang lembut, dibuat untuk dinikmati santai.', 'item_type' => 'food', 'price' => 18000, 'allow_notes' => false, 'option_groups' => null],
-            ],
-        ];
+        // 4. Add-ons / Extra Topping
+        $extraShot = Addon::updateOrCreate(['name' => 'Extra Shot Espresso'], ['price' => 6000, 'is_available' => true, 'is_active' => true]);
+        $oatMilk = Addon::updateOrCreate(['name' => 'Oat Milk Upgrade'], ['price' => 8000, 'is_available' => true, 'is_active' => true]);
+        $cheeseCream = Addon::updateOrCreate(['name' => 'Cheese Cream Foam'], ['price' => 6000, 'is_available' => true, 'is_active' => true]);
+        $telurCeplok = Addon::updateOrCreate(['name' => 'Telur Mata Sapi'], ['price' => 6000, 'is_available' => true, 'is_active' => true]);
+        $ekstraKeju = Addon::updateOrCreate(['name' => 'Ekstra Keju Parut'], ['price' => 6000, 'is_available' => true, 'is_active' => true]);
 
-        foreach ($catalog as $categoryName => $products) {
-            $category = $categoryMap[$categoryName] ?? null;
-            if (!$category) continue;
+        // 5. Load Scraped Menu JSON
+        $manifest = json_decode(File::get($manifestPath), true, 512, JSON_THROW_ON_ERROR);
+        $productBySlug = [];
+        $bundleItems = [];
 
-            foreach ($products as $product) {
-                Product::updateOrCreate(
-                    ['slug' => Str::slug($product['name'])],
-                    $product + [
-                        'category_id' => $category->id,
-                        'is_available' => true,
-                        'is_active' => true,
-                    ]
-                );
+        foreach ($manifest['items'] as $entry) {
+            if ($entry['item_type'] === 'BUNDLE') {
+                $bundleItems[] = $entry;
+                continue;
+            }
+
+            $category = $categoryMap[$entry['sub_category']] ?? null;
+            if (! $category) {
+                continue;
+            }
+
+            $itemType = $entry['item_type'] === 'MINUMAN' ? 'drink' : 'food';
+            $optionGroups = match ($entry['option_preset'] ?? null) {
+                'drink' => $drinkOptions,
+                'spicy' => $spicyOptions,
+                default => null,
+            };
+
+            $product = Product::updateOrCreate(
+                ['slug' => $entry['slug']],
+                [
+                    'category_id' => $category->id,
+                    'name' => $entry['name'],
+                    'description' => ($entry['description'] ?? '') !== '' ? $entry['description'] : null,
+                    'item_type' => $itemType,
+                    'price' => $entry['price'],
+                    'image_path' => $entry['storage_image'],
+                    'allow_notes' => false,
+                    'option_groups' => $optionGroups,
+                    'is_available' => true,
+                    'is_active' => true,
+                ]
+            );
+
+            // Pasangkan Add-ons relevan per kategori menu
+            if ($itemType === 'drink' && ! str_contains($entry['slug'], '1-liter')) {
+                if (in_array($entry['sub_category'], ['Signature Coffee', 'Coffee Based'], true)) {
+                    $product->addons()->sync([$extraShot->id, $oatMilk->id, $cheeseCream->id]);
+                } elseif ($entry['sub_category'] === 'Non Coffee') {
+                    $product->addons()->sync([$oatMilk->id, $cheeseCream->id]);
+                }
+            } elseif ($entry['sub_category'] === 'Rice Bowl') {
+                $product->addons()->sync([$telurCeplok->id]);
+            } elseif ($entry['sub_category'] === 'Pasta Series') {
+                $product->addons()->sync([$ekstraKeju->id]);
+            }
+
+            $productBySlug[$entry['slug']] = $product;
+        }
+
+        // 6. Paket Menu (All Day Offer!)
+        foreach ($bundleItems as $entry) {
+            $bundle = Bundle::updateOrCreate(
+                ['slug' => $entry['slug']],
+                [
+                    'category_id' => null,
+                    'name' => $entry['name'],
+                    'description' => ($entry['description'] ?? '') !== '' ? $entry['description'] : null,
+                    'price' => $entry['price'],
+                    'image_path' => $entry['storage_image'],
+                    'is_active' => true,
+                ]
+            );
+
+            $bundle->components()->delete();
+            foreach ($entry['components'] ?? [] as $comp) {
+                $componentProduct = $productBySlug[$comp['product_slug']] ?? null;
+                if (! $componentProduct) {
+                    continue;
+                }
+                BundleComponent::create([
+                    'bundle_id' => $bundle->id,
+                    'product_id' => $componentProduct->id,
+                    'quantity' => $comp['quantity'],
+                ]);
             }
         }
     }

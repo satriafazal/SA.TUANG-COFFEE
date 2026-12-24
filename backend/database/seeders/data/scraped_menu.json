@@ -1,0 +1,1331 @@
+{
+  "source_files": [
+    "SA.TUANG Coffee, Cipondoh - GoFood.html",
+    "SATUANG COFFEE HQ - Cipondoh ⭐ 4.8.html"
+  ],
+  "total_items": 62,
+  "total_products": 58,
+  "total_bundles": 4,
+  "items": [
+    {
+      "no": 1,
+      "name": "Black Potion",
+      "slug": "black-potion",
+      "parent_category": "Minuman",
+      "sub_category": "Signature Coffee",
+      "item_type": "MINUMAN",
+      "price": 38000,
+      "price_gofood": null,
+      "price_grabfood": 38000,
+      "description": "Nitro, Espresso, Lychee Hint Sweet",
+      "option_preset": "drink",
+      "image_file": "images/signature-coffee/black-potion.webp",
+      "storage_image": "/storage/products/black-potion.webp",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
+      "sources": [
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 2,
+      "name": "Cremosa",
+      "slug": "cremosa",
+      "parent_category": "Minuman",
+      "sub_category": "Signature Coffee",
+      "item_type": "MINUMAN",
+      "price": 43000,
+      "price_gofood": 43000,
+      "price_grabfood": 43000,
+      "description": "Espresso, milk, cinnamon, tiramisu cream",
+      "option_preset": "drink",
+      "image_file": "images/signature-coffee/cremosa.webp",
+      "storage_image": "/storage/products/cremosa.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 3,
+      "name": "Kopmil",
+      "slug": "kopmil",
+      "parent_category": "Minuman",
+      "sub_category": "Signature Coffee",
+      "item_type": "MINUMAN",
+      "price": 43000,
+      "price_gofood": 43000,
+      "price_grabfood": 43000,
+      "description": "Kopi Susu dengan Milo serta Toping Cheese Cream",
+      "option_preset": "drink",
+      "image_file": "images/signature-coffee/kopmil.webp",
+      "storage_image": "/storage/products/kopmil.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 4,
+      "name": "Moonlight",
+      "slug": "moonlight",
+      "parent_category": "Minuman",
+      "sub_category": "Signature Coffee",
+      "item_type": "MINUMAN",
+      "price": 38000,
+      "price_gofood": null,
+      "price_grabfood": 38000,
+      "description": "Cold Brew mix with Peach, Orange & Lime",
+      "option_preset": "drink",
+      "image_file": "images/signature-coffee/moonlight.webp",
+      "storage_image": "/storage/products/moonlight.webp",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
+      "sources": [
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 5,
+      "name": "Pistare Latte",
+      "slug": "pistare-latte",
+      "parent_category": "Minuman",
+      "sub_category": "Signature Coffee",
+      "item_type": "MINUMAN",
+      "price": 40000,
+      "price_gofood": 40000,
+      "price_grabfood": 40000,
+      "description": "Our new coffee creamy series, Pistachio creamy latte",
+      "option_preset": "drink",
+      "image_file": "images/signature-coffee/pistare-latte.webp",
+      "storage_image": "/storage/products/pistare-latte.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 6,
+      "name": "SA.TUANG BKEN",
+      "slug": "sa-tuang-bken",
+      "parent_category": "Minuman",
+      "sub_category": "Signature Coffee",
+      "item_type": "MINUMAN",
+      "price": 30000,
+      "price_gofood": 30000,
+      "price_grabfood": 30000,
+      "description": "Kopi susu gula aren dengan houseblend khas kami, lembut, creamy dan manis alami.",
+      "option_preset": "drink",
+      "image_file": "images/signature-coffee/sa-tuang-bken.webp",
+      "storage_image": "/storage/products/sa-tuang-bken.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 7,
+      "name": "SA.TUANG BKEN 1 Liter",
+      "slug": "sa-tuang-bken-1-liter",
+      "parent_category": "Minuman",
+      "sub_category": "Signature Coffee",
+      "item_type": "MINUMAN",
+      "price": 115000,
+      "price_gofood": 115000,
+      "price_grabfood": 130000,
+      "description": "Bottled series 1lt (1000 ml)",
+      "option_preset": null,
+      "image_file": "images/signature-coffee/sa-tuang-bken-1-liter.webp",
+      "storage_image": "/storage/products/sa-tuang-bken-1-liter.webp",
+      "image_dimensions": "1080x1080",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 8,
+      "name": "SA.TUANG BRAME",
+      "slug": "sa-tuang-brame",
+      "parent_category": "Minuman",
+      "sub_category": "Signature Coffee",
+      "item_type": "MINUMAN",
+      "price": 37000,
+      "price_gofood": 37000,
+      "price_grabfood": 40000,
+      "description": "kopi Susu Salted Caramel",
+      "option_preset": "drink",
+      "image_file": "images/signature-coffee/sa-tuang-brame.webp",
+      "storage_image": "/storage/products/sa-tuang-brame.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 9,
+      "name": "SA.TUANG BRAME 1 Liter",
+      "slug": "sa-tuang-brame-1-liter",
+      "parent_category": "Minuman",
+      "sub_category": "Signature Coffee",
+      "item_type": "MINUMAN",
+      "price": 125000,
+      "price_gofood": 125000,
+      "price_grabfood": 140000,
+      "description": "Bottled series 1lt (1000 ml)",
+      "option_preset": null,
+      "image_file": "images/signature-coffee/sa-tuang-brame-1-liter.webp",
+      "storage_image": "/storage/products/sa-tuang-brame-1-liter.webp",
+      "image_dimensions": "1080x1080",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 10,
+      "name": "Serasa Bir",
+      "slug": "serasa-bir",
+      "parent_category": "Minuman",
+      "sub_category": "Signature Coffee",
+      "item_type": "MINUMAN",
+      "price": 38000,
+      "price_gofood": 38000,
+      "price_grabfood": 38000,
+      "description": "Sparkling Tea with hints Orange, Lemongrass & Honey",
+      "option_preset": "drink",
+      "image_file": "images/signature-coffee/serasa-bir.webp",
+      "storage_image": "/storage/products/serasa-bir.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 11,
+      "name": "Silent Hill",
+      "slug": "silent-hill",
+      "parent_category": "Minuman",
+      "sub_category": "Signature Coffee",
+      "item_type": "MINUMAN",
+      "price": 38000,
+      "price_gofood": null,
+      "price_grabfood": 38000,
+      "description": "Cold Brew mix with Strawberry, Orange & Lime",
+      "option_preset": "drink",
+      "image_file": "images/signature-coffee/silent-hill.webp",
+      "storage_image": "/storage/products/silent-hill.webp",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
+      "sources": [
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 12,
+      "name": "Americano",
+      "slug": "americano",
+      "parent_category": "Minuman",
+      "sub_category": "Coffee Based",
+      "item_type": "MINUMAN",
+      "price": 33000,
+      "price_gofood": 33000,
+      "price_grabfood": 36000,
+      "description": "Kopi Americano dengan Arabica Bali dan Gayo yang kaya rasa dan aromatik.",
+      "option_preset": "drink",
+      "image_file": "images/coffee-based/americano.webp",
+      "storage_image": "/storage/products/americano.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 13,
+      "name": "Butterscoth Latte",
+      "slug": "butterscoth-latte",
+      "parent_category": "Minuman",
+      "sub_category": "Coffee Based",
+      "item_type": "MINUMAN",
+      "price": 36000,
+      "price_gofood": 36000,
+      "price_grabfood": 36000,
+      "description": "",
+      "option_preset": "drink",
+      "image_file": "images/coffee-based/butterscoth-latte.webp",
+      "storage_image": "/storage/products/butterscoth-latte.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 14,
+      "name": "Cafe Latte",
+      "slug": "cafe-latte",
+      "parent_category": "Minuman",
+      "sub_category": "Coffee Based",
+      "item_type": "MINUMAN",
+      "price": 36000,
+      "price_gofood": 36000,
+      "price_grabfood": 36000,
+      "description": "Espresso Full Arabica Bali + Fresh Milk",
+      "option_preset": "drink",
+      "image_file": "images/coffee-based/cafe-latte.webp",
+      "storage_image": "/storage/products/cafe-latte.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 15,
+      "name": "Cappucino",
+      "slug": "cappucino",
+      "parent_category": "Minuman",
+      "sub_category": "Coffee Based",
+      "item_type": "MINUMAN",
+      "price": 36000,
+      "price_gofood": 36000,
+      "price_grabfood": 36000,
+      "description": "Espresso Full Arabica Bali + Fresh Milk",
+      "option_preset": "drink",
+      "image_file": "images/coffee-based/cappucino.webp",
+      "storage_image": "/storage/products/cappucino.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 16,
+      "name": "Hazelnut Latte",
+      "slug": "hazelnut-latte",
+      "parent_category": "Minuman",
+      "sub_category": "Coffee Based",
+      "item_type": "MINUMAN",
+      "price": 36000,
+      "price_gofood": 36000,
+      "price_grabfood": 36000,
+      "description": "Espresso + Fresh Milk + Hazelnut Syrup",
+      "option_preset": "drink",
+      "image_file": "images/coffee-based/hazelnut-latte.webp",
+      "storage_image": "/storage/products/hazelnut-latte.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 17,
+      "name": "Mochaccino",
+      "slug": "mochaccino",
+      "parent_category": "Minuman",
+      "sub_category": "Coffee Based",
+      "item_type": "MINUMAN",
+      "price": 39000,
+      "price_gofood": 39000,
+      "price_grabfood": 39000,
+      "description": "Espresso + Chocolate + Fresh Milk",
+      "option_preset": "drink",
+      "image_file": "images/coffee-based/mochaccino.webp",
+      "storage_image": "/storage/products/mochaccino.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 18,
+      "name": "Tiramisu Latte",
+      "slug": "tiramisu-latte",
+      "parent_category": "Minuman",
+      "sub_category": "Coffee Based",
+      "item_type": "MINUMAN",
+      "price": 36000,
+      "price_gofood": 36000,
+      "price_grabfood": 36000,
+      "description": "Espresso + Fresh Milk + Tiramisu Syrup",
+      "option_preset": "drink",
+      "image_file": "images/coffee-based/tiramisu-latte.webp",
+      "storage_image": "/storage/products/tiramisu-latte.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 19,
+      "name": "Vanilla Latte",
+      "slug": "vanilla-latte",
+      "parent_category": "Minuman",
+      "sub_category": "Coffee Based",
+      "item_type": "MINUMAN",
+      "price": 36000,
+      "price_gofood": 36000,
+      "price_grabfood": 36000,
+      "description": "Espresso + Fresh Milk + Vanilla Syrup",
+      "option_preset": "drink",
+      "image_file": "images/coffee-based/vanilla-latte.webp",
+      "storage_image": "/storage/products/vanilla-latte.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 20,
+      "name": "Alpenliebe",
+      "slug": "alpenliebe",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 36000,
+      "price_gofood": 36000,
+      "price_grabfood": 36000,
+      "description": "Fresh Milk + Candy + Strawberry Jam",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/alpenliebe.webp",
+      "storage_image": "/storage/products/alpenliebe.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 21,
+      "name": "Berrykurt",
+      "slug": "berrykurt",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 28000,
+      "price_gofood": 28000,
+      "price_grabfood": 28000,
+      "description": "Yakult Shaken With Strawberry",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/berrykurt.webp",
+      "storage_image": "/storage/products/berrykurt.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 22,
+      "name": "Choco Hazelnut",
+      "slug": "choco-hazelnut",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 39000,
+      "price_gofood": 39000,
+      "price_grabfood": 39000,
+      "description": "Chocolate + Hazelnut Syrup",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/choco-hazelnut.webp",
+      "storage_image": "/storage/products/choco-hazelnut.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 23,
+      "name": "Choco Mint",
+      "slug": "choco-mint",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 39000,
+      "price_gofood": null,
+      "price_grabfood": 39000,
+      "description": "Dark Choco + Mint",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/choco-mint.webp",
+      "storage_image": "/storage/products/choco-mint.webp",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
+      "sources": [
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 24,
+      "name": "Chocoloco",
+      "slug": "chocoloco",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 39000,
+      "price_gofood": 39000,
+      "price_grabfood": 39000,
+      "description": "Dark Choco Vanilla",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/chocoloco.webp",
+      "storage_image": "/storage/products/chocoloco.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 25,
+      "name": "Lycheekurt",
+      "slug": "lycheekurt",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 28000,
+      "price_gofood": 28000,
+      "price_grabfood": 28000,
+      "description": "Yakult Shaken With Lychee",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/lycheekurt.webp",
+      "storage_image": "/storage/products/lycheekurt.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 26,
+      "name": "Matcha",
+      "slug": "matcha",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 39000,
+      "price_gofood": 39000,
+      "price_grabfood": 39000,
+      "description": "",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/matcha.webp",
+      "storage_image": "/storage/products/matcha.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 27,
+      "name": "Matcha Pistachio",
+      "slug": "matcha-pistachio",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 43000,
+      "price_gofood": 43000,
+      "price_grabfood": 43000,
+      "description": "",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/matcha-pistachio.webp",
+      "storage_image": "/storage/products/matcha-pistachio.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 28,
+      "name": "Mojito",
+      "slug": "mojito",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 35000,
+      "price_gofood": 35000,
+      "price_grabfood": null,
+      "description": "Soda + Lemon + Mint + Orange",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/mojito.webp",
+      "storage_image": "/storage/products/mojito.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood"
+      ]
+    },
+    {
+      "no": 29,
+      "name": "Okinawa Breeze",
+      "slug": "okinawa-breeze",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 43000,
+      "price_gofood": 43000,
+      "price_grabfood": null,
+      "description": "Matcha + coconut water",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/okinawa-breeze.webp",
+      "storage_image": "/storage/products/okinawa-breeze.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood"
+      ]
+    },
+    {
+      "no": 30,
+      "name": "Pink Cloud",
+      "slug": "pink-cloud",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 43000,
+      "price_gofood": 43000,
+      "price_grabfood": null,
+      "description": "Matcha + Strawberry Cream",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/pink-cloud.webp",
+      "storage_image": "/storage/products/pink-cloud.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood"
+      ]
+    },
+    {
+      "no": 31,
+      "name": "Red Velvet",
+      "slug": "red-velvet",
+      "parent_category": "Minuman",
+      "sub_category": "Non Coffee",
+      "item_type": "MINUMAN",
+      "price": 39000,
+      "price_gofood": 39000,
+      "price_grabfood": 39000,
+      "description": "",
+      "option_preset": "drink",
+      "image_file": "images/non-coffee/red-velvet.webp",
+      "storage_image": "/storage/products/red-velvet.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 32,
+      "name": "Lemon Tea",
+      "slug": "lemon-tea",
+      "parent_category": "Minuman",
+      "sub_category": "Tea Based",
+      "item_type": "MINUMAN",
+      "price": 25000,
+      "price_gofood": 25000,
+      "price_grabfood": 25000,
+      "description": "Hot /ice",
+      "option_preset": "drink",
+      "image_file": "images/tea-based/lemon-tea.webp",
+      "storage_image": "/storage/products/lemon-tea.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 33,
+      "name": "Lychee Tea",
+      "slug": "lychee-tea",
+      "parent_category": "Minuman",
+      "sub_category": "Tea Based",
+      "item_type": "MINUMAN",
+      "price": 30000,
+      "price_gofood": 30000,
+      "price_grabfood": 30000,
+      "description": "Hot/ice",
+      "option_preset": "drink",
+      "image_file": "images/tea-based/lychee-tea.webp",
+      "storage_image": "/storage/products/lychee-tea.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 34,
+      "name": "Strawberry Tea",
+      "slug": "strawberry-tea",
+      "parent_category": "Minuman",
+      "sub_category": "Tea Based",
+      "item_type": "MINUMAN",
+      "price": 30000,
+      "price_gofood": 30000,
+      "price_grabfood": 30000,
+      "description": "Hot/ice",
+      "option_preset": "drink",
+      "image_file": "images/tea-based/strawberry-tea.webp",
+      "storage_image": "/storage/products/strawberry-tea.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 35,
+      "name": "Chicken Butter Milk",
+      "slug": "chicken-butter-milk",
+      "parent_category": "Makanan",
+      "sub_category": "Rice Bowl",
+      "item_type": "MAKANAN",
+      "price": 45000,
+      "price_gofood": 45000,
+      "price_grabfood": 50000,
+      "description": "Chicken Butter Milk, Rice, Egg",
+      "option_preset": null,
+      "image_file": "images/rice-bowl/chicken-butter-milk.webp",
+      "storage_image": "/storage/products/chicken-butter-milk.webp",
+      "image_dimensions": "400x400",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 36,
+      "name": "Chicken Butter Soy Sauce",
+      "slug": "chicken-butter-soy-sauce",
+      "parent_category": "Makanan",
+      "sub_category": "Rice Bowl",
+      "item_type": "MAKANAN",
+      "price": 45000,
+      "price_gofood": 45000,
+      "price_grabfood": 50000,
+      "description": "Chicken Butter Soy Sauce, Rice, Egg",
+      "option_preset": null,
+      "image_file": "images/rice-bowl/chicken-butter-soy-sauce.webp",
+      "storage_image": "/storage/products/chicken-butter-soy-sauce.webp",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 37,
+      "name": "Chicken Cabai Garam",
+      "slug": "chicken-cabai-garam",
+      "parent_category": "Makanan",
+      "sub_category": "Rice Bowl",
+      "item_type": "MAKANAN",
+      "price": 45000,
+      "price_gofood": 45000,
+      "price_grabfood": 50000,
+      "description": "Chicken Cabai Garam, Rice, Egg",
+      "option_preset": "spicy",
+      "image_file": "images/rice-bowl/chicken-cabai-garam.webp",
+      "storage_image": "/storage/products/chicken-cabai-garam.webp",
+      "image_dimensions": "1250x1250",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 38,
+      "name": "Chicken Katsu",
+      "slug": "chicken-katsu",
+      "parent_category": "Makanan",
+      "sub_category": "Rice Bowl",
+      "item_type": "MAKANAN",
+      "price": 40000,
+      "price_gofood": 40000,
+      "price_grabfood": 45000,
+      "description": "Potongan ayam goreng katsu di atas nasi, dilengkapi saus khas dan nori.",
+      "option_preset": null,
+      "image_file": "images/rice-bowl/chicken-katsu.webp",
+      "storage_image": "/storage/products/chicken-katsu.webp",
+      "image_dimensions": "825x825",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 39,
+      "name": "Chicken Katsu Mushroom Sauce",
+      "slug": "chicken-katsu-mushroom-sauce",
+      "parent_category": "Makanan",
+      "sub_category": "Rice Bowl",
+      "item_type": "MAKANAN",
+      "price": 45000,
+      "price_gofood": 45000,
+      "price_grabfood": 50000,
+      "description": "",
+      "option_preset": null,
+      "image_file": "images/rice-bowl/chicken-katsu-mushroom-sauce.webp",
+      "storage_image": "/storage/products/chicken-katsu-mushroom-sauce.webp",
+      "image_dimensions": "825x825",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 40,
+      "name": "Chicken Salted Egg",
+      "slug": "chicken-salted-egg",
+      "parent_category": "Makanan",
+      "sub_category": "Rice Bowl",
+      "item_type": "MAKANAN",
+      "price": 45000,
+      "price_gofood": 45000,
+      "price_grabfood": 50000,
+      "description": "Chicked Saltedd Egg, Rice, Egg",
+      "option_preset": null,
+      "image_file": "images/rice-bowl/chicken-salted-egg.webp",
+      "storage_image": "/storage/products/chicken-salted-egg.webp",
+      "image_dimensions": "825x825",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 41,
+      "name": "Chicken Sambal Matah",
+      "slug": "chicken-sambal-matah",
+      "parent_category": "Makanan",
+      "sub_category": "Rice Bowl",
+      "item_type": "MAKANAN",
+      "price": 45000,
+      "price_gofood": 45000,
+      "price_grabfood": 50000,
+      "description": "Chicken Sambal Matah, Rice, Egg",
+      "option_preset": "spicy",
+      "image_file": "images/rice-bowl/chicken-sambal-matah.webp",
+      "storage_image": "/storage/products/chicken-sambal-matah.webp",
+      "image_dimensions": "750x750",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 42,
+      "name": "Chicken Steak Mushroom Sauce",
+      "slug": "chicken-steak-mushroom-sauce",
+      "parent_category": "Makanan",
+      "sub_category": "Rice Bowl",
+      "item_type": "MAKANAN",
+      "price": 55000,
+      "price_gofood": 55000,
+      "price_grabfood": 65000,
+      "description": "",
+      "option_preset": null,
+      "image_file": "images/rice-bowl/chicken-steak-mushroom-sauce.webp",
+      "storage_image": "/storage/products/chicken-steak-mushroom-sauce.webp",
+      "image_dimensions": "504x504",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 43,
+      "name": "Nasi Goreng Kampung",
+      "slug": "nasi-goreng-kampung",
+      "parent_category": "Makanan",
+      "sub_category": "Rice Bowl",
+      "item_type": "MAKANAN",
+      "price": 48000,
+      "price_gofood": 48000,
+      "price_grabfood": 55000,
+      "description": "",
+      "option_preset": "spicy",
+      "image_file": "images/rice-bowl/nasi-goreng-kampung.webp",
+      "storage_image": "/storage/products/nasi-goreng-kampung.webp",
+      "image_dimensions": "504x504",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 44,
+      "name": "Nasi Goreng Teri Cabai Hijau",
+      "slug": "nasi-goreng-teri-cabai-hijau",
+      "parent_category": "Makanan",
+      "sub_category": "Rice Bowl",
+      "item_type": "MAKANAN",
+      "price": 55000,
+      "price_gofood": null,
+      "price_grabfood": 55000,
+      "description": "",
+      "option_preset": "spicy",
+      "image_file": "images/rice-bowl/nasi-goreng-teri-cabai-hijau.webp",
+      "storage_image": "/storage/products/nasi-goreng-teri-cabai-hijau.webp",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
+      "sources": [
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 45,
+      "name": "Spaghetti Aglio Olio",
+      "slug": "spaghetti-aglio-olio",
+      "parent_category": "Makanan",
+      "sub_category": "Pasta Series",
+      "item_type": "MAKANAN",
+      "price": 45000,
+      "price_gofood": 45000,
+      "price_grabfood": 48000,
+      "description": "",
+      "option_preset": "spicy",
+      "image_file": "images/pasta-series/spaghetti-aglio-olio.webp",
+      "storage_image": "/storage/products/spaghetti-aglio-olio.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 46,
+      "name": "Spaghetti Bolognese",
+      "slug": "spaghetti-bolognese",
+      "parent_category": "Makanan",
+      "sub_category": "Pasta Series",
+      "item_type": "MAKANAN",
+      "price": 45000,
+      "price_gofood": 45000,
+      "price_grabfood": 48000,
+      "description": "",
+      "option_preset": null,
+      "image_file": "images/pasta-series/spaghetti-bolognese.webp",
+      "storage_image": "/storage/products/spaghetti-bolognese.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 47,
+      "name": "Spaghetti Carbonara",
+      "slug": "spaghetti-carbonara",
+      "parent_category": "Makanan",
+      "sub_category": "Pasta Series",
+      "item_type": "MAKANAN",
+      "price": 45000,
+      "price_gofood": 45000,
+      "price_grabfood": 48000,
+      "description": "",
+      "option_preset": null,
+      "image_file": "images/pasta-series/spaghetti-carbonara.webp",
+      "storage_image": "/storage/products/spaghetti-carbonara.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 48,
+      "name": "Spaghetti Creamy Chicken Mushroom",
+      "slug": "spaghetti-creamy-chicken-mushroom",
+      "parent_category": "Makanan",
+      "sub_category": "Pasta Series",
+      "item_type": "MAKANAN",
+      "price": 45000,
+      "price_gofood": 45000,
+      "price_grabfood": 48000,
+      "description": "",
+      "option_preset": null,
+      "image_file": "images/pasta-series/spaghetti-creamy-chicken-mushroom.webp",
+      "storage_image": "/storage/products/spaghetti-creamy-chicken-mushroom.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 49,
+      "name": "Spaghetti Truffle Mushroom",
+      "slug": "spaghetti-truffle-mushroom",
+      "parent_category": "Makanan",
+      "sub_category": "Pasta Series",
+      "item_type": "MAKANAN",
+      "price": 48000,
+      "price_gofood": null,
+      "price_grabfood": 48000,
+      "description": "",
+      "option_preset": null,
+      "image_file": "images/pasta-series/spaghetti-truffle-mushroom.webp",
+      "storage_image": "/storage/products/spaghetti-truffle-mushroom.webp",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
+      "sources": [
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 50,
+      "name": "Sourdough Bread Almond",
+      "slug": "sourdough-bread-almond",
+      "parent_category": "Makanan",
+      "sub_category": "Bread / Pastry",
+      "item_type": "MAKANAN",
+      "price": 36000,
+      "price_gofood": 36000,
+      "price_grabfood": 36000,
+      "description": "Roti sourdough dengan taburan almond.",
+      "option_preset": null,
+      "image_file": "images/bread-pastry/sourdough-bread-almond.webp",
+      "storage_image": "/storage/products/sourdough-bread-almond.webp",
+      "image_dimensions": "834x834",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 51,
+      "name": "Sourdough Bread Cheese",
+      "slug": "sourdough-bread-cheese",
+      "parent_category": "Makanan",
+      "sub_category": "Bread / Pastry",
+      "item_type": "MAKANAN",
+      "price": 36000,
+      "price_gofood": null,
+      "price_grabfood": 36000,
+      "description": "Roti sourdough dengan keju.",
+      "option_preset": null,
+      "image_file": "images/bread-pastry/sourdough-bread-cheese.webp",
+      "storage_image": "/storage/products/sourdough-bread-cheese.webp",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
+      "sources": [
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 52,
+      "name": "Sourdough Bread Choco",
+      "slug": "sourdough-bread-choco",
+      "parent_category": "Makanan",
+      "sub_category": "Bread / Pastry",
+      "item_type": "MAKANAN",
+      "price": 36000,
+      "price_gofood": null,
+      "price_grabfood": 36000,
+      "description": "Roti sourdough dipadukan cokelat lembut.",
+      "option_preset": null,
+      "image_file": "images/bread-pastry/sourdough-bread-choco.webp",
+      "storage_image": "/storage/products/sourdough-bread-choco.webp",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
+      "sources": [
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 53,
+      "name": "Banana Fritter",
+      "slug": "banana-fritter",
+      "parent_category": "Makanan",
+      "sub_category": "Snacks",
+      "item_type": "MAKANAN",
+      "price": 33000,
+      "price_gofood": null,
+      "price_grabfood": 33000,
+      "description": "",
+      "option_preset": null,
+      "image_file": "images/snacks/banana-fritter.webp",
+      "storage_image": "/storage/products/banana-fritter.webp",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
+      "sources": [
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 54,
+      "name": "Cireng Goreng",
+      "slug": "cireng-goreng",
+      "parent_category": "Makanan",
+      "sub_category": "Snacks",
+      "item_type": "MAKANAN",
+      "price": 33000,
+      "price_gofood": 33000,
+      "price_grabfood": 33000,
+      "description": "Cireng Bumbu Rujak",
+      "option_preset": "spicy",
+      "image_file": "images/snacks/cireng-goreng.webp",
+      "storage_image": "/storage/products/cireng-goreng.webp",
+      "image_dimensions": "750x750",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 55,
+      "name": "Dimsum Goreng",
+      "slug": "dimsum-goreng",
+      "parent_category": "Makanan",
+      "sub_category": "Snacks",
+      "item_type": "MAKANAN",
+      "price": 33000,
+      "price_gofood": 32999,
+      "price_grabfood": 33000,
+      "description": "Dimsum Ayam",
+      "option_preset": null,
+      "image_file": "images/snacks/dimsum-goreng.webp",
+      "storage_image": "/storage/products/dimsum-goreng.webp",
+      "image_dimensions": "750x750",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 56,
+      "name": "French Fries",
+      "slug": "french-fries",
+      "parent_category": "Makanan",
+      "sub_category": "Snacks",
+      "item_type": "MAKANAN",
+      "price": 30000,
+      "price_gofood": 30000,
+      "price_grabfood": 30000,
+      "description": "",
+      "option_preset": null,
+      "image_file": "images/snacks/french-fries.webp",
+      "storage_image": "/storage/products/french-fries.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 57,
+      "name": "Sa.Tuang Platter",
+      "slug": "sa-tuang-platter",
+      "parent_category": "Makanan",
+      "sub_category": "Snacks",
+      "item_type": "MAKANAN",
+      "price": 45000,
+      "price_gofood": null,
+      "price_grabfood": 45000,
+      "description": "Fries, Onion Ring, Sausage, Chicken Bites",
+      "option_preset": null,
+      "image_file": "images/snacks/sa-tuang-platter.webp",
+      "storage_image": "/storage/products/sa-tuang-platter.webp",
+      "image_dimensions": "300x300",
+      "image_source": "GrabFood",
+      "sources": [
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 58,
+      "name": "Tahu Cabai Garam",
+      "slug": "tahu-cabai-garam",
+      "parent_category": "Makanan",
+      "sub_category": "Snacks",
+      "item_type": "MAKANAN",
+      "price": 33000,
+      "price_gofood": 33000,
+      "price_grabfood": 33000,
+      "description": "Tahu crispy dengan bumbu cabai garam gurih .",
+      "option_preset": "spicy",
+      "image_file": "images/snacks/tahu-cabai-garam.webp",
+      "storage_image": "/storage/products/tahu-cabai-garam.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ]
+    },
+    {
+      "no": 59,
+      "name": "3 SA.TUANG BKEN",
+      "slug": "3-sa-tuang-bken",
+      "parent_category": "Paket Menu",
+      "sub_category": "All Day Offer!",
+      "item_type": "BUNDLE",
+      "price": 80000,
+      "price_gofood": 80000,
+      "price_grabfood": 80000,
+      "description": "Bundling 3 pcs SA.TUANG BKEN (Kopi Susu Aren)",
+      "option_preset": null,
+      "image_file": "images/all-day-offer/3-sa-tuang-bken.webp",
+      "storage_image": "/storage/products/3-sa-tuang-bken.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ],
+      "components": [
+        {
+          "product_slug": "sa-tuang-bken",
+          "quantity": 3
+        }
+      ]
+    },
+    {
+      "no": 60,
+      "name": "5 SA.TUANG BKEN",
+      "slug": "5-sa-tuang-bken",
+      "parent_category": "Paket Menu",
+      "sub_category": "All Day Offer!",
+      "item_type": "BUNDLE",
+      "price": 135000,
+      "price_gofood": 135000,
+      "price_grabfood": 135000,
+      "description": "Bundling 5 pcs SA.TUANG BKEN (Kopi Susu Aren)",
+      "option_preset": null,
+      "image_file": "images/all-day-offer/5-sa-tuang-bken.webp",
+      "storage_image": "/storage/products/5-sa-tuang-bken.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ],
+      "components": [
+        {
+          "product_slug": "sa-tuang-bken",
+          "quantity": 5
+        }
+      ]
+    },
+    {
+      "no": 61,
+      "name": "Bundling 1 BKEN + 1 Toast",
+      "slug": "bundling-1-bken-1-toast",
+      "parent_category": "Paket Menu",
+      "sub_category": "All Day Offer!",
+      "item_type": "BUNDLE",
+      "price": 50000,
+      "price_gofood": 50000,
+      "price_grabfood": 60000,
+      "description": "1 pcs SA.TUANG BKEN + 1 pcs Toast",
+      "option_preset": null,
+      "image_file": "images/all-day-offer/bundling-1-bken-1-toast.webp",
+      "storage_image": "/storage/products/bundling-1-bken-1-toast.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood",
+        "GrabFood"
+      ],
+      "components": [
+        {
+          "product_slug": "sa-tuang-bken",
+          "quantity": 1
+        },
+        {
+          "product_slug": "sourdough-bread-almond",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "no": 62,
+      "name": "Bundling Rice Bowl + Tea",
+      "slug": "bundling-rice-bowl-tea",
+      "parent_category": "Paket Menu",
+      "sub_category": "All Day Offer!",
+      "item_type": "BUNDLE",
+      "price": 55000,
+      "price_gofood": 55000,
+      "price_grabfood": null,
+      "description": "",
+      "option_preset": null,
+      "image_file": "images/all-day-offer/bundling-rice-bowl-tea.webp",
+      "storage_image": "/storage/products/bundling-rice-bowl-tea.webp",
+      "image_dimensions": "500x500",
+      "image_source": "GoFood",
+      "sources": [
+        "GoFood"
+      ],
+      "components": [
+        {
+          "product_slug": "chicken-katsu",
+          "quantity": 1
+        },
+        {
+          "product_slug": "lemon-tea",
+          "quantity": 1
+        }
+      ]
+    }
+  ]
+}
