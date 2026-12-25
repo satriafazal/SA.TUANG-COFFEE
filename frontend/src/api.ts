@@ -172,6 +172,7 @@ export async function getMenu() {
     products: Product[]
     bundles?: CustomerBundle[]
     banners?: CustomerBanner[]
+    featured_product_ids?: number[]
   }>('/menu')
 }
 

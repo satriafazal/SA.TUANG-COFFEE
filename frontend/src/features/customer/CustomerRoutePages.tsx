@@ -16,6 +16,7 @@ export function LandingRoute() {
     <LandingPage
       banners={c.banners}
       menu={c.menu}
+      featuredProductIds={c.featuredProductIds}
       bundles={c.bundles}
       loading={c.loading}
       loadError={c.loadError}
