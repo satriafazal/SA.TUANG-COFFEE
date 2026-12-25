@@ -7,6 +7,7 @@ import satuangCafeHero from '../../../assets/satuang-cafe-hero.webp'
 interface LandingPageProps {
   banners: CustomerBanner[]
   menu: Product[]
+  featuredProductIds?: number[]
   bundles?: CustomerBundle[]
   loading: boolean
   loadError: string
@@ -23,6 +24,7 @@ const SIGNATURE_SLUGS = [
 export function LandingPage({
   banners,
   menu,
+  featuredProductIds = [],
   bundles: _bundles = [],
   loading,
   loadError,
@@ -30,12 +32,41 @@ export function LandingPage({
   moveTo,
 }: LandingPageProps) {
   const featuredMenu = (() => {
-    const picked = SIGNATURE_SLUGS
-      .map((slug) => menu.find((item) => item.slug === slug))
-      .filter((item): item is Product => Boolean(item))
-    if (picked.length === 3) return picked
-    const usedIds = new Set(picked.map((item) => item.id))
-    return [...picked, ...menu.filter((item) => !usedIds.has(item.id))].slice(0, 3)
+    const availableMenu = menu.filter((item) => item.is_available)
+    const picked: Product[] = []
+    const usedIds = new Set<number>()
+
+    for (const id of featuredProductIds) {
+      const found = availableMenu.find((item) => item.id === id)
+      if (found && !usedIds.has(found.id)) {
+        picked.push(found)
+        usedIds.add(found.id)
+        if (picked.length >= 3) break
+      }
+    }
+
+    if (picked.length < 3) {
+      for (const slug of SIGNATURE_SLUGS) {
+        const found = availableMenu.find((item) => item.slug === slug)
+        if (found && !usedIds.has(found.id)) {
+          picked.push(found)
+          usedIds.add(found.id)
+          if (picked.length >= 3) break
+        }
+      }
+    }
+
+    if (picked.length < 3) {
+      for (const item of availableMenu) {
+        if (!usedIds.has(item.id)) {
+          picked.push(item)
+          usedIds.add(item.id)
+          if (picked.length >= 3) break
+        }
+      }
+    }
+
+    return picked.slice(0, 3)
   })()
 
   return (
@@ -73,7 +104,6 @@ export function LandingPage({
           <div className="landing-meta">
             <span>SA.TUANG COFFEE</span>
             <span>INDUSTRIAL · OUTDOOR · SEMEN EKSPOS</span>
-            <span>BUKA SETIAP HARI · 10.00 – 22.00 WIB</span>
           </div>
         </div>
 
@@ -117,61 +147,15 @@ export function LandingPage({
         />
       )}
 
-      <section id="about" className="landing-about">
-        <div className="section-kicker">01 — FILOSOFI KAMI</div>
-        <div>
-          <h2>
-            Dari bahasa Minang,
-            <br />
-            <em>&ldquo;Satu Tuang&rdquo;.</em>
-          </h2>
-          <p>
-            Nama SA.TUANG berasal dari kata bahasa Minang/Padang yang berarti
-            &ldquo;Satu Tuang&rdquo;—sebuah filosofi sederhana tentang ketulusan
-            dan konsistensi untuk menyajikan cita rasa terbaik di setiap
-            tuangan kopi dan hidangan bagi setiap tamu yang singgah.
-          </p>
-          <p>
-            Hadir di Banjar Wijaya sejak 2021 dengan konsep industrial modern
-            dan dominasi area outdoor beraksen semen ekspos, SA.TUANG menjadi
-            ruang jeda yang nyaman untuk menikmati kopi, bertukar cerita, hingga
-            berkumpul bersama komunitas.
-          </p>
-          <div className="about-pillars">
-            <article className="about-pillar">
-              <span className="pillar-label">MAKNA &ldquo;SATU TUANG&rdquo;</span>
-              <p>
-                Terinspirasi dari bahasa Padang/Minang yang melambangkan
-                dedikasi penuh pada setiap tuangan pertama hingga akhir.
-              </p>
-            </article>
-            <article className="about-pillar">
-              <span className="pillar-label">RACIKAN BAR &amp; DAPUR</span>
-              <p>
-                Menghadirkan kopi signature BKEN &amp; BRAME, espresso based,
-                non-coffee, hingga sajian pasta dan rice bowl hangat.
-              </p>
-            </article>
-            <article className="about-pillar">
-              <span className="pillar-label">INDUSTRIAL &amp; OUTDOOR</span>
-              <p>
-                Suasana terbuka beraksen semen ekspos yang luas dan nyaman di
-                Banjar Wijaya untuk santai maupun agenda komunitas.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
       <section id="menu-preview" className="landing-menu">
         <div className="landing-menu-head">
           <div>
-            <span className="eyebrow light">DARI BAR &amp; DAPUR KAMI</span>
+            <span className="eyebrow light">MENU TERLARIS</span>
             <h2>
-              Kenali menu andalan<span className="accent-dot">.</span>
+              Menu andalan<span className="accent-dot">.</span>
             </h2>
             <p>
-              Signature Coffee, Coffee Based, Non Coffee, hingga Pasta &amp; Rice Bowl favorit pelanggan.
+              Pilihan terlaris yang paling banyak dibeli oleh pelanggan SA.TUANG COFFEE.
             </p>
           </div>
           <button
@@ -234,6 +218,52 @@ export function LandingPage({
         )}
       </section>
 
+      <section id="about" className="landing-about">
+        <div className="section-kicker">FILOSOFI KAMI</div>
+        <div>
+          <h2>
+            Dari bahasa Minang,
+            <br />
+            <em>&ldquo;Satu Tuang&rdquo;.</em>
+          </h2>
+          <p>
+            Nama SA.TUANG berasal dari kata bahasa Minang/Padang yang berarti
+            &ldquo;Satu Tuang&rdquo;—sebuah filosofi sederhana tentang ketulusan
+            dan konsistensi untuk menyajikan cita rasa terbaik di setiap
+            tuangan kopi dan hidangan bagi setiap tamu yang singgah.
+          </p>
+          <p>
+            Hadir di Banjar Wijaya sejak 2021 dengan konsep industrial modern
+            dan dominasi area outdoor beraksen semen ekspos, SA.TUANG menjadi
+            ruang jeda yang nyaman untuk menikmati kopi, bertukar cerita, hingga
+            berkumpul bersama komunitas.
+          </p>
+          <div className="about-pillars">
+            <article className="about-pillar">
+              <span className="pillar-label">MAKNA &ldquo;SATU TUANG&rdquo;</span>
+              <p>
+                Terinspirasi dari bahasa Padang/Minang yang melambangkan
+                dedikasi penuh pada setiap tuangan pertama hingga akhir.
+              </p>
+            </article>
+            <article className="about-pillar">
+              <span className="pillar-label">RACIKAN BAR &amp; DAPUR</span>
+              <p>
+                Menghadirkan kopi signature BKEN &amp; BRAME, espresso based,
+                non-coffee, hingga sajian pasta dan rice bowl hangat.
+              </p>
+            </article>
+            <article className="about-pillar">
+              <span className="pillar-label">INDUSTRIAL &amp; OUTDOOR</span>
+              <p>
+                Suasana terbuka beraksen semen ekspos yang luas dan nyaman di
+                Banjar Wijaya untuk santai maupun agenda komunitas.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <section id="location" className="landing-location">
         <div>
           <span className="eyebrow">KUNJUNGI KEDAI KAMI</span>
@@ -246,10 +276,6 @@ export function LandingPage({
             Perumahan Banjar Wijaya, Blok A30 Kav. 03, Jl. Wijaya Kusuma
             RT.005/RW.010, Poris Plawad Indah, Kec. Cipondoh, Kota Tangerang,
             Banten 15141.
-          </p>
-          <p className="location-hours">
-            Buka setiap hari pukul <strong>10.00 – 22.00 WIB</strong> · Tersedia
-            langsung di kedai, GrabFood, &amp; GoFood.
           </p>
           <div className="location-actions">
             <a
@@ -278,9 +304,7 @@ export function LandingPage({
             Cipondoh, Tangerang
           </strong>
           <small>
-            Setiap hari · 10.00 – 22.00 WIB
-            <br />
-            GrabFood ★ 4.8 (165+) · GoFood ★ 4.4 (112+)
+            Pesan langsung dari meja atau di kedai
           </small>
         </div>
       </section>
@@ -288,9 +312,7 @@ export function LandingPage({
       <section className="landing-last-cta">
         <span className="eyebrow light">SIAP MENIKMATI SATU TUANG?</span>
         <h2>
-          Pesan langsung dari meja
-          <br />
-          atau bawa pulang.
+          Pesan langsung dari meja.
         </h2>
         <button className="button button-accent" onClick={startOrdering}>
           Pesan Sekarang <span>↗</span>

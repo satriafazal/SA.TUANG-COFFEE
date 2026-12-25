@@ -366,6 +366,7 @@ interface CustomerContextType {
 
   // Catalog
   menu: Product[]
+  featuredProductIds: number[]
   bundles: CustomerBundle[]
   categories: Category[]
   banners: CustomerBanner[]
@@ -474,6 +475,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const lastActiveDateRef = useRef(getTodayDateString())
 
   const [menu, setMenu] = useState<Product[]>([])
+  const [featuredProductIds, setFeaturedProductIds] = useState<number[]>([])
   const [bundles, setBundles] = useState<CustomerBundle[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [banners, setBanners] = useState<CustomerBanner[]>([])
@@ -1104,6 +1106,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const refreshMenu = useCallback(async () => {
     const data = await getMenu()
     setMenu(data.products)
+    setFeaturedProductIds(data.featured_product_ids ?? [])
     setBundles(data.bundles ?? [])
     setCategories(data.categories)
     setBanners(data.banners ?? [])
@@ -1601,6 +1604,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       submitRegister,
       passwordResetNotice,
       menu,
+      featuredProductIds,
       bundles,
       categories,
       banners,
@@ -1711,6 +1715,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       submitRegister,
       passwordResetNotice,
       menu,
+      featuredProductIds,
       bundles,
       categories,
       banners,

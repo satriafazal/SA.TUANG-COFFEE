@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 class MenuController extends Controller
 {
@@ -94,11 +95,30 @@ class MenuController extends Controller
                 'link_url',
             ]);
 
+        $availableProductIds = $products->where('is_available', true)->pluck('id')->all();
+        $featuredProductIds = empty($availableProductIds)
+            ? []
+            : DB::table('order_items')
+                ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                ->whereIn('order_items.product_id', $availableProductIds)
+                ->where('orders.payment_status', 'BERHASIL')
+                ->where('orders.order_status', '!=', 'DIBATALKAN')
+                ->groupBy('order_items.product_id')
+                ->selectRaw('order_items.product_id, SUM(order_items.quantity) as sold_qty')
+                ->orderByDesc('sold_qty')
+                ->orderBy('order_items.product_id')
+                ->limit(6)
+                ->pluck('order_items.product_id')
+                ->map(fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+
         return response()->json([
             'categories' => $categories,
             'products' => $products,
             'bundles' => $bundles,
             'banners' => $banners,
+            'featured_product_ids' => $featuredProductIds,
         ]);
     }
 }
