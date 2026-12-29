@@ -1422,19 +1422,36 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 12px;
-  padding: 28px clamp(16px, 5vw, 72px) 30px;
+  gap: 8px;
+  padding: 16px clamp(16px, 5vw, 72px) 18px;
   border-top: 1px solid var(--line);
 }
-.footer-copyright {
-  margin: 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  width: min(260px, 100%);
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 10.5px;
-  font-weight: 600;
+.customer-footer .footer-brand {
+  order: 0;
+  gap: 8px;
+}
+.customer-footer .footer-brand .brand-mark {
+  width: 28px;
+  height: 28px;
+  padding: 1.5px;
+}
+.customer-footer .footer-brand .satuang-wordmark svg {
+  height: 13.5px;
+}
+.customer-footer .footer-brand .brand-copy small {
+  font-size: 6.5px;
   letter-spacing: 0.08em;
+}
+.footer-copyright {
+  order: 1;
+  margin: 0;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+  width: min(200px, 100%);
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
   color: #696963;
 }
 .tracking-page {
