@@ -435,15 +435,7 @@ export function SavedOrdersPage({
                 )}
 
                 <div className="saved-order-total">
-                  <span>
-                    {order.order_status === 'DIBATALKAN'
-                      ? 'Total Pesanan'
-                      : order.payment_status === 'BERHASIL'
-                      ? 'Total · Lunas'
-                      : order.payment_status === 'MENUNGGU'
-                      ? 'Total · Menunggu pembayaran'
-                      : 'Total Pesanan'}
-                  </span>
+                  <span>Total Pesanan</span>
                   <strong>{rupiah(order.total)}</strong>
                 </div>
 
