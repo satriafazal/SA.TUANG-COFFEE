@@ -1344,8 +1344,27 @@
 .saved-order-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 17px;
+}
+.button-cancel-order {
+  background: #fff5f5;
+  color: #991b1b;
+  border: 2px solid #991b1b;
+  box-shadow: 3px 3px 0 #991b1b;
+}
+.button-cancel-order:hover:not(:disabled) {
+  background: #fee2e2;
+}
+.button-danger-solid {
+  background: #9f2d1b;
+  color: #ffffff;
+  border: 2px solid #0c0d0e;
+  box-shadow: 3px 3px 0 #0c0d0e;
+}
+.button-danger-solid:hover:not(:disabled) {
+  background: #7f2214;
 }
 .empty-orders {
   text-align: center;

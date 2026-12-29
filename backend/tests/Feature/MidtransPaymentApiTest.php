@@ -334,5 +334,95 @@ class MidtransPaymentApiTest extends TestCase
             ->assertJsonPath('order.order_status', 'PESANAN_DITERIMA')
             ->assertJsonPath('order.payment_status', 'BERHASIL');
     }
+
+    public function test_cancel_pending_midtrans_order_cancels_at_midtrans_when_unpaid(): void
+    {
+        $order = Order::create([
+            'order_number' => 'ST-261229-MIDCAN1',
+            'customer_name' => 'Midtrans Cancel Guest',
+            'guest_device_token' => 'mid-cancel-token-1',
+            'order_status' => 'MENUNGGU_PEMBAYARAN',
+            'payment_status' => 'MENUNGGU',
+            'payment_method' => 'midtrans',
+            'subtotal' => '25000.00',
+            'total' => '25000.00',
+            'expires_at' => now()->addMinutes(15),
+        ]);
+
+        $order->payments()->create([
+            'method' => 'midtrans',
+            'provider' => 'midtrans',
+            'provider_reference' => 'snap-cancel-token-1',
+            'status' => 'MENUNGGU',
+            'amount' => '25000.00',
+        ]);
+
+        Http::fake([
+            'https://api.sandbox.midtrans.com/v2/ST-261229-MIDCAN1/status' => Http::response([
+                'status_code' => '201',
+                'order_id' => 'ST-261229-MIDCAN1',
+                'gross_amount' => '25000.00',
+                'transaction_status' => 'pending',
+            ], 200),
+            'https://api.sandbox.midtrans.com/v2/ST-261229-MIDCAN1/cancel' => Http::response([
+                'status_code' => '200',
+                'order_id' => 'ST-261229-MIDCAN1',
+                'transaction_status' => 'cancel',
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/orders/ST-261229-MIDCAN1/cancel', [
+            'device_token' => 'mid-cancel-token-1',
+        ])->assertOk()
+            ->assertJsonPath('order.order_status', 'DIBATALKAN')
+            ->assertJsonPath('order.payment_status', 'GAGAL')
+            ->assertJsonPath('order.snap_token', null);
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.sandbox.midtrans.com/v2/ST-261229-MIDCAN1/cancel');
+    }
+
+    public function test_cancel_midtrans_order_rejects_if_already_settled_on_midtrans(): void
+    {
+        $order = Order::create([
+            'order_number' => 'ST-261229-MIDPAID',
+            'customer_name' => 'Midtrans Paid Guest',
+            'guest_device_token' => 'mid-paid-token-1',
+            'order_status' => 'MENUNGGU_PEMBAYARAN',
+            'payment_status' => 'MENUNGGU',
+            'payment_method' => 'midtrans',
+            'subtotal' => '25000.00',
+            'total' => '25000.00',
+            'expires_at' => now()->addMinutes(15),
+        ]);
+
+        $order->payments()->create([
+            'method' => 'midtrans',
+            'provider' => 'midtrans',
+            'provider_reference' => 'snap-paid-token-1',
+            'status' => 'MENUNGGU',
+            'amount' => '25000.00',
+        ]);
+
+        Http::fake([
+            'https://api.sandbox.midtrans.com/v2/ST-261229-MIDPAID/status' => Http::response([
+                'status_code' => '200',
+                'order_id' => 'ST-261229-MIDPAID',
+                'gross_amount' => '25000.00',
+                'payment_type' => 'qris',
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/orders/ST-261229-MIDPAID/cancel', [
+            'device_token' => 'mid-paid-token-1',
+        ])->assertStatus(409);
+
+        $this->assertDatabaseHas('orders', [
+            'order_number' => 'ST-261229-MIDPAID',
+            'order_status' => 'PESANAN_DITERIMA',
+            'payment_status' => 'BERHASIL',
+        ]);
+    }
 }
 

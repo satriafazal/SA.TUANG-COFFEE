@@ -13,6 +13,7 @@ import {
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
+  cancelCustomerOrder,
   completeCustomerOrder,
   createCashOrder,
   getLoyaltySettings,
@@ -435,6 +436,8 @@ interface CustomerContextType {
   fetchOrders: (tokenArg?: unknown) => Promise<void>
   completingOrderNumber: string | null
   handleCompleteOrder: (orderNumber: string, customerName?: string) => Promise<void>
+  cancellingOrderNumber: string | null
+  handleCancelOrder: (orderNumber: string) => Promise<boolean>
   triggerSnapPayment: (snapToken: string, snapRedirectUrl?: string | null) => void
   copyOrderNumber: (num: string) => void
 
@@ -1545,6 +1548,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   }, [recoveryName, recoveryPhone])
 
   const [completingOrderNumber, setCompletingOrderNumber] = useState<string | null>(null)
+  const [cancellingOrderNumber, setCancellingOrderNumber] = useState<string | null>(null)
 
   const handleCompleteOrder = useCallback(async (orderNumber: string, customerName?: string) => {
     setCompletingOrderNumber(orderNumber)
@@ -1562,6 +1566,22 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       setAuthNotice(err instanceof Error ? err.message : 'Pesanan belum dapat diselesaikan.')
     } finally {
       setCompletingOrderNumber(null)
+    }
+  }, [deviceToken, fetchOrders, refreshMemberProfile])
+
+  const handleCancelOrder = useCallback(async (orderNumber: string) => {
+    setCancellingOrderNumber(orderNumber)
+    try {
+      const res = await cancelCustomerOrder(orderNumber, deviceToken)
+      setAuthNotice(res.message || `Pesanan ${orderNumber} berhasil dibatalkan.`)
+      await Promise.all([fetchOrders(), refreshMemberProfile()])
+      return true
+    } catch (err) {
+      setAuthNotice(err instanceof Error ? err.message : 'Pesanan belum dapat dibatalkan.')
+      await Promise.all([fetchOrders(), refreshMemberProfile()])
+      return false
+    } finally {
+      setCancellingOrderNumber(null)
     }
   }, [deviceToken, fetchOrders, refreshMemberProfile])
 
@@ -1663,6 +1683,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       fetchOrders,
       completingOrderNumber,
       handleCompleteOrder,
+      cancellingOrderNumber,
+      handleCancelOrder,
       triggerSnapPayment,
       copyOrderNumber,
       guestOfferOpen,
@@ -1763,6 +1785,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       fetchOrders,
       completingOrderNumber,
       handleCompleteOrder,
+      cancellingOrderNumber,
+      handleCancelOrder,
       triggerSnapPayment,
       copyOrderNumber,
       guestOfferOpen,

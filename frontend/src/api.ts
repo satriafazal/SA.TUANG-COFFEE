@@ -292,6 +292,18 @@ export function completeCustomerOrder(orderNumber: string, deviceToken?: string,
   })
 }
 
+export function cancelCustomerOrder(orderNumber: string, deviceToken?: string) {
+  return request<{ order: CustomerOrderRecord; message: string }>(`/orders/${encodeURIComponent(orderNumber)}/cancel`, {
+    method: 'POST',
+    headers: {
+      ...(deviceToken ? { 'X-Device-Token': deviceToken } : {}),
+    },
+    body: JSON.stringify({
+      ...(deviceToken ? { device_token: deviceToken } : {}),
+    }),
+  })
+}
+
 export function syncPaymentStatus(orderNumber: string, deviceToken?: string, customerName?: string) {
   return request<{ order: CustomerOrderRecord; message: string }>(`/orders/${encodeURIComponent(orderNumber)}/sync-payment`, {
     method: 'POST',

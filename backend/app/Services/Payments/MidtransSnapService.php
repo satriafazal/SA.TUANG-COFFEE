@@ -161,6 +161,30 @@ class MidtransSnapService
         return null;
     }
 
+    public function cancelTransaction(string $orderNumber): bool
+    {
+        if (empty($this->serverKey)) {
+            return false;
+        }
+
+        $cancelUrl = $this->isProduction
+            ? "https://api.midtrans.com/v2/{$orderNumber}/cancel"
+            : "https://api.sandbox.midtrans.com/v2/{$orderNumber}/cancel";
+
+        try {
+            $response = Http::withHeaders([
+                'Accept' => 'application/json',
+                'Authorization' => 'Basic ' . base64_encode($this->serverKey . ':'),
+            ])->timeout(5)->post($cancelUrl);
+
+            return $response->successful();
+        } catch (\Exception $e) {
+            Log::warning('Midtrans cancel transaction exception: ' . $e->getMessage());
+
+            return false;
+        }
+    }
+
     public function syncOrderStatus(Order $order): bool
     {
         $statusData = $this->getTransactionStatus($order->order_number);

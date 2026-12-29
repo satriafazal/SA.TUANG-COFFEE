@@ -124,6 +124,8 @@ export type CustomerOrderRecord = {
   payment_method: string
   subtotal: string
   discount_total: string
+  points_discount?: string
+  points_redeemed?: number
   total: string
   created_at: string
   expires_at?: string | null

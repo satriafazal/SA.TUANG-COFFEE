@@ -21,6 +21,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/loyalty/settings', [LoyaltyController::class, 'settings'])->middleware('throttle:120,1')->name('api.v1.loyalty.settings');
     Route::get('/orders/{orderNumber}/status', [TrackOrderController::class, 'show'])->middleware('throttle:60,1')->name('api.v1.orders.status');
     Route::post('/orders/{orderNumber}/complete', [OrderController::class, 'complete'])->middleware('throttle:30,1')->name('api.v1.orders.complete');
+    Route::post('/orders/{orderNumber}/cancel', [OrderController::class, 'cancel'])->middleware('throttle:30,1')->name('api.v1.orders.cancel');
     Route::post('/orders/{orderNumber}/sync-payment', [OrderController::class, 'syncPayment'])->middleware('throttle:30,1')->name('api.v1.orders.sync-payment');
     Route::post('/payments/midtrans-webhook', [PaymentWebhookController::class, 'handle'])->middleware('throttle:120,1')->name('api.v1.payments.midtrans-webhook');
 

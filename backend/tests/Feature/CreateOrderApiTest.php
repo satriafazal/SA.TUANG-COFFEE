@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Customer;
+use App\Models\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CreateOrderApiTest extends TestCase
@@ -311,5 +314,125 @@ class CreateOrderApiTest extends TestCase
             'line_total' => 54000,
             'special_instructions' => "Sedikit Gula\n+ Extra Shot (+Rp 5.000)",
         ]);
+    }
+
+    public function test_guest_can_cancel_own_unpaid_order_and_strangers_are_blocked(): void
+    {
+        $now = now();
+        $productId = DB::table('products')->insertGetId([
+            'name' => 'Americano',
+            'slug' => 'americano',
+            'item_type' => 'drink',
+            'price' => 20000,
+            'allow_notes' => false,
+            'is_available' => true,
+            'is_active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $res = $this->postJson('/api/v1/orders', [
+            'customer_name' => 'Sinta',
+            'guest_device_token' => 'guest-dev-cancel-1',
+            'payment_method' => 'cash',
+            'items' => [
+                ['product_id' => $productId, 'quantity' => 1],
+            ],
+        ])->assertCreated();
+
+        $orderNumber = $res->json('order.order_number');
+
+        // Without token or with wrong token or name-only fallback must be denied (403)
+        $this->postJson("/api/v1/orders/{$orderNumber}/cancel")->assertStatus(403);
+        $this->postJson("/api/v1/orders/{$orderNumber}/cancel", [
+            'device_token' => 'wrong-token',
+        ])->assertStatus(403);
+        $this->postJson("/api/v1/orders/{$orderNumber}/cancel", [
+            'customer_name' => 'Sinta',
+        ])->assertStatus(403);
+
+        // Owner device token succeeds
+        $this->postJson("/api/v1/orders/{$orderNumber}/cancel", [
+            'device_token' => 'guest-dev-cancel-1',
+        ])->assertOk()
+            ->assertJsonPath('order.order_status', 'DIBATALKAN')
+            ->assertJsonPath('order.payment_status', 'GAGAL');
+
+        $this->assertDatabaseHas('orders', [
+            'order_number' => $orderNumber,
+            'order_status' => 'DIBATALKAN',
+            'payment_status' => 'GAGAL',
+        ]);
+        $this->assertDatabaseHas('payments', [
+            'order_id' => $res->json('order.id'),
+            'status' => 'GAGAL',
+        ]);
+
+        // Re-cancelling returns 409 Conflict
+        $this->postJson("/api/v1/orders/{$orderNumber}/cancel", [
+            'device_token' => 'guest-dev-cancel-1',
+        ])->assertStatus(409);
+    }
+
+    public function test_member_cancelling_unpaid_order_refunds_points_and_rejects_paid_orders(): void
+    {
+        $now = now();
+        $productId = DB::table('products')->insertGetId([
+            'name' => 'Matcha Latte',
+            'slug' => 'matcha-latte',
+            'item_type' => 'drink',
+            'price' => 30000,
+            'allow_notes' => false,
+            'is_available' => true,
+            'is_active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $member = Customer::create([
+            'name' => 'Dika Member',
+            'email' => 'dika@example.com',
+            'phone' => '081299988877',
+            'password' => bcrypt('password123'),
+            'points_balance' => 20,
+        ]);
+
+        Sanctum::actingAs($member, ['*']);
+
+        $res = $this->postJson('/api/v1/orders', [
+            'customer_name' => 'Dika Member',
+            'payment_method' => 'cash',
+            'points_redeemed' => 10,
+            'items' => [
+                ['product_id' => $productId, 'quantity' => 1],
+            ],
+        ])->assertCreated();
+
+        $this->assertEquals(10, $member->fresh()->points_balance);
+
+        $orderNumber = $res->json('order.order_number');
+
+        $this->postJson("/api/v1/orders/{$orderNumber}/cancel")
+            ->assertOk()
+            ->assertJsonPath('order.order_status', 'DIBATALKAN')
+            ->assertJsonPath('order.payment_status', 'GAGAL');
+
+        // Points fully refunded back to 20
+        $this->assertEquals(20, $member->fresh()->points_balance);
+
+        // Paid / processing orders cannot be cancelled by customer
+        $paidOrder = Order::create([
+            'order_number' => 'ST-261229-PAID01',
+            'customer_id' => $member->id,
+            'customer_name' => 'Dika Member',
+            'order_status' => 'SEDANG_DIBUAT',
+            'payment_status' => 'BERHASIL',
+            'payment_method' => 'cash',
+            'subtotal' => '30000.00',
+            'total' => '30000.00',
+        ]);
+
+        $this->postJson("/api/v1/orders/{$paidOrder->order_number}/cancel")
+            ->assertStatus(409);
     }
 }

@@ -243,6 +243,101 @@ class OrderController extends Controller
         ]);
     }
 
+    public function cancel(Request $request, string $orderNumber): JsonResponse
+    {
+        $deviceToken = $request->input('device_token') ?: $request->header('X-Device-Token');
+        $user = auth('sanctum')->user();
+        $customerId = $user instanceof Customer ? $user->id : null;
+
+        $existing = Order::where('order_number', $orderNumber)->firstOrFail();
+
+        $isInitialOwner = ($customerId && $existing->customer_id === $customerId)
+            || (
+                !$existing->customer_id
+                && $existing->guest_device_token
+                && $deviceToken
+                && hash_equals((string) $existing->guest_device_token, (string) $deviceToken)
+            );
+
+        if (!$isInitialOwner) {
+            throw new AccessDeniedHttpException('Anda tidak memiliki akses untuk membatalkan pesanan ini.');
+        }
+
+        if (
+            in_array($existing->payment_method, ['midtrans', 'qris', 'va'], true)
+            && $existing->order_status === 'MENUNGGU_PEMBAYARAN'
+            && $existing->payment_status === 'MENUNGGU'
+        ) {
+            app(\App\Services\Payments\MidtransSnapService::class)->syncOrderStatus($existing);
+        }
+
+        $order = DB::transaction(function () use ($orderNumber, $customerId, $deviceToken): Order {
+            $order = Order::where('order_number', $orderNumber)->lockForUpdate()->firstOrFail();
+
+            $isOwner = ($customerId && $order->customer_id === $customerId)
+                || (
+                    !$order->customer_id
+                    && $order->guest_device_token
+                    && $deviceToken
+                    && hash_equals((string) $order->guest_device_token, (string) $deviceToken)
+                );
+
+            if (!$isOwner) {
+                throw new AccessDeniedHttpException('Anda tidak memiliki akses untuk membatalkan pesanan ini.');
+            }
+
+            if ($order->order_status === 'DIBATALKAN') {
+                throw new ConflictHttpException('Pesanan ini sudah dibatalkan sebelumnya.');
+            }
+
+            if (
+                $order->payment_status === 'BERHASIL'
+                || $order->order_status !== 'MENUNGGU_PEMBAYARAN'
+                || $order->payment_status !== 'MENUNGGU'
+            ) {
+                throw new ConflictHttpException('Pesanan yang sudah dibayar atau sedang diproses tidak dapat dibatalkan.');
+            }
+
+            $previousStatus = $order->order_status;
+            $now = now();
+
+            $order->update([
+                'order_status' => 'DIBATALKAN',
+                'payment_status' => 'GAGAL',
+                'cancelled_at' => $now,
+                'expires_at' => null,
+            ]);
+
+            $order->payments()->where('status', 'MENUNGGU')->update([
+                'status' => 'GAGAL',
+            ]);
+
+            $refunded = $order->refundRedeemedPointsIfCancelled($previousStatus);
+            if (!$refunded) {
+                $order->statusHistory()->create([
+                    'from_status' => $previousStatus,
+                    'to_status' => 'DIBATALKAN',
+                    'reason' => 'Dibatalkan oleh pelanggan sebelum pembayaran.',
+                ]);
+            }
+
+            return $order->load(['items', 'payments']);
+        }, 3);
+
+        if (in_array($order->payment_method, ['midtrans', 'qris', 'va'], true)) {
+            app(\App\Services\Payments\MidtransSnapService::class)->cancelTransaction($order->order_number);
+        }
+
+        $message = $order->points_redeemed > 0
+            ? "Pesanan {$order->order_number} berhasil dibatalkan. {$order->points_redeemed} poin Anda telah dikembalikan."
+            : "Pesanan {$order->order_number} berhasil dibatalkan.";
+
+        return response()->json([
+            'order' => $order,
+            'message' => $message,
+        ]);
+    }
+
     public function syncPayment(Request $request, string $orderNumber): JsonResponse
     {
         $order = Order::with(['items', 'payments'])->where('order_number', $orderNumber)->first();

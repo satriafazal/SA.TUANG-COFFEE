@@ -133,6 +133,8 @@ export function OrdersRoute() {
       moveTo={c.moveTo}
       onCompleteOrder={c.handleCompleteOrder}
       completingOrderNumber={c.completingOrderNumber}
+      onCancelOrder={c.handleCancelOrder}
+      cancellingOrderNumber={c.cancellingOrderNumber}
       onResetGuestSession={c.handleResetGuestSession}
       onPaySnap={c.triggerSnapPayment}
     />

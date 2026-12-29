@@ -19,6 +19,8 @@ interface SavedOrdersPageProps {
   moveTo: (screen: Screen) => void
   onCompleteOrder?: (orderNumber: string) => Promise<void> | void
   completingOrderNumber?: string | null
+  onCancelOrder?: (orderNumber: string) => Promise<boolean> | void
+  cancellingOrderNumber?: string | null
   onResetGuestSession?: () => void
   onPaySnap?: (snapToken: string, snapRedirectUrl?: string | null) => void
 }
@@ -36,11 +38,20 @@ export function SavedOrdersPage({
   moveTo,
   onCompleteOrder,
   completingOrderNumber,
+  onCancelOrder,
+  cancellingOrderNumber,
   onResetGuestSession,
   onPaySnap,
 }: SavedOrdersPageProps) {
   const [syncingOrderNumber, setSyncingOrderNumber] = useState<string | null>(null)
   const [copiedOrderNumber, setCopiedOrderNumber] = useState<string | null>(null)
+  const [cancelConfirmOrder, setCancelConfirmOrder] = useState<CustomerOrderRecord | null>(null)
+
+  async function handleConfirmCancel() {
+    if (!cancelConfirmOrder || !onCancelOrder) return
+    await onCancelOrder(cancelConfirmOrder.order_number)
+    setCancelConfirmOrder(null)
+  }
 
   function handleCopyCode(orderNumber: string) {
     copyOrderNumber(orderNumber)
@@ -366,7 +377,7 @@ export function SavedOrdersPage({
                   >
                     <strong>Pesanan Dibatalkan</strong>
                     <span style={{ display: 'block', color: '#7f1d1d' }}>
-                      Pembayaran melewati batas waktu atau tidak diselesaikan. Poin yang terpakai (jika ada) dikembalikan otomatis.
+                      Pesanan dibatalkan atau pembayaran melewati batas waktu. Poin yang terpakai (jika ada) dikembalikan otomatis.
                     </span>
                   </div>
                 )}
@@ -419,7 +430,24 @@ export function SavedOrdersPage({
                 </div>
 
                 <div className="saved-order-actions">
-                  {order.payment_status === 'MENUNGGU' && order.snap_token && onPaySnap && (
+                  {order.order_status === 'MENUNGGU_PEMBAYARAN' &&
+                    order.payment_status === 'MENUNGGU' &&
+                    onCancelOrder && (
+                      <button
+                        type="button"
+                        className="button button-cancel-order"
+                        disabled={cancellingOrderNumber === order.order_number}
+                        onClick={() => setCancelConfirmOrder(order)}
+                      >
+                        {cancellingOrderNumber === order.order_number
+                          ? 'Membatalkan…'
+                          : 'Batalkan Pesanan'}
+                      </button>
+                    )}
+                  {order.order_status === 'MENUNGGU_PEMBAYARAN' &&
+                    order.payment_status === 'MENUNGGU' &&
+                    order.snap_token &&
+                    onPaySnap && (
                     <button
                       type="button"
                       className="button button-accent"
@@ -486,6 +514,55 @@ export function SavedOrdersPage({
           Lacak Kode / Pulihkan <span>↗</span>
         </button>
       </div>
+
+      {cancelConfirmOrder && (
+        <div
+          className="stock-alert-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancel-order-dialog-title"
+          onClick={() => {
+            if (!cancellingOrderNumber) {
+              setCancelConfirmOrder(null)
+            }
+          }}
+        >
+          <div className="stock-alert-modal" onClick={(e) => e.stopPropagation()}>
+            <span className="stock-alert-badge">KONFIRMASI PEMBATALAN</span>
+            <h3 id="cancel-order-dialog-title">
+              Batalkan pesanan {cancelConfirmOrder.daily_ticket_number || cancelConfirmOrder.order_number}?
+            </h3>
+            <p>
+              Pesanan <strong>{cancelConfirmOrder.order_number}</strong> senilai{' '}
+              <strong>{rupiah(cancelConfirmOrder.total)}</strong> akan dibatalkan dan tidak dapat
+              dilanjutkan.
+              {cancelConfirmOrder.points_redeemed && cancelConfirmOrder.points_redeemed > 0
+                ? ` Sebanyak ${cancelConfirmOrder.points_redeemed} poin member yang digunakan akan dikembalikan otomatis.`
+                : ''}
+            </p>
+            <div className="stock-alert-actions">
+              <button
+                type="button"
+                className="button button-outline"
+                disabled={cancellingOrderNumber === cancelConfirmOrder.order_number}
+                onClick={() => setCancelConfirmOrder(null)}
+              >
+                Kembali
+              </button>
+              <button
+                type="button"
+                className="button button-danger-solid"
+                disabled={cancellingOrderNumber === cancelConfirmOrder.order_number}
+                onClick={() => void handleConfirmCancel()}
+              >
+                {cancellingOrderNumber === cancelConfirmOrder.order_number
+                  ? 'Membatalkan…'
+                  : 'Ya, Batalkan Pesanan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
