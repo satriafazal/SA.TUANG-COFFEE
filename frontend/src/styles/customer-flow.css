@@ -31,12 +31,13 @@
   min-height: 55vh;
 }
 .landing-hero {
-  padding: 64px clamp(20px, 6vw, 92px) 76px;
+  padding: 48px clamp(20px, 5vw, 84px) 64px;
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: 5%;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: clamp(32px, 4.5vw, 72px);
   align-items: center;
-  min-height: clamp(640px, calc(100dvh - 82px), 780px);
+  min-height: clamp(640px, calc(100dvh - 70px), 960px);
+  box-sizing: border-box;
 }
 .landing-copy {
   max-width: 630px;
@@ -103,8 +104,8 @@
 .landing-art-photo {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  min-height: 0;
+  aspect-ratio: 16 / 10;
+  min-height: clamp(410px, 54vh, 560px);
   height: auto;
   background: #18191b;
 }
@@ -1546,6 +1547,7 @@
     min-height: 330px;
   }
   .landing-art-photo {
+    aspect-ratio: 16 / 9;
     min-height: 0;
   }
   .landing-cup {
