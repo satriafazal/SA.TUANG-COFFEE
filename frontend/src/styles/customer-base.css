@@ -1460,7 +1460,7 @@ a {
     padding: 8px 12px 0;
     row-gap: 8px;
   }
-  .brand {
+  .site-header .brand {
     order: 1;
     gap: 8px;
   }
