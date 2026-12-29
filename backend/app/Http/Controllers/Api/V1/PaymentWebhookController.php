@@ -137,7 +137,7 @@ class PaymentWebhookController extends Controller
                         'order_status' => 'DIBATALKAN',
                         'cancelled_at' => $now,
                     ]);
-                    $refunded = $order->refundRedeemedPointsIfCancelled($previousStatus);
+                    $refunded = $order->refundRedeemedPointsIfCancelled($previousStatus, "Pembayaran Midtrans {$transactionStatus}.");
 
                     if ($payment) {
                         $payment->update([

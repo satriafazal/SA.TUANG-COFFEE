@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 class Order extends Model
@@ -17,7 +18,7 @@ class Order extends Model
         'idempotency_key', 'confirmed_at', 'completed_at', 'cancelled_at', 'expires_at',
     ];
 
-    protected $appends = ['snap_token', 'snap_redirect_url'];
+    protected $appends = ['snap_token', 'snap_redirect_url', 'cancellation_type', 'cancellation_reason'];
 
     protected function casts(): array
     {
@@ -60,6 +61,11 @@ class Order extends Model
         return $this->hasMany(OrderStatusHistory::class);
     }
 
+    public function latestCancellation(): HasOne
+    {
+        return $this->hasOne(OrderStatusHistory::class)->where('to_status', 'DIBATALKAN')->latestOfMany();
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -95,7 +101,46 @@ class Order extends Model
         return null;
     }
 
-    public function refundRedeemedPointsIfCancelled(?string $previousStatus = null): bool
+    public function getCancellationReasonAttribute(): ?string
+    {
+        if ($this->order_status !== 'DIBATALKAN') {
+            return null;
+        }
+
+        if ($this->relationLoaded('latestCancellation')) {
+            return $this->latestCancellation?->reason;
+        }
+
+        return null;
+    }
+
+    public function getCancellationTypeAttribute(): ?string
+    {
+        if ($this->order_status !== 'DIBATALKAN') {
+            return null;
+        }
+
+        $reason = mb_strtolower((string) ($this->cancellation_reason ?? ''));
+        if ($reason !== '') {
+            if (str_contains($reason, 'pelanggan')) {
+                return 'customer';
+            }
+            if (str_contains($reason, 'batas waktu') || str_contains($reason, 'kedaluwarsa') || str_contains($reason, 'expire')) {
+                return 'expired';
+            }
+        }
+
+        if ($this->relationLoaded('payments')) {
+            $hasExpiredPayment = $this->payments->contains(fn ($p): bool => $p->status === 'KADALUARSA');
+            if ($hasExpiredPayment) {
+                return 'expired';
+            }
+        }
+
+        return 'system';
+    }
+
+    public function refundRedeemedPointsIfCancelled(?string $previousStatus = null, ?string $customReason = null): bool
     {
         if ($this->points_redeemed > 0 && $this->customer_id) {
             $snapshot = $this->pricing_snapshot ?? [];
@@ -111,10 +156,14 @@ class Order extends Model
                 $snapshot['loyalty']['points_refunded_at'] = now()->toISOString();
                 $this->update(['pricing_snapshot' => $snapshot]);
 
+                $reason = $customReason
+                    ? "{$customReason} ({$this->points_redeemed} poin loyalitas dikembalikan otomatis)."
+                    : "Pengembalian {$this->points_redeemed} poin loyalitas karena pesanan dibatalkan/kedaluwarsa.";
+
                 $this->statusHistory()->create([
                     'from_status' => $previousStatus ?? 'MENUNGGU_PEMBAYARAN',
                     'to_status' => 'DIBATALKAN',
-                    'reason' => "Pengembalian {$this->points_redeemed} poin loyalitas karena pesanan dibatalkan/kedaluwarsa.",
+                    'reason' => $reason,
                 ]);
 
                 return true;
@@ -224,7 +273,10 @@ class Order extends Model
                     'status' => 'KADALUARSA',
                 ]);
 
-                $refunded = $order->refundRedeemedPointsIfCancelled($previousStatus);
+                $refunded = $order->refundRedeemedPointsIfCancelled(
+                    $previousStatus,
+                    'Pesanan dibatalkan otomatis karena melewati batas waktu pembayaran.'
+                );
                 if (!$refunded) {
                     $order->statusHistory()->create([
                         'from_status' => $previousStatus,

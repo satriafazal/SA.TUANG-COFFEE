@@ -94,6 +94,8 @@ export type TrackedOrder = {
     daily_ticket_number?: string | null
     order_status: string
     payment_status: string
+    cancellation_type?: 'customer' | 'expired' | 'system' | null
+    cancellation_reason?: string | null
     created_at: string
     items: Array<{
       name: string
@@ -127,6 +129,8 @@ export type CustomerOrderRecord = {
   points_discount?: string
   points_redeemed?: number
   total: string
+  cancellation_type?: 'customer' | 'expired' | 'system' | null
+  cancellation_reason?: string | null
   created_at: string
   expires_at?: string | null
   snap_token?: string | null

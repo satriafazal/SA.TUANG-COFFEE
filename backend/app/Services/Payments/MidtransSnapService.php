@@ -295,7 +295,7 @@ class MidtransSnapService
                     'order_status' => 'DIBATALKAN',
                     'cancelled_at' => $now,
                 ]);
-                $refunded = $lockedOrder->refundRedeemedPointsIfCancelled($previousStatus);
+                $refunded = $lockedOrder->refundRedeemedPointsIfCancelled($previousStatus, "Pembayaran Midtrans {$transactionStatus}.");
 
                 $payment = $lockedOrder->payments()->where('provider', 'midtrans')->latest()->first()
                     ?: $lockedOrder->payments()->first();

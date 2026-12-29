@@ -376,6 +376,7 @@ class MidtransPaymentApiTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('order.order_status', 'DIBATALKAN')
             ->assertJsonPath('order.payment_status', 'GAGAL')
+            ->assertJsonPath('order.cancellation_type', 'customer')
             ->assertJsonPath('order.snap_token', null);
 
         Http::assertSent(fn ($request) => $request->url() === 'https://api.sandbox.midtrans.com/v2/ST-261229-MIDCAN1/cancel');

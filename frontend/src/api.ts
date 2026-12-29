@@ -332,6 +332,8 @@ export type StaffOrder = {
   discount_total: string
   points_discount: string
   total: string
+  cancellation_type?: 'customer' | 'expired' | 'system' | null
+  cancellation_reason?: string | null
   created_at: string
   expires_at?: string | null
   items: Array<{ id: number; product_name_snapshot: string; item_type: string; quantity: number; unit_price: string; line_total: string; special_instructions: string | null; preparation_status: 'MENUNGGU' | 'DIPROSES' | 'SIAP' }>

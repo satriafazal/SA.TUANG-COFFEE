@@ -147,9 +147,13 @@ export function OrderTrackingPage({
 
           <p className="tracking-payment">
             Pembayaran ·{' '}
-            {paymentStatusLabels[lookupResult.payment_status] ??
-              orderStatusLabels[lookupResult.payment_status] ??
-              lookupResult.payment_status}
+            {lookupResult.order_status === 'DIBATALKAN'
+              ? lookupResult.cancellation_type === 'expired'
+                ? 'Batas waktu habis'
+                : 'Dibatalkan'
+              : paymentStatusLabels[lookupResult.payment_status] ??
+                orderStatusLabels[lookupResult.payment_status] ??
+                lookupResult.payment_status}
           </p>
 
           {/* Status berdasarkan kategori persiapan item */}
@@ -245,6 +249,36 @@ export function OrderTrackingPage({
               </div>
             ))}
           </div>
+
+          {/* Banner pesanan dibatalkan */}
+          {lookupResult.order_status === 'DIBATALKAN' && (
+            <div
+              style={{
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                borderRadius: '8px',
+                padding: '10px 14px',
+                marginTop: '12px',
+                fontSize: '12px',
+                color: '#991b1b',
+              }}
+            >
+              <strong>
+                {lookupResult.cancellation_type === 'customer'
+                  ? 'Pesanan Dibatalkan oleh Pelanggan'
+                  : lookupResult.cancellation_type === 'expired'
+                  ? 'Batas Waktu Pembayaran Habis'
+                  : 'Pesanan Dibatalkan'}
+              </strong>
+              <span style={{ display: 'block', color: '#7f1d1d' }}>
+                {lookupResult.cancellation_type === 'customer'
+                  ? 'Pelanggan membatalkan pesanan ini sebelum pembayaran dilakukan.'
+                  : lookupResult.cancellation_type === 'expired'
+                  ? 'Pesanan dibatalkan otomatis karena melewati batas waktu pembayaran.'
+                  : 'Pesanan tidak dilanjutkan atau dibatalkan oleh sistem.'}
+              </span>
+            </div>
+          )}
 
           {/* Banner / Button siap diambil */}
           {isReadyForPickup && (

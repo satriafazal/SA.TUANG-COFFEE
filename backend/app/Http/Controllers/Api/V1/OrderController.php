@@ -177,7 +177,7 @@ class OrderController extends Controller
                     ->where('guest_device_token', $deviceToken)
                     ->whereBetween('created_at', Order::wibDayRange());
             })
-            ->with(['items', 'payments'])
+            ->with(['items', 'payments', 'latestCancellation'])
             ->latest()
             ->limit(30)
             ->get();
@@ -312,7 +312,10 @@ class OrderController extends Controller
                 'status' => 'GAGAL',
             ]);
 
-            $refunded = $order->refundRedeemedPointsIfCancelled($previousStatus);
+            $refunded = $order->refundRedeemedPointsIfCancelled(
+                $previousStatus,
+                'Dibatalkan oleh pelanggan sebelum pembayaran.'
+            );
             if (!$refunded) {
                 $order->statusHistory()->create([
                     'from_status' => $previousStatus,
@@ -321,7 +324,7 @@ class OrderController extends Controller
                 ]);
             }
 
-            return $order->load(['items', 'payments']);
+            return $order->load(['items', 'payments', 'latestCancellation']);
         }, 3);
 
         if (in_array($order->payment_method, ['midtrans', 'qris', 'va'], true)) {
@@ -371,7 +374,7 @@ class OrderController extends Controller
         $snapService = app(\App\Services\Payments\MidtransSnapService::class);
         $updated = $snapService->syncOrderStatus($order);
 
-        $freshOrder = $order->fresh()->load(['items', 'payments']);
+        $freshOrder = $order->fresh()->load(['items', 'payments', 'latestCancellation']);
         if ($authorizedByNameOnly) {
             $freshOrder->makeHidden(['guest_device_token', 'customer_phone']);
         }

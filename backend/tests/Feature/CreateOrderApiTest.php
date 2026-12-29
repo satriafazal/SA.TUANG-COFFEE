@@ -356,7 +356,8 @@ class CreateOrderApiTest extends TestCase
             'device_token' => 'guest-dev-cancel-1',
         ])->assertOk()
             ->assertJsonPath('order.order_status', 'DIBATALKAN')
-            ->assertJsonPath('order.payment_status', 'GAGAL');
+            ->assertJsonPath('order.payment_status', 'GAGAL')
+            ->assertJsonPath('order.cancellation_type', 'customer');
 
         $this->assertDatabaseHas('orders', [
             'order_number' => $orderNumber,
@@ -415,7 +416,8 @@ class CreateOrderApiTest extends TestCase
         $this->postJson("/api/v1/orders/{$orderNumber}/cancel")
             ->assertOk()
             ->assertJsonPath('order.order_status', 'DIBATALKAN')
-            ->assertJsonPath('order.payment_status', 'GAGAL');
+            ->assertJsonPath('order.payment_status', 'GAGAL')
+            ->assertJsonPath('order.cancellation_type', 'customer');
 
         // Points fully refunded back to 20
         $this->assertEquals(20, $member->fresh()->points_balance);

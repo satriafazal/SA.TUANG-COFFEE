@@ -184,7 +184,7 @@ class CashierOrderController extends Controller
                 ->orWhereRaw('LOWER(customer_name) LIKE ?', [$pattern]));
         }
 
-        $orders = $query->with(['items', 'payments'])
+        $orders = $query->with(['items', 'payments', 'latestCancellation'])
             ->latest()
             ->limit(200)
             ->get();
@@ -271,7 +271,7 @@ class CashierOrderController extends Controller
                     ->orWhereRaw('LOWER(COALESCE(daily_ticket_number, \'\')) LIKE ?', [$pattern])
                     ->orWhereRaw('LOWER(customer_name) LIKE ?', [$pattern]));
             })
-            ->with(['items', 'payments'])
+            ->with(['items', 'payments', 'latestCancellation'])
             ->orderByDesc('cancelled_at')
             ->orderByDesc('updated_at')
             ->limit(100)
@@ -291,7 +291,10 @@ class CashierOrderController extends Controller
                     'payment_status' => 'GAGAL',
                     'cancelled_at' => now(),
                 ]);
-                $refunded = $order->refundRedeemedPointsIfCancelled($previousStatus);
+                $order->payments()->where('status', 'MENUNGGU')->update([
+                    'status' => 'KADALUARSA',
+                ]);
+                $refunded = $order->refundRedeemedPointsIfCancelled($previousStatus, 'Batas waktu pembayaran tunai telah kedaluwarsa.');
                 if (!$refunded) {
                     $order->statusHistory()->create([
                         'from_status' => $previousStatus,

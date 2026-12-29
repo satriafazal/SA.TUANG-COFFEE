@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { syncPaymentStatus } from '../../../api'
 import type { CustomerOrderRecord } from '../../../types'
-import { orderStatusLabels, paymentStatusLabels } from '../../../utils/constants'
+import { orderStatusLabels } from '../../../utils/constants'
 import { orderDateFormatter, rupiah } from '../../../utils/formatters'
 import { groupOrderItemsByCategory, parseInstructionLines } from '../../../utils/orderGroups'
 import type { Screen } from '../components/CustomerHeader'
@@ -363,24 +363,39 @@ export function SavedOrdersPage({
                 )}
 
                 {/* Banner pesanan dibatalkan */}
-                {order.order_status === 'DIBATALKAN' && (
-                  <div
-                    style={{
-                      background: '#fef2f2',
-                      border: '1px solid #fecaca',
-                      borderRadius: '8px',
-                      padding: '10px 14px',
-                      marginTop: '12px',
-                      fontSize: '12px',
-                      color: '#991b1b',
-                    }}
-                  >
-                    <strong>Pesanan Dibatalkan</strong>
-                    <span style={{ display: 'block', color: '#7f1d1d' }}>
-                      Pesanan dibatalkan atau pembayaran melewati batas waktu. Poin yang terpakai (jika ada) dikembalikan otomatis.
-                    </span>
-                  </div>
-                )}
+                {order.order_status === 'DIBATALKAN' && (() => {
+                  const isCustomerCancelled = order.cancellation_type === 'customer'
+                  const isExpired = order.cancellation_type === 'expired'
+                  const cancelTitle = isCustomerCancelled
+                    ? 'Pesanan Dibatalkan oleh Anda'
+                    : isExpired
+                    ? 'Batas Waktu Pembayaran Habis'
+                    : 'Pesanan Dibatalkan'
+                  const cancelMessage = isCustomerCancelled
+                    ? 'Anda membatalkan pesanan ini sebelum pembayaran dilakukan. Poin yang terpakai (jika ada) dikembalikan otomatis.'
+                    : isExpired
+                    ? 'Pesanan dibatalkan otomatis karena melewati batas waktu pembayaran. Poin yang terpakai (jika ada) dikembalikan otomatis.'
+                    : 'Pesanan tidak dilanjutkan atau dibatalkan oleh sistem. Poin yang terpakai (jika ada) dikembalikan otomatis.'
+
+                  return (
+                    <div
+                      style={{
+                        background: '#fef2f2',
+                        border: '1px solid #fecaca',
+                        borderRadius: '8px',
+                        padding: '10px 14px',
+                        marginTop: '12px',
+                        fontSize: '12px',
+                        color: '#991b1b',
+                      }}
+                    >
+                      <strong>{cancelTitle}</strong>
+                      <span style={{ display: 'block', color: '#7f1d1d' }}>
+                        {cancelMessage}
+                      </span>
+                    </div>
+                  )
+                })()}
 
                 {/* Banner pembayaran online belum selesai */}
                 {order.order_status !== 'DIBATALKAN' && order.payment_status === 'MENUNGGU' && (order.payment_method === 'midtrans' || Boolean(order.snap_token)) && (
@@ -421,10 +436,13 @@ export function SavedOrdersPage({
 
                 <div className="saved-order-total">
                   <span>
-                    Total ·{' '}
-                    {paymentStatusLabels[order.payment_status] ??
-                      orderStatusLabels[order.payment_status] ??
-                      order.payment_status}
+                    {order.order_status === 'DIBATALKAN'
+                      ? 'Total Pesanan'
+                      : order.payment_status === 'BERHASIL'
+                      ? 'Total · Lunas'
+                      : order.payment_status === 'MENUNGGU'
+                      ? 'Total · Menunggu pembayaran'
+                      : 'Total Pesanan'}
                   </span>
                   <strong>{rupiah(order.total)}</strong>
                 </div>
