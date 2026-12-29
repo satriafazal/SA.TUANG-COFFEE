@@ -27,6 +27,7 @@ export function CustomerFooter({ screen, moveTo }: CustomerFooterProps) {
           <small>BANJAR WIJAYA</small>
         </span>
       </a>
+      <p className="footer-copyright">© 2026 Kelompok 41</p>
     </footer>
   )
 }

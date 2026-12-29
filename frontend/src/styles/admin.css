@@ -565,23 +565,23 @@
   width: max-content;
   max-width: 100%;
   padding: 4px 9px;
-  border: 1px solid #dfe7df;
+  border: 1px solid #cde3d0;
   border-radius: var(--admin-radius-sm);
-  background: #eef5ef;
-  color: #3e7049;
+  background: #eff7f0;
+  color: #29653c;
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
 .admin-status.good {
-  border-color: #dce9de;
-  background: #eff6ef;
-  color: #42714c;
+  border-color: #cde3d0;
+  background: #eff7f0;
+  color: #29653c;
 }
 .admin-status.warning {
-  border-color: #eeddbf;
-  background: #fbf4e8;
-  color: #a3671d;
+  border-color: #edd8b4;
+  background: #fcf4e6;
+  color: #965c12;
 }
 .admin-status.muted {
   border-color: #e7e7e2;
@@ -589,14 +589,14 @@
   color: #858981;
 }
 .admin-status.bad {
-  border-color: #f7d4d4;
+  border-color: #f4c7c3;
   background: #fdf2f2;
-  color: #b91c1c;
+  color: #b42318;
 }
 .admin-status.neutral {
-  border-color: #e5e6df;
-  background: #f5f5f1;
-  color: #666b63;
+  border-color: #e3e4dc;
+  background: #f4f4ef;
+  color: #595e56;
 }
 .admin-shortcuts {
   display: grid;
