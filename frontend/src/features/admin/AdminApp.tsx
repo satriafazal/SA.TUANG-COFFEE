@@ -162,6 +162,17 @@ const statusNames: Record<string, string> = {
   SELESAI: 'Selesai',
   DIBATALKAN: 'Dibatalkan',
 }
+function orderStatusTone(status: string): 'good' | 'warning' | 'bad' | 'neutral' {
+  if (status === 'SELESAI') return 'good'
+  if (status === 'SIAP_DIAMBIL') return 'warning'
+  if (status === 'DIBATALKAN') return 'bad'
+  return 'neutral'
+}
+function paymentStatusTone(status: string): 'good' | 'warning' | 'bad' {
+  if (status === 'BERHASIL') return 'good'
+  if (status === 'GAGAL') return 'bad'
+  return 'warning'
+}
 const itemNames: Record<AdminItemType, string> = { food: 'Makanan', drink: 'Minuman', other: 'Lainnya' }
 
 const blankProduct = (): ProductDraft => ({ category_id: '', name: '', description: '', item_type: 'drink', price: '', image_path: '', allow_notes: false, option_groups: [], addon_ids: [], is_available: true, is_active: true })
@@ -1473,7 +1484,7 @@ export default function AdminApp() {
                           <td>{order.customer_name}</td>
                           <td>{dateTime(order.created_at)}</td>
                           <td>
-                            <span className={`admin-status ${order.order_status === 'SELESAI' ? 'good' : 'neutral'}`}>
+                            <span className={`admin-status ${orderStatusTone(order.order_status)}`}>
                               {statusNames[order.order_status] ?? order.order_status}
                             </span>
                           </td>
@@ -3606,7 +3617,18 @@ export default function AdminApp() {
                 <div><span>Pelanggan</span><b>{selectedOrder.customer_name}</b></div>
                 <div><span>Kontak / HP</span><b>{selectedOrder.customer_phone || '—'}</b></div>
                 <div><span>Waktu Pesan</span><b>{dateTime(selectedOrder.created_at)}</b></div>
-                <div><span>Metode Bayar</span><b>{selectedOrder.payment_method.toUpperCase()} ({selectedOrder.payment_status})</b></div>
+                <div>
+                  <span>Status Pesanan</span>
+                  <span className={`admin-status ${orderStatusTone(selectedOrder.order_status)}`}>
+                    {statusNames[selectedOrder.order_status] ?? selectedOrder.order_status}
+                  </span>
+                </div>
+                <div>
+                  <span>Metode &amp; Pembayaran</span>
+                  <span className={`admin-status ${paymentStatusTone(selectedOrder.payment_status)}`}>
+                    {selectedOrder.payment_method.toUpperCase()} · {selectedOrder.payment_status}
+                  </span>
+                </div>
               </div>
 
               <h4 style={{ margin: '14px 0 6px', fontSize: '11px' }}>Daftar Item Menu</h4>
